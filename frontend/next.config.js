@@ -43,6 +43,9 @@ const config = {
   // hang up). Host `pnpm dev` only; Docker :2026 goes direct via nginx.
   experimental: {
     proxyClientMaxBodySize: "100mb",
+    // 生成配置会同步执行 L4 语义审查，实测单次可超过 30 秒；Next dev 的
+    // 默认 rewrite 代理 30 秒会直接把请求变成 500。给前后端联调留足时间。
+    proxyTimeout: 300000,
     // EAI-CUSTOM (next-upgrade 16.4.0 -> 16.4.3): 本次升级由已发布的安全通告驱动，
     // 标记为安全升级（security）供 Next.js 升级审计/遥测识别；其余配置保持不变。
     agentUpgrade: "security",
