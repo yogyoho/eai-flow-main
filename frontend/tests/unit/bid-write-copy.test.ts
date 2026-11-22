@@ -66,6 +66,18 @@ describe("bid-write copy 文案中心", () => {
     }
   });
 
+  it("质量检查没有判定项时不伪造通过率", () => {
+    expect(WORKBENCH_COPY.assertionHealth(0, "—")).toBe(
+      "质量检查暂无判定结果",
+    );
+    expect(WORKBENCH_COPY.assertionHealth(2, "—")).toBe(
+      "必须通过项未过 2 项",
+    );
+    expect(WORKBENCH_COPY.assertionHealth(0, "98%")).toBe(
+      "必须通过项全部通过 · 通过率 98%",
+    );
+  });
+
   it("断言渲染/预审/重试词表覆盖已知常量且值为业务词", () => {
     expect(ASSERTION_RENDER_LABELS.TODO_BLOCK).toBe("标红并列入待补清单");
     expect(ASSERTION_RENDER_LABELS.MARK_YELLOW).toBe("标黄提醒");

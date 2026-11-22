@@ -39,8 +39,14 @@ export const WORKBENCH_COPY = {
     "点击正文中的黄色高亮即可填写；表格可用工具条「＋行/－行」增删行；蓝框为招标格式锁定区，不可改写。",
   submitChecks: (d0: number, d1: number, d2: number) =>
     `提交检查：${d0} 项必须通过 · ${d1} 项建议 · ${d2} 项提示`,
-  coverage: (count: number, rate: string) =>
-    `质量检查覆盖 ${count} 项 · 通过率 ${rate}`,
+  assertionHealth: (d0: number, rate: string) => {
+    if (rate === "—") {
+      return d0 > 0 ? `必须通过项未过 ${d0} 项` : "质量检查暂无判定结果";
+    }
+    return d0 > 0
+      ? `必须通过项未过 ${d0} 项 · 通过率 ${rate}`
+      : `必须通过项全部通过 · 通过率 ${rate}`;
+  },
   unnamedPlaceholder: "未命名占位符",
 } as const;
 

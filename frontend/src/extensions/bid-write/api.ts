@@ -424,6 +424,11 @@ export function fetchWriteDocContent(
   );
 }
 
+/** 原始上传文件 URL（溯源页对照解析文本与原件；owner 过滤在端点侧）。 */
+export function writeDocRawUrl(taskId: string, docId: string): string {
+  return `${API_BASE}/tasks/${encodeURIComponent(taskId)}/docs/${encodeURIComponent(docId)}/raw`;
+}
+
 /** 原图 URL（OCR 扫描页原件预览；<img src> 直接消费，owner 过滤在端点侧）。 */
 export function writeDocAssetUrl(
   taskId: string,

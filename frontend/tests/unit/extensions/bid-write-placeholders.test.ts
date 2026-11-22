@@ -61,7 +61,7 @@ describe("astPlaceholders", () => {
     expect(all[0]).toMatchObject({ slotId: "a", label: "采购编号", section: "一、投标函" });
     const pending = pendingPlaceholders(ast);
     expect(pending).toHaveLength(1);
-    expect(pending[0].slotId).toBe("a");
+    expect(pending[0]?.slotId).toBe("a");
   });
 });
 
@@ -71,6 +71,7 @@ describe("astSections 空章节", () => {
     expect(sections).toHaveLength(2);
     const letter = sections[0];
     const empty = sections[1];
+    if (!letter || !empty) throw new Error("章节提取结果不足");
     expect(empty.title).toBe("9.2服务方案");
     expect(empty.textLength).toBe(0);
     // 父级只含直接文本「编号」(2 字)+ 占位符无文本 = 2,不含子章节

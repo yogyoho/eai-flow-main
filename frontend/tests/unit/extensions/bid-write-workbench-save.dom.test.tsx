@@ -1,18 +1,28 @@
 // 批三十四回归:保存成功后文档来源必须切换为云端(否则审批面板仍显示不可提交)。
 import { afterEach, describe, expect, it, rs } from "@rstest/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 
 const putCalls: unknown[] = [];
+const documentState: { ast: unknown; updated_at: string | null } = {
+  ast: { type: "doc", content: [] },
+  updated_at: "2026-11-15T00:30:00Z",
+};
 
 rs.mock("@/extensions/bid-write/api", () => ({
   ApiError: class ApiError extends Error {},
   assertTaskDocument: async () => null,
   getTaskDocument: async () => ({
-    ast: null,
-    schema_version: "",
-    updated_at: null,
+    ast: documentState.ast,
+    schema_version: "0.2.0",
+    updated_at: documentState.updated_at,
   }),
   putTaskDocument: async (_taskId: string, body: unknown) => {
     putCalls.push(body);
@@ -115,21 +125,34 @@ function wrapper({ children }: PropsWithChildren) {
 afterEach(() => {
   cleanup();
   putCalls.length = 0;
+  documentState.ast = { type: "doc", content: [] };
+  documentState.updated_at = "2026-11-15T00:30:00Z";
 });
 
 describe("WorkbenchView 保存来源", () => {
-  it("保存成功后从演示文档切到云端文档", async () => {
+  it("正式正文加载成功后保存到云端", async () => {
     render(<WorkbenchView />, { wrapper });
-    expect(await screen.findByText("演示文档")).toBeTruthy();
-    expect(
-      await screen.findByLabelText("投标正文编辑器（演示文档）"),
-    ).toBeTruthy();
-    expect(await screen.findByTestId("mock-editor")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(await screen.findByText("云端文档")).toBeTruthy();
     expect(
       await screen.findByLabelText("投标正文编辑器（云端文档）"),
     ).toBeTruthy();
+    expect(await screen.findByTestId("mock-editor")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(putCalls).toHaveLength(1);
+    await waitFor(() =>
+      expect(screen.queryByText(/有未保存修改/)).toBeNull(),
+    );
+  });
+
+  it("尚未生成正式正文时禁用编辑与保存", async () => {
+    documentState.ast = null;
+    documentState.updated_at = null;
+    render(<WorkbenchView />, { wrapper });
+    expect(await screen.findByText("尚未生成正文")).toBeTruthy();
+    expect(screen.queryByTestId("mock-editor")).toBeNull();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "保存" }).disabled,
+    ).toBe(true);
+    expect(putCalls).toHaveLength(0);
   });
 });

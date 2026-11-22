@@ -139,7 +139,11 @@ rs.mock("@/extensions/bid-write/editor/BidWriteEditor", async () => {
   const MockEditor = forwardRef(function MockEditor(
     props: {
       onReady?: (handle: {
-        fillPlaceholder: (slotId: string, value: string) => boolean;
+        fillPlaceholder: (
+          slotId: string,
+          value: string,
+          propagate?: boolean,
+        ) => number;
       }) => void;
       onDocChange?: (ast: unknown, flags: unknown) => void;
       onPlaceholderSelect?: (info: {
@@ -212,12 +216,16 @@ afterEach(() => {
 describe("WorkbenchView 占位符填写", () => {
   it("待填清单只列空占位符,默认全局替换并提示同步 N 处", async () => {
     render(<WorkbenchView />, { wrapper });
+    await screen.findByText("云端文档");
     expect(await screen.findByText("待填清单")).toBeTruthy();
     // 空占位符在列(采购编号×2 个空槽),已填项不在列
-    expect(screen.getAllByText("采购编号").length).toBe(2);
+    expect(await screen.findAllByText("采购编号")).toHaveLength(2);
     expect(screen.queryByText("已填项")).toBeNull();
     // 采购编号×2 空槽 → 两个「填写」按钮,点第一个
-    fireEvent.click(screen.getAllByRole("button", { name: "填写" })[0]);
+    const fillButtons = screen.getAllByRole("button", { name: "填写" });
+    const firstFill = fillButtons[0];
+    if (!firstFill) throw new Error("待填清单没有填写按钮");
+    fireEvent.click(firstFill);
     const input = await screen.findByLabelText("占位符填写内容");
     // 同变量勾选框(采购编号×2 空槽)默认勾选
     expect(await screen.findByLabelText("同步填充所有相同变量")).toBeTruthy();
@@ -256,6 +264,7 @@ describe("WorkbenchView 占位符填写", () => {
     const guide = (await screen.findByText(/点击正文中的黄色高亮/))
       .parentElement;
     expect(guide).not.toBeNull();
+    if (!guide) throw new Error("引导条容器不存在");
     expect(guide.textContent).toContain("＋行/－行");
     expect(guide.textContent).not.toContain("重新生成");
   });

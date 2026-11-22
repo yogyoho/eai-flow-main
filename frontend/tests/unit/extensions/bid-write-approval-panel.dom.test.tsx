@@ -160,4 +160,45 @@ describe("ApprovalPanel", () => {
     expect(await screen.findByText(/该修订已批准，正文锁定/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /提交审批/ })).toBeNull();
   });
+
+  it("审批中正文锁定且不出现提交/审批动作", async () => {
+    responder = () => jsonRes(state("submitted", "pending"));
+    render(<ApprovalPanel taskId="t1" ast={AST} cloudReady />, { wrapper });
+    expect(await screen.findByText(/该修订正在审批中，正文已锁定/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /提交审批/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /批准/ })).toBeNull();
+  });
+
+  it("提交审批时取编辑器最新内容，而不是防抖前的旧快照", async () => {
+    responder = () => jsonRes(state("rejected", "rejected"));
+    const latest = {
+      type: "doc",
+      content: [
+        {
+          type: "para",
+          attrs: { slot_id: "latest" },
+          content: [{ type: "text", text: "最新内容" }],
+        },
+      ],
+    };
+    render(
+      <ApprovalPanel
+        taskId="t1"
+        ast={AST}
+        cloudReady
+        resolveAst={() => latest}
+      />,
+      { wrapper },
+    );
+    fireEvent.change(await screen.findByLabelText("审批人用户 ID"), {
+      target: { value: "u-1001" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "重新提交审批" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.init?.method === "POST")).toBe(true);
+    });
+    const post = calls.find((call) => call.init?.method === "POST");
+    expect(post?.path).toContain("/approval/submit");
+    expect(post?.init?.body as string).toContain('"slot_id":"latest"');
+  });
 });

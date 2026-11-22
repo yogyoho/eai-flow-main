@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from app.extensions.bid_write.evidence import evidence_refs_problem
 from app.extensions.bid_write.executor.models import CtxMissing, Outcome
 from app.extensions.bid_write.executor.validators import (
     need,
@@ -146,8 +147,14 @@ def _rt007_evidence(ctx: dict, adef) -> Outcome:
     for i, r in enumerate(rows):
         cid = norm_text(r.get("clause_id")) or f"row[{i}]"
         refs = r.get("evidence_refs")
-        if not isinstance(refs, list) or not refs:
-            offenders.append(f"{cid}: evidence_refs 空")
+        problem = evidence_refs_problem(
+            refs,
+            entities or {},
+            opt(ctx, "tender") or {},
+            opt(ctx, "sources"),
+        )
+        if problem:
+            offenders.append(f"{cid}: {problem}")
             continue
         unresolved, _total = resolve_entity_refs(opt(r, "entity_refs") or [], entities or {})
         if unresolved:

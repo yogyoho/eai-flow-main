@@ -65,7 +65,7 @@ assertions:
   - {id: SK-RT-004, skill: RT, name: 原文可溯, level: D1, blocks_export: false, rule_ref: null, expr: "requirement_excerpt 与招标原文重合率 ≥ 0.80,超长截断带省略号(锚点对齐;装配器 _excerpt 既有口径)", human_action: "核对条款原文摘录"}
   - {id: SK-RT-005, skill: RT, name: 偏离闭环, level: D0, blocks_export: true, rule_ref: null, expr: "每条负偏离含偏离原因+替代方案(写作端新增;规格原引 L1-014 为工期规则,非偏离闭环)", human_action: "补偏离原因+替代方案"}
   - {id: SK-RT-006, skill: RT, name: 与正文一致, level: D0, blocks_export: true, rule_ref: L3-003, expr: "响应值与正文/报价表同字段一致(规格原引 L3-015 不存在,落地态锚 L3-003)", human_action: "核对跨章节一致字段"}
-  - {id: SK-RT-007, skill: RT, name: 证据齐备, level: D0, blocks_export: true, rule_ref: null, expr: "每行 evidence_refs 非空且实体存在(M0 素材库缺位→全部 D0 待补,诚实伪零)", human_action: "补充可佐证证据"}
+  - {id: SK-RT-007, skill: RT, name: 证据齐备, level: D0, blocks_export: true, rule_ref: null, expr: "每行 evidence_refs 为非空结构化引用(path/quote/page),path 必须为 ent:/doc:/sec:/tender.*;ent: 实体须可解析,doc: 引文须在原文和指定页命中(M0 素材库缺位→全部 D0 待补,诚实伪零)", human_action: "补充结构化证据:来源 path + 原文 quote(+页码)"}
   - {id: SK-RT-008, skill: RT, name: 结论与内容匹配, level: D0, blocks_export: true, rule_ref: null, expr: "结论=完全响应时正文无偏离表述(冲突以招标要求为基准回退,冲突写入报告;写作端新增)", human_action: "核对响应结论与正文"}
   - {id: SK-RT-009, skill: RT, name: 无占位符, level: D0, blocks_export: true, rule_ref: L2-015, expr: "全文占位符扫描 0 命中(待补充/待定/TBD/XX)", human_action: "清除占位符"}
   # ── attachment_index 附件索引(SK-AI,§4.5)────────────────────────────────

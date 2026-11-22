@@ -228,6 +228,69 @@ async def extract_task_format_profiles(db: AsyncSession, task: WriteTask, owner_
     return profile
 
 
+def _source_snapshot(owner_id: str, task_id: str, docs: list | None) -> dict | None:
+    """读取招标文件分段，供 doc: 证据做原文命中校验；无已解析分段=None（结构校验）。"""
+    from app.extensions.bid_review import parse
+
+    texts: dict[str, str] = {}
+    pages: dict[str, dict[int, str]] = {}
+    for entry in docs or []:
+        if not isinstance(entry, dict) or entry.get("role") != "tender":
+            continue
+        if entry.get("status") != "parsed":
+            continue
+        doc_id = str(entry.get("doc_id") or "").strip()
+        slug = str(entry.get("slug") or "").strip()
+        if not doc_id or not slug:
+            continue
+        segments = parse.load_segments(owner_id, task_id, slug)
+        parts: list[str] = []
+        page_text: dict[int, str] = {}
+        for segment in segments:
+            text = str(segment.get("text") or "")
+            if not text:
+                continue
+            parts.append(text)
+            page = segment.get("page")
+            if isinstance(page, int):
+                page_text[page] = page_text.get(page, "") + text
+        if parts:
+            texts[doc_id] = "\n".join(parts)
+            pages[doc_id] = page_text
+    return {"texts": texts, "pages": pages} if texts else None
+
+
+def _matrix_evidence_refs(
+    row,
+    provenance: dict | None,
+    fields: dict | None = None,
+) -> list:
+    """矩阵行未人工绑定证据时，用抽取 provenance 的原始 doc/quote/page 兜底。
+
+    列表型字段（附件要求/承诺/签章）的 provenance 只有整表摘要，不能冒充每一行
+    的原文；此时保留 response_table 的 tender.* 结构引用。合成 quote 也不冒充
+    可复核证据。标量/聚合字段才使用 provenance 的 doc/quote/page。
+    """
+    refs = list(row.evidence_refs or [])
+    if refs or not isinstance(provenance, dict):
+        return refs
+    value = (fields or {}).get(row.source_path)
+    if isinstance(value, (list, dict)):
+        return refs
+    entry = provenance.get(row.source_path)
+    if not isinstance(entry, dict) or entry.get("synthesized") is True:
+        return refs
+    quote = str(entry.get("quote") or "").strip()
+    doc_id = str(entry.get("doc_id") or "").strip()
+    if not quote or not doc_id:
+        return refs
+    ref: dict = {"path": f"doc:{doc_id}", "quote": quote}
+    page = entry.get("page")
+    if isinstance(page, int) and page >= 1:
+        ref["page"] = page
+    return [ref]
+
+
 async def build_task_ctx(db: AsyncSession, task: WriteTask, owner_id: str, *, knobs: dict | None = None) -> dict:
     """批廿一 M2:meta.fields+矩阵行(排除 status=blocked 卡点行,批十九禁入生成
     面)+knobs 合并 → executor 契约 ctx(纯装配;material=M0 缺省空=诚实降级面
@@ -236,6 +299,7 @@ async def build_task_ctx(db: AsyncSession, task: WriteTask, owner_id: str, *, kn
     from app.extensions.bid_write.generate import build_ctx as assemble_ctx
 
     meta = dict(task.engine_meta or {})
+    provenance = meta.get("provenance") if isinstance(meta.get("provenance"), dict) else {}
     rows = await crud.list_matrix(db, task.id, owner_id)
     row_dicts = [
         {
@@ -246,7 +310,11 @@ async def build_task_ctx(db: AsyncSession, task: WriteTask, owner_id: str, *, kn
             "star": r.star,
             "strategy": r.strategy,
             "target_section": r.target_section,
-            "evidence_refs": r.evidence_refs or [],
+            "evidence_refs": _matrix_evidence_refs(
+                r,
+                provenance,
+                meta.get("fields") if isinstance(meta.get("fields"), dict) else {},
+            ),
             "status": r.status,
         }
         for r in rows
@@ -256,7 +324,7 @@ async def build_task_ctx(db: AsyncSession, task: WriteTask, owner_id: str, *, kn
     k.update(knobs or {})
     pol = await crud.get_policy(db, owner_id)  # 批廿三 P1-β:policy 透传(缺→{}=零 policy 现行为)
     ld = pol.get("letter_defaults") or {}
-    return assemble_ctx(
+    ctx = assemble_ctx(
         dict(meta.get("fields") or {}),
         row_dicts,
         await crud.collect_material(db, owner_id),  # 批廿二 P1-α:素材库装配(meta 面废除)
@@ -271,6 +339,13 @@ async def build_task_ctx(db: AsyncSession, task: WriteTask, owner_id: str, *, kn
         letter_defaults=ld or None,
         warranty_period=str(k.get("warranty_period") or ""),  # 批廿五 P1-δ:knobs 直通(L4-001 输入面)
     )
+    ctx["sources"] = await asyncio.to_thread(
+        _source_snapshot,
+        owner_id,
+        task.id,
+        meta.get("docs") or [],
+    )
+    return ctx
 
 
 def _l4_model_fn():

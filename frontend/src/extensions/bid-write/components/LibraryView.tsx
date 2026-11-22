@@ -52,13 +52,23 @@ import {
   useMaterials,
   usePatchMaterial,
 } from "@/extensions/bid-write/hooks";
-import type { MaterialOut } from "@/extensions/bid-write/types";
+import type {
+  EvidenceRef,
+  MaterialOut,
+  StoredEvidenceRef,
+} from "@/extensions/bid-write/types";
 
 type VerFilter = "all" | "verified" | "unverified";
 
 interface FieldRow {
   key: string;
   value: string;
+}
+
+interface EvidenceRow {
+  path: string;
+  quote: string;
+  page: string;
 }
 
 /** 编辑抽屉状态。null=关闭;mode=edit 时 id 必有,entityType 创建后锁定。 */
@@ -68,7 +78,63 @@ interface DrawerState {
   entityType: string;
   name: string;
   fields: FieldRow[];
-  refs: string[];
+  refs: EvidenceRow[];
+}
+
+const EVIDENCE_PATH_RE = /^(?:(?:ent|doc|sec):\S+|tender(?:\.[A-Za-z0-9_]+)*)$/;
+
+function evidenceRowsOf(refs: StoredEvidenceRef[] | undefined): EvidenceRow[] {
+  return (refs ?? []).map((ref) => {
+    if (typeof ref === "string") {
+      // 历史行是自由字符串：保留来源标识，强制补引文后才能保存。
+      return { path: ref, quote: "", page: "" };
+    }
+    return {
+      path: ref.path ?? "",
+      quote: ref.quote ?? "",
+      page: ref.page == null ? "" : String(ref.page),
+    };
+  });
+}
+
+function evidenceRowsToPayload(rows: EvidenceRow[]): {
+  refs: EvidenceRef[];
+  error: string | null;
+} {
+  const refs: EvidenceRef[] = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (!row) continue;
+    const path = row.path.trim();
+    const quote = row.quote.trim();
+    const pageText = row.page.trim();
+    if (!path && !quote && !pageText) continue;
+    if (!path || !quote) {
+      return {
+        refs: [],
+        error: `第 ${index + 1} 条佐证需要同时填写来源标识和原文引文`,
+      };
+    }
+    if (!EVIDENCE_PATH_RE.test(path)) {
+      return {
+        refs: [],
+        error: `第 ${index + 1} 条来源标识需以 ent:/doc:/sec:/tender 开头`,
+      };
+    }
+    if (pageText) {
+      const page = Number(pageText);
+      if (!Number.isInteger(page) || page < 1) {
+        return {
+          refs: [],
+          error: `第 ${index + 1} 条页码必须是正整数`,
+        };
+      }
+      refs.push({ path, quote, page });
+    } else {
+      refs.push({ path, quote });
+    }
+  }
+  return { refs, error: null };
 }
 
 const ENTITY_ICONS: Record<string, LucideIcon> = {
@@ -216,7 +282,7 @@ export function LibraryView() {
         key,
         value: fieldValueText(value),
       })),
-      refs: (item.evidence_refs ?? []).map((ref) => String(ref)),
+      refs: evidenceRowsOf(item.evidence_refs),
     });
   };
 
@@ -227,12 +293,17 @@ export function LibraryView() {
       toast.error("请填写实体名称");
       return;
     }
+    const refs = evidenceRowsToPayload(drawer.refs);
+    if (refs.error) {
+      toast.error(refs.error);
+      return;
+    }
     try {
       await createMaterial.mutateAsync({
         entity_type: drawer.entityType,
         name,
         fields: rowsToFields(drawer.fields),
-        evidence_refs: drawer.refs.map((ref) => ref.trim()).filter(Boolean),
+        evidence_refs: refs.refs,
       });
       toast.success(`已添加「${name}」`);
       setDrawer(null);
@@ -248,13 +319,18 @@ export function LibraryView() {
       toast.error("请填写实体名称");
       return;
     }
+    const refs = evidenceRowsToPayload(drawer.refs);
+    if (refs.error) {
+      toast.error(refs.error);
+      return;
+    }
     try {
       await patchMaterial.mutateAsync({
         materialId: drawer.id,
         patch: {
           name,
           fields: rowsToFields(drawer.fields),
-          evidence_refs: drawer.refs.map((ref) => ref.trim()).filter(Boolean),
+          evidence_refs: refs.refs,
         },
       });
       toast.success(`已保存「${name}」`);
@@ -480,6 +556,10 @@ export function LibraryView() {
                           {item.verifiable ? (
                             <Badge tone="ok" outline>
                               {`有引用 ${(item.evidence_refs ?? []).length}`}
+                            </Badge>
+                          ) : (item.evidence_refs ?? []).length > 0 ? (
+                            <Badge tone="warn" outline icon={PencilLine}>
+                              引用待结构化
                             </Badge>
                           ) : (
                             <Badge tone="warn" outline icon={PencilLine}>
@@ -733,44 +813,78 @@ export function LibraryView() {
 
             <div className="bw-lib-fgroup">
               <span className="bw-lib-flabel">
-                佐证引用(evidence_refs)
+                佐证引用
                 <span className="bw-lib-fhint">
-                  文档引用标识,如 doc:1;与素材核对文档对应
+                  来源标识（doc:/sec:/ent:/tender）+ 原文引文 + 可选页码；doc: 会核对原文
                 </span>
               </span>
               <div className="bw-lib-rows">
                 {drawer.refs.map((ref, index) => (
-                  <div
-                    className="bw-lib-field-row single"
-                    key={index}
-                  >
+                  <div className="bw-lib-evidence" key={index}>
+                    <div className="bw-lib-evidence-line">
+                      <input
+                        className="inp bw-lib-inp"
+                        value={ref.path}
+                        placeholder="来源，如 doc:营业执照扫描件"
+                        aria-label={`佐证来源 ${index + 1}`}
+                        onChange={(event) =>
+                          setDrawer({
+                            ...drawer,
+                            refs: drawer.refs.map((item, i) =>
+                              i === index
+                                ? { ...item, path: event.target.value }
+                                : item,
+                            ),
+                          })
+                        }
+                      />
+                      <input
+                        className="inp bw-lib-inp bw-lib-page"
+                        value={ref.page}
+                        inputMode="numeric"
+                        placeholder="页码"
+                        aria-label={`佐证页码 ${index + 1}`}
+                        onChange={(event) =>
+                          setDrawer({
+                            ...drawer,
+                            refs: drawer.refs.map((item, i) =>
+                              i === index
+                                ? { ...item, page: event.target.value }
+                                : item,
+                            ),
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="bw-lib-row-del"
+                        aria-label={`删除佐证引用 ${index + 1}`}
+                        onClick={() =>
+                          setDrawer({
+                            ...drawer,
+                            refs: drawer.refs.filter((_, i) => i !== index),
+                          })
+                        }
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </div>
                     <input
                       className="inp bw-lib-inp"
-                      value={ref}
-                      placeholder="引用标识,如 doc:1"
-                      aria-label={`佐证引用 ${index + 1}`}
+                      value={ref.quote}
+                      placeholder="原文引文，如“营业执照”"
+                      aria-label={`佐证引文 ${index + 1}`}
                       onChange={(event) =>
                         setDrawer({
                           ...drawer,
-                          refs: drawer.refs.map((r, i) =>
-                            i === index ? event.target.value : r,
+                          refs: drawer.refs.map((item, i) =>
+                            i === index
+                              ? { ...item, quote: event.target.value }
+                              : item,
                           ),
                         })
                       }
                     />
-                    <button
-                      type="button"
-                      className="bw-lib-row-del"
-                      aria-label={`删除佐证引用 ${index + 1}`}
-                      onClick={() =>
-                        setDrawer({
-                          ...drawer,
-                          refs: drawer.refs.filter((_, i) => i !== index),
-                        })
-                      }
-                    >
-                      <X size={13} aria-hidden="true" />
-                    </button>
                   </div>
                 ))}
               </div>
@@ -778,7 +892,10 @@ export function LibraryView() {
                 type="button"
                 className="bw-lib-add"
                 onClick={() =>
-                  setDrawer({ ...drawer, refs: [...drawer.refs, ""] })
+                  setDrawer({
+                    ...drawer,
+                    refs: [...drawer.refs, { path: "", quote: "", page: "" }],
+                  })
                 }
               >
                 <Plus size={12} aria-hidden="true" />

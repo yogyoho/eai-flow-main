@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 
+from app.extensions.bid_write.evidence import evidence_refs_problem
 from app.extensions.bid_write.executor.models import (
     ST_ERROR,
     ST_FAIL,
@@ -34,14 +35,17 @@ from app.extensions.bid_write.executor.models import (
     RunReport,
 )
 from app.extensions.bid_write.executor.runner import run_assertions
-from app.extensions.bid_write.executor.validators import norm_text
+from app.extensions.bid_write.executor.validators import norm_text, resolve_entity_refs
 from app.extensions.bid_write.executor.wordscan import scan_text, words_for
 
 _SEVERITY = {"D0": 3, "D1": 2, "D2": 1}
 _LEVELS = frozenset(_SEVERITY)
 
 _AMOUNT_RE = re.compile(r"-?\d[\d,，]*(?:\.\d+)?")
-_CN_AFTER_LABEL = re.compile(r"大写\s*[:：]\s*([零壹贰叁肆伍陆柒捌玖拾佰仟万亿元圆角分整]+)")
+_CN_AFTER_LABEL = re.compile(r"大写\s*[:：]?\s*([零壹贰叁肆伍陆柒捌玖拾佰仟万亿元圆角分整]+)")
+_SMALL_AMOUNT = re.compile(r"小写\s*[:：]?\s*(?:人民币|¥|￥)?\s*(-?\d[\d,，]*(?:\.\d+)?)")
+_BID_AMOUNT_MARKERS = ("投标报价", "总报价", "报价总额", "投标总价", "总价", "我方报价")
+_DEPOSIT_MARKERS = ("保证金", "质保金")
 
 _TONE_WORDS = words_for("placeholder", "absolute", "redline")
 _BL_WORDS = words_for("absolute", "redline", "vague", "placeholder", "price_vague")
@@ -252,9 +256,24 @@ def _letter_overlay(base_bl: dict, ast: dict) -> tuple[dict, dict]:
 
     texts = [_node_text(section) for section in sections]
     joined = "\n".join(texts)
-    numbers = [n for n in (_parse_dec(t) for t in _split_amount_tokens(joined)) if n is not None and n >= 1000]
-    amount = max(numbers) if numbers else None
-    cn_match = _CN_AFTER_LABEL.search(joined)
+
+    amount = None
+    cn_match = None
+    for segment in re.split(r"[。；;\n]+", joined):
+        if any(marker in segment for marker in _DEPOSIT_MARKERS):
+            continue
+        if not any(marker in segment for marker in _BID_AMOUNT_MARKERS):
+            continue
+        small = _SMALL_AMOUNT.search(segment)
+        if small:
+            amount = _parse_dec(small.group(1))
+        else:
+            numbers = [n for n in (_parse_dec(t) for t in _split_amount_tokens(segment)) if n is not None and n >= 1000]
+            if numbers:
+                amount = max(numbers)
+        cn_match = _CN_AFTER_LABEL.search(segment)
+        if amount is not None or cn_match:
+            break
 
     slots = dict(base_bl.get("slots") or {})
     if amount is not None:
@@ -486,6 +505,8 @@ def _map_results(ctx: dict, meta: dict, report: RunReport, states: dict) -> None
     total_row = meta.get("price", {}).get("total_row")
     letter_anchor = meta.get("letter", {}).get("anchor")
     response_rows = meta.get("response", {}).get("rows", {})
+    material_entities = (ctx.get("material") or {}).get("entities") or {}
+    sources = ctx.get("sources")
 
     for result in report.results:
         if result.status not in (ST_FAIL, ST_ERROR):
@@ -555,8 +576,21 @@ def _map_results(ctx: dict, meta: dict, report: RunReport, states: dict) -> None
                     anchored = True
         elif code == "SK-RT-007":
             for rid, row in response_rows.items():
-                refs = row.get("base", {}).get("evidence_refs")
-                if not isinstance(refs, list) or not refs:
+                base = row.get("base") or {}
+                refs = base.get("evidence_refs")
+                unresolved, _total = resolve_entity_refs(
+                    base.get("entity_refs") or [],
+                    material_entities,
+                )
+                if (
+                    evidence_refs_problem(
+                        refs,
+                        material_entities,
+                        tender,
+                        sources,
+                    )
+                    or unresolved
+                ):
                     _merge(states, f"rt:{rid}", level, code, msg)
                     anchored = True
         elif code == "SK-RT-008":
@@ -618,9 +652,25 @@ def _map_results(ctx: dict, meta: dict, report: RunReport, states: dict) -> None
                 text = norm_text(row.get("response_text"))
                 if any(marker in text for marker in _RT_DEVIATION_MARKERS):
                     _merge(states, f"rt:{rid}", "D0", "SK-RT-008", "「完全响应」正文含偏离表述")
-            refs = row.get("base", {}).get("evidence_refs")
-            if not isinstance(refs, list) or not refs:
-                _merge(states, f"rt:{rid}", "D0", "SK-RT-007", "证据缺面(evidence_refs 空)")
+            base = row.get("base") or {}
+            problem = evidence_refs_problem(
+                base.get("evidence_refs"),
+                material_entities,
+                tender,
+                sources,
+            )
+            unresolved, _total = resolve_entity_refs(
+                base.get("entity_refs") or [],
+                material_entities,
+            )
+            if problem or unresolved:
+                _merge(
+                    states,
+                    f"rt:{rid}",
+                    "D0",
+                    "SK-RT-007",
+                    f"证据缺面({problem or '实体缺件'})",
+                )
 
 
 def _skipped_from(report: RunReport) -> list[dict]:

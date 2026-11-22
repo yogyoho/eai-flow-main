@@ -64,39 +64,52 @@ def build_attachment_index(attachment_requirements: list | None, volume_specs: l
         else:
             status = "待补"
             fingerprint = _fingerprint_for(name)
-            pending.append({
-                "item": name,
-                "status": "待补",
-                "negative_evidence": {
-                    "retrieved": "material.entities 全库名归一检索",
-                    "match_key": f"name={name}",
-                    "nearest": nearest,
-                },
-            })
-        items.append({
-            "no": no,
-            "name": name,
-            "page": page,
-            "copies": int(r.get("min_count") or 1),
-            "type_fingerprint": fingerprint,
-            "source": sec_codes[min(len(sec_codes) - 1, len(items))],
-            "status": status,
-        })
+            pending.append(
+                {
+                    "item": name,
+                    "status": "待补",
+                    "negative_evidence": {
+                        "retrieved": "material.entities 全库名归一检索",
+                        "match_key": f"name={name}",
+                        "nearest": nearest,
+                    },
+                }
+            )
+        items.append(
+            {
+                "no": no,
+                "name": name,
+                "page": page,
+                "copies": int(r.get("min_count") or 1),
+                "type_fingerprint": fingerprint,
+                "source": sec_codes[min(len(sec_codes) - 1, len(items))],
+                "status": status,
+            }
+        )
     for vi, v in enumerate(volume_specs or [], 1):
         vno = f"V{vi}"
-        items.append({
-            "no": vno,
-            "name": str(v.get("name") or "").strip(),
-            "page": est.get(vno) if isinstance(est.get(vno), int) else 1,
-            "copies": int(v.get("min_copies") or 1),
-            "type_fingerprint": "volume",
-            "source": sec_codes[0],
-            "status": "ready",
-        })
+        items.append(
+            {
+                "no": vno,
+                "name": str(v.get("name") or "").strip(),
+                "page": est.get(vno) if isinstance(est.get(vno), int) else 1,
+                "copies": int(v.get("min_copies") or 1),
+                "type_fingerprint": "volume",
+                "source": sec_codes[0],
+                "status": "ready",
+            }
+        )
     names = [i["name"] for i in items]
     pages = [i["page"] for i in items if isinstance(i["page"], int)]
     total = total_pages if isinstance(total_pages, int) and total_pages >= max(pages or [1]) else max(pages or [1])
-    ref_nos = "、".join(f"附件{i['no']}" for i in items if i["no"] and not i["no"].startswith("V"))
+
+    def ref_no(no: str) -> str:
+        text = str(no or "").strip()
+        if not text or text.startswith("V"):
+            return ""
+        return text if text.startswith("附件") else f"附件{text}"
+
+    ref_nos = "、".join(ref for item in items if (ref := ref_no(item["no"])))
     return {
         "items": items,
         "total_pages": total,

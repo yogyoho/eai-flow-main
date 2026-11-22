@@ -2,6 +2,7 @@
 POST /tasks/{id}/assert 只读端点。"""
 
 import copy
+from decimal import Decimal
 
 import httpx
 import pytest
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.extensions.bid_write import crud, models, worker
 from app.extensions.bid_write import routers as R
-from app.extensions.bid_write.executor.editor import run_editor_assertions
+from app.extensions.bid_write.executor.editor import _letter_overlay, run_editor_assertions
 from app.extensions.database import Base, get_db
 from app.extensions.workflow import subject_approval as SA
 
@@ -136,6 +137,43 @@ def test_green_ast_passes_and_has_no_false_decorations():
     assert out["skipped"] == []
     assert out["summary"] == {"d0": 0, "d1": 0, "d2": 0, "skipped": []}
     assert all(item["status"] == "PASS" for item in out["results"])
+
+
+def test_editor_rt007_unstructured_evidence_anchors_row():
+    """P0-4:编辑器锚点与执行器同口径,空引文也要落到具体响应行。"""
+    from bid_write_exec_fixtures import green_ctx
+
+    ctx = green_ctx()
+    ctx["products"]["response_table"]["rows"][0]["evidence_refs"] = [{"path": "doc:1", "quote": ""}]
+    out = run_editor_assertions(ctx, editor_ast())
+    assert out["states"]["rt:att:1"]["err_code"] == "SK-RT-007"
+
+
+def test_letter_overlay_does_not_treat_deposit_as_bid_amount():
+    """零报价正文提到投标保证金 10000 元时,金额槽不得被保证金覆盖。"""
+    ast = editor_ast()
+    letter = ast["content"][0]["content"]
+    letter[0]["content"] = [{"type": "text", "text": "一、投标报价:人民币大写零元整(小写:0元)。"}]
+    letter.append(
+        {
+            "type": "para",
+            "attrs": {"slot_id": "bl-deposit"},
+            "content": [
+                {
+                    "type": "text",
+                    "text": "三、承诺:按招标规定缴纳投标保证金10000元(形式:支票)。",
+                }
+            ],
+        }
+    )
+
+    bid_letter, _meta = _letter_overlay(
+        {"slots": {"total_amount_num": "0.00", "total_amount_cn": "零元整"}},
+        ast,
+    )
+
+    assert Decimal(str(bid_letter["slots"]["total_amount_num"])) == Decimal("0")
+    assert bid_letter["slots"]["total_amount_cn"] == "零元整"
 
 
 def test_letter_amount_mismatch_anchors_total_and_letter():

@@ -61,7 +61,14 @@ async def test_create_material_type_validated(db):
     """六类枚举外→ValueError(端点转 422 面)。"""
     with pytest.raises(ValueError, match="非法素材类型"):
         await crud.create_material(db, "u1", "pokemon", "皮卡丘")
-    row = await crud.create_material(db, "u1", "qualification", "营业执照", fields={"有效期": "2028-01-01"}, evidence_refs=["doc:1"])
+    row = await crud.create_material(
+        db,
+        "u1",
+        "qualification",
+        "营业执照",
+        fields={"有效期": "2028-01-01"},
+        evidence_refs=[{"path": "doc:1", "quote": "营业执照"}],
+    )
     assert row.fields == {"有效期": "2028-01-01"}  # verifiable 是派生面(router 序列化),ORM 无此列
 
 
@@ -70,7 +77,13 @@ async def test_collect_material_shape(db):
     """空库→三空键;实体+profile+performance amount→price_history 派生。"""
     empty = await crud.collect_material(db, "u1")
     assert empty == {"entities": {}, "bidder_profile": {}, "price_history": []}
-    await crud.create_material(db, "u1", "qualification", "营业执照", evidence_refs=["doc:1"])
+    await crud.create_material(
+        db,
+        "u1",
+        "qualification",
+        "营业执照",
+        evidence_refs=[{"path": "doc:1", "quote": "营业执照"}],
+    )
     await crud.create_material(db, "u1", "performance", "同类A", fields={"amount": 2100000})
     await crud.upsert_profile(db, "u1", {"name": "YY装备", "legal_rep": "张三"})
     mat = await crud.collect_material(db, "u1")
@@ -88,7 +101,14 @@ async def test_material_endpoints_crud(client):
     """POST(422 非法类型)/GET list+type 过滤/PATCH(404)/DELETE(404 后查无)。"""
     r = await client.post("/api/extensions/bid-write/materials", json={"entity_type": "pokemon", "name": "x"})
     assert r.status_code == 422
-    r = await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "营业执照", "evidence_refs": ["doc:1"]})
+    r = await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            "entity_type": "qualification",
+            "name": "营业执照",
+            "evidence_refs": [{"path": "doc:1", "quote": "营业执照"}],
+        },
+    )
     assert r.status_code == 200
     mid = r.json()["id"]
     assert r.json()["verifiable"] is True
@@ -104,6 +124,60 @@ async def test_material_endpoints_crud(client):
     r = await client.delete(f"/api/extensions/bid-write/materials/{mid}")
     assert r.json() == {"deleted": True}
     assert (await client.delete(f"/api/extensions/bid-write/materials/{mid}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_material_evidence_refs_are_structured(client):
+    """P0-4 写入口:旧字符串、空引文、自由 path、非法页码一律 422。"""
+    base = {"entity_type": "qualification", "name": "营业执照"}
+    invalid = [
+        ["doc:1"],
+        [{"path": "doc:1", "quote": ""}],
+        [{"path": "资质证书扫描件.pdf", "quote": "营业执照"}],
+        [{"path": "doc:1", "quote": "营业执照", "page": 0}],
+        [{"path": "doc:1", "quote": "营业执照", "page": "第一页"}],
+    ]
+    for refs in invalid:
+        r = await client.post(
+            "/api/extensions/bid-write/materials",
+            json={**base, "evidence_refs": refs},
+        )
+        assert r.status_code == 422, refs
+
+    r = await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            **base,
+            "evidence_refs": [{"path": "doc:营业执照扫描件", "quote": "营业执照", "page": 2}],
+        },
+    )
+    assert r.status_code == 200
+    assert r.json()["evidence_refs"] == [{"path": "doc:营业执照扫描件", "quote": "营业执照", "page": 2}]
+    mid = r.json()["id"]
+    bad_patch = await client.patch(
+        f"/api/extensions/bid-write/materials/{mid}",
+        json={"evidence_refs": [{"path": "doc:1", "quote": " "}]},
+    )
+    assert bad_patch.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_legacy_string_evidence_is_not_verified(client, db):
+    """历史字符串引用不能继续冒充「有佐证」；读取层按结构重新派生。"""
+    row = models.MaterialEntity(
+        owner_id="u1",
+        entity_type="qualification",
+        name="旧格式营业执照",
+        fields={},
+        evidence_refs=["doc:1"],
+    )
+    db.add(row)
+    await db.commit()
+
+    body = (await client.get("/api/extensions/bid-write/materials")).json()
+    item = next(i for i in body["items"] if i["id"] == row.id)
+    assert item["evidence_refs"] == ["doc:1"]
+    assert item["verifiable"] is False
 
 
 @pytest.mark.asyncio
@@ -181,7 +255,14 @@ async def test_gaps_three_states(client, db, monkeypatch):
     """三态兑现:佐证齐→有且可佐证/实体无佐证→有但缺佐证/未匹配→无对应素材;
     clause 行 material_state=null;summary 三计数真值。"""
     task = await _seed(db, monkeypatch)
-    await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "营业执照", "evidence_refs": ["doc:1"]})
+    await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            "entity_type": "qualification",
+            "name": "营业执照",
+            "evidence_refs": [{"path": "doc:1", "quote": "营业执照"}],
+        },
+    )
     await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "矿用产品安全标志证书"})
     r = await client.get(f"/api/extensions/bid-write/tasks/{task.id}/gaps")
     assert r.status_code == 200
@@ -202,8 +283,22 @@ async def test_generate_green_with_materials(client, db, monkeypatch):
     SK-BL-001 过,水印恒在;gaps 断言维度落库。"""
     task = await _seed(db, monkeypatch)
     await client.put("/api/extensions/bid-write/materials/profile", json={"profile": {"name": "YY装备工程股份有限公司", "legal_rep": "张三"}})
-    await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "营业执照", "evidence_refs": ["doc:1"]})
-    await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "矿用产品安全标志证书", "evidence_refs": ["doc:2"]})
+    await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            "entity_type": "qualification",
+            "name": "营业执照",
+            "evidence_refs": [{"path": "doc:1", "quote": "营业执照"}],
+        },
+    )
+    await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            "entity_type": "qualification",
+            "name": "矿用产品安全标志证书",
+            "evidence_refs": [{"path": "doc:2", "quote": "矿用产品安全标志证书"}],
+        },
+    )
     r = await client.post(f"/api/extensions/bid-write/tasks/{task.id}/generate", json={"unit_prices": {"1.1": "800000", "1.2": "400000"}, "sign_date": "2026-11-20"})
     assert r.status_code == 200
     body = r.json()

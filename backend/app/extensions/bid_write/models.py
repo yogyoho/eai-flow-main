@@ -65,7 +65,7 @@ class MatrixRow(Base):
     star: Mapped[bool] = mapped_column(Boolean, default=False)  # ★条款(禁负偏离直通)
     strategy: Mapped[str] = mapped_column(String(12), default="pending")  # MATRIX_STRATEGIES
     target_section: Mapped[str] = mapped_column(String(120), default="")  # 目标章节(M1 装配消费)
-    evidence_refs: Mapped[list] = mapped_column(JSON, default=list)  # [{path,quote,page}]/素材 ID(P1)
+    evidence_refs: Mapped[list] = mapped_column(JSON, default=list)  # P0-4: [{"path","quote","page"}]
     status: Mapped[str] = mapped_column(String(12), default="draft")  # MATRIX_STATUSES
     conf: Mapped[float | None] = mapped_column(Float, nullable=True)  # 模型自报置信(null=未报)
     verified: Mapped[bool] = mapped_column(Boolean, default=False)  # quote 服务端核验(extract.verify_quotes)
@@ -76,7 +76,7 @@ class MatrixRow(Base):
 
 class MaterialEntity(Base):
     """素材实体(F2/P1-α 批廿二;contracts.MATERIAL_ENTITY_TYPES 六类)。verifiable
-    不落列=派生 bool(evidence_refs)(spec「有可佐证附件」面);fields JSON=实体
+    不落列=派生 bool(结构化 evidence_refs)(spec「有可佐证附件」面);fields JSON=实体
     自由面(资质有效期/业绩合同额等);owner 库跨任务复用。"""
 
     __tablename__ = "bid_write_material_entities"
@@ -86,7 +86,7 @@ class MaterialEntity(Base):
     entity_type: Mapped[str] = mapped_column(String(24))  # MATERIAL_ENTITY_TYPES
     name: Mapped[str] = mapped_column(String(255))
     fields: Mapped[dict] = mapped_column(JSON, default=dict)
-    evidence_refs: Mapped[list] = mapped_column(JSON, default=list)  # 佐证附件引用(doc_id/路径)
+    evidence_refs: Mapped[list] = mapped_column(JSON, default=list)  # P0-4: [{"path","quote","page"}]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 

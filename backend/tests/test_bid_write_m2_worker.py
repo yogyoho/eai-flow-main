@@ -4,6 +4,7 @@
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -209,3 +210,32 @@ async def test_export_precheck_readonly(client, db, monkeypatch):
     assert body["assertion_counts"]
     after = await crud.latest_skill_run(db, task_id=task.id, owner_id="u1")
     assert (before.id,) == (after.id,)  # 只读无新行
+
+
+def test_matrix_evidence_refs_skips_list_and_synthesized_provenance():
+    """列表摘要/合成 quote 不得冒充每一行的可复核原文证据。"""
+    row = SimpleNamespace(
+        evidence_refs=[],
+        source_path="tender.attachment_requirements",
+    )
+    provenance = {
+        "tender.attachment_requirements": {
+            "doc_id": "t.txt",
+            "quote": "营业执照",
+            "synthesized": True,
+        }
+    }
+    fields = {"tender.attachment_requirements": [{"name": "营业执照"}]}
+    assert worker._matrix_evidence_refs(row, provenance, fields) == []
+
+    scalar = SimpleNamespace(
+        evidence_refs=[],
+        source_path="tender.deposit_required",
+    )
+    provenance["tender.deposit_required"] = {
+        "doc_id": "t.txt",
+        "quote": "比选保证金：10000元",
+        "page": 2,
+    }
+    fields["tender.deposit_required"] = 10000
+    assert worker._matrix_evidence_refs(scalar, provenance, fields) == [{"path": "doc:t.txt", "quote": "比选保证金：10000元", "page": 2}]

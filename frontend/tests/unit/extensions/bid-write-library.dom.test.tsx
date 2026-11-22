@@ -56,7 +56,10 @@ const MATS = {
         有效期至: "2027-06-30",
         内部档案: { nested: true },
       },
-      evidence_refs: ["doc:1", "doc:2"],
+      evidence_refs: [
+        { path: "doc:1", quote: "ISO9001 证书" },
+        { path: "doc:2", quote: "CQC 认证" },
+      ],
       verifiable: true,
       created_at: "2026-11-02T08:00:00Z",
     },
@@ -79,7 +82,7 @@ const MATS = {
         复用章节: "技术方案 §3",
         脱敏状态: "已脱敏",
       },
-      evidence_refs: ["doc:5"],
+      evidence_refs: [{ path: "doc:5", quote: "脱敏投标文件" }],
       verifiable: true,
       created_at: "2026-08-30T08:00:00Z",
     },
@@ -271,7 +274,7 @@ describe("bid-write 资质素材库", () => {
     ).toBe("CN2024-0881");
 
     // 改第 2 条佐证引用 doc:2 → doc:9,保存发 PATCH
-    fireEvent.change(screen.getByLabelText("佐证引用 2"), {
+    fireEvent.change(screen.getByLabelText("佐证来源 2"), {
       target: { value: "doc:9" },
     });
     fireEvent.click(screen.getByRole("button", { name: "保存实体" }));
@@ -287,7 +290,10 @@ describe("bid-write 资质素材库", () => {
       expect((body.fields as Record<string, string>)["证书编号"]).toBe(
         "CN2024-0881",
       );
-      expect(body.evidence_refs).toEqual(["doc:1", "doc:9"]);
+      expect(body.evidence_refs).toEqual([
+        { path: "doc:1", quote: "ISO9001 证书" },
+        { path: "doc:9", quote: "CQC 认证" },
+      ]);
     });
   });
 
@@ -319,8 +325,11 @@ describe("bid-write 资质素材库", () => {
       target: { value: "某集团 2025-04" },
     });
     fireEvent.click(screen.getByRole("button", { name: /添加佐证引用/ }));
-    fireEvent.change(screen.getByLabelText("佐证引用 1"), {
+    fireEvent.change(screen.getByLabelText("佐证来源 1"), {
       target: { value: "doc:7" },
+    });
+    fireEvent.change(screen.getByLabelText("佐证引文 1"), {
+      target: { value: "脱敏投标文件" },
     });
     fireEvent.click(screen.getByRole("button", { name: "创建实体" }));
 
@@ -335,7 +344,9 @@ describe("bid-write 资质素材库", () => {
       expect((body.fields as Record<string, string>)["来源项目"]).toBe(
         "某集团 2025-04",
       );
-      expect(body.evidence_refs).toEqual(["doc:7"]);
+      expect(body.evidence_refs).toEqual([
+        { path: "doc:7", quote: "脱敏投标文件" },
+      ]);
     });
   });
 

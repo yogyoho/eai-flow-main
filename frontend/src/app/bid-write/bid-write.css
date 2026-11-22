@@ -2733,6 +2733,34 @@
 .bwx .bw-lib-field-row.single {
   grid-template-columns: minmax(0, 1fr) 30px;
 }
+.bwx .bw-lib-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border-1);
+  border-radius: 8px;
+  background: var(--gray-0);
+}
+.bwx .bw-lib-evidence-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px 30px;
+  gap: 8px;
+  align-items: center;
+}
+.bwx .bw-lib-page {
+  text-align: right;
+}
+.bwx .bw-locate-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.bwx .bw-locate-note .btn {
+  flex: none;
+}
 .bwx .bw-lib-row-del {
   display: inline-flex;
   align-items: center;

@@ -41,7 +41,9 @@ rs.mock("@/extensions/bid-write/hooks", () => ({
     data: null,
     error: null,
     isPending: false,
+    mutate: () => undefined,
     mutateAsync: async () => null,
+    reset: () => undefined,
   }),
   useExportRevision: () => ({
     data: null,

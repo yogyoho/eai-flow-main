@@ -378,6 +378,45 @@ def test_rt007_material_entities_missing_fails_all():
     assert r.status == "FAIL" and "素材库缺位" in r.message
 
 
+@pytest.mark.parametrize(
+    "refs",
+    [
+        ["doc:1"],
+        [{"path": "doc:1", "quote": ""}],
+        [{"path": "自由文本", "quote": "营业执照"}],
+        [{"path": "doc:1", "quote": "营业执照", "page": 0}],
+        [{"path": "ent:missing", "quote": "营业执照"}],
+        [{"path": "tender.no_such_field", "quote": "营业执照"}],
+    ],
+)
+def test_rt007_rejects_unstructured_or_unresolved_evidence(refs):
+    ctx = green_ctx()
+    ctx["products"]["response_table"]["rows"][0]["evidence_refs"] = refs
+    r = get_result(_run(ctx, ("RT",)), "SK-RT-007")
+    assert r.status == "FAIL" and "证据缺面" in r.message
+
+
+def test_rt007_doc_quote_must_appear_in_source():
+    """doc: 证据必须能在已解析招标文件原文（及指定页）中逐字命中。"""
+    ctx = green_ctx()
+    ctx["sources"] = {
+        "texts": {"t.txt": "第一章 采购要求。投标人须提供营业执照复印件并加盖公章。"},
+        "pages": {"t.txt": {1: "第一章 采购要求。投标人须提供营业执照复印件并加盖公章。"}},
+    }
+    row = ctx["products"]["response_table"]["rows"][0]
+
+    row["evidence_refs"] = [{"path": "doc:t.txt", "quote": "营业执照", "page": 1}]
+    assert statuses(_run(ctx, ("RT",)))["SK-RT-007"] == "PASS"
+
+    row["evidence_refs"] = [{"path": "doc:t.txt", "quote": "伪造的资质", "page": 1}]
+    r = get_result(_run(ctx, ("RT",)), "SK-RT-007")
+    assert r.status == "FAIL" and "原文中出现" in r.message
+
+    row["evidence_refs"] = [{"path": "doc:t.txt", "quote": "营业执照", "page": 9}]
+    r = get_result(_run(ctx, ("RT",)), "SK-RT-007")
+    assert r.status == "FAIL" and "第 9 页" in r.message
+
+
 def test_rt008_deviation_marker_in_full_response():
     ctx = green_ctx()
     ctx["products"]["response_table"]["rows"][0]["response_text"] = "我方无法满足该条款,建议协商。"

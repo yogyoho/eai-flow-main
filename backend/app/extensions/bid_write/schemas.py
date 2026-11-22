@@ -4,9 +4,36 @@ orm 全开,progress/engine_meta 直透;矩阵行 PATCH 单模型)。"""
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.extensions.bid_write.evidence import EVIDENCE_PATH_RE
+
+
+class EvidenceRef(BaseModel):
+    """结构化证据引用（P0-4）：来源路径 + 原文引文 + 可选页码。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=1, max_length=512)
+    quote: str = Field(min_length=1, max_length=2000)
+    page: int | None = Field(default=None, ge=1)
+
+    @field_validator("path", "quote")
+    @classmethod
+    def _strip_text(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError("不能为空")
+        return text
+
+    @field_validator("path")
+    @classmethod
+    def _path_shape(cls, value: str) -> str:
+        if not EVIDENCE_PATH_RE.fullmatch(value):
+            raise ValueError("path 需为 ent:/doc:/sec:/tender.* 来源标识，不能是自由文本")
+        return value
 
 
 class WriteTaskOut(BaseModel):
@@ -50,7 +77,7 @@ class MatrixRowPatch(BaseModel):
     status: str | None = None
     target_section: str | None = None
     note: str | None = None
-    evidence_refs: list[Any] | None = None
+    evidence_refs: list[EvidenceRef] | None = None
 
 
 class GenerateKnobs(BaseModel):
@@ -76,7 +103,7 @@ class MaterialIn(BaseModel):
     entity_type: str
     name: str
     fields: dict = Field(default_factory=dict)
-    evidence_refs: list = Field(default_factory=list)
+    evidence_refs: list[EvidenceRef] = Field(default_factory=list)
 
 
 class MaterialPatch(BaseModel):
@@ -84,7 +111,7 @@ class MaterialPatch(BaseModel):
 
     name: str | None = None
     fields: dict | None = None
-    evidence_refs: list | None = None
+    evidence_refs: list[EvidenceRef] | None = None
 
 
 class MaterialOut(BaseModel):

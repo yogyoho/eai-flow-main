@@ -18,10 +18,10 @@ describe("bid-write delivery gates", () => {
       "revision",
     ]);
     expect(gates.map((gate) => gate.label)).toEqual([
-      "矩阵记录已全部核对",
-      "预审查检查通过",
-      "素材缺口已处理",
-      "正式正文文件审批",
+      "响应矩阵核对",
+      "最近一次预审查",
+      "素材缺口检查",
+      "正式正文审批",
     ]);
     expect(gates.map((gate) => gate.state)).toEqual([
       "pass",
@@ -31,7 +31,7 @@ describe("bid-write delivery gates", () => {
     ]);
     expect(gates.map((gate) => gate.detail)).toEqual([
       "响应矩阵无阻断行",
-      "检查通过",
+      "最近一次生成时检查通过（当前正文以导出前置校验为准）",
       "素材全部有佐证",
       "正文已批准",
     ]);
@@ -53,7 +53,7 @@ describe("bid-write delivery gates", () => {
     ]);
     expect(gates.map((gate) => gate.detail)).toEqual([
       "3 行待人工核对",
-      "存在阻止导出的检查失败",
+      "最近一次生成时存在阻断",
       "2 条要求无对应素材",
       "正文待审批",
     ]);

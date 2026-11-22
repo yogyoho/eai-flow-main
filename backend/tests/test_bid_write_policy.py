@@ -159,8 +159,22 @@ async def test_metrics_green_and_degraded(client, db, monkeypatch):
     缺单价跑:D0 计数≥1、pass_rate<1。"""
     task = await _seed(db, monkeypatch)
     await client.put("/api/extensions/bid-write/materials/profile", json={"profile": {"name": "YY装备", "legal_rep": "张三"}})
-    await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "营业执照", "evidence_refs": ["doc:1"]})
-    await client.post("/api/extensions/bid-write/materials", json={"entity_type": "qualification", "name": "矿用产品安全标志证书", "evidence_refs": ["doc:2"]})
+    await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            "entity_type": "qualification",
+            "name": "营业执照",
+            "evidence_refs": [{"path": "doc:1", "quote": "营业执照"}],
+        },
+    )
+    await client.post(
+        "/api/extensions/bid-write/materials",
+        json={
+            "entity_type": "qualification",
+            "name": "矿用产品安全标志证书",
+            "evidence_refs": [{"path": "doc:2", "quote": "矿用产品安全标志证书"}],
+        },
+    )
     r = await client.post(f"/api/extensions/bid-write/tasks/{task.id}/generate", json={"unit_prices": {"1.1": "800000", "1.2": "400000"}, "sign_date": "2026-11-20"})
     m = r.json()["verdict"]["metrics"]
     # 绿跑平台既有 1 条 CtxMissing ERROR(两 seed 共有缺席面,materials e2e 同;

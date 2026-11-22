@@ -42,7 +42,6 @@ import {
   type AssertSummary,
   type ProvenanceHit,
 } from "@/extensions/bid-write/editor/decor";
-import { demoWorkbenchAst } from "@/extensions/bid-write/editor/demo";
 import { astSections } from "@/extensions/bid-write/editor/outline";
 import { type PasteNotice } from "@/extensions/bid-write/editor/paste";
 import {
@@ -127,21 +126,20 @@ export function WorkbenchView() {
   const metrics = useTaskMetrics(taskId);
   const [activeSection, setActiveSection] = useState<string>("all");
 
-  // 批廿六 M0——编辑器接线:演示文档 + 400ms 防抖回传;批廿八 M2——云端 AST
-  // 加载(taskId 变化重取,ast 非空才重挂)/保存=PUT/断言侧信道/溯源跳转提示。
+  // 批廿六 M0——编辑器接线:400ms 防抖回传;批廿八 M2——云端 AST 加载。
+  // 生产面只允许编辑已从云端成功取回的正式正文;加载中/缺失/失败均不挂编辑器,
+  // 避免演示样稿被当成正式正文保存并覆盖云端内容。
   const editorRef = useRef<BidWriteEditorHandle | null>(null);
   const [loadedAst, setLoadedAst] = useState<AstJsonNode | null>(null);
   const [docEpoch, setDocEpoch] = useState(0);
-  const [docSource, setDocSource] = useState<"demo" | "cloud" | "cloud-error">(
-    "demo",
-  );
+  const [docSource, setDocSource] = useState<
+    "loading" | "cloud" | "missing" | "error"
+  >("loading");
+  const [docError, setDocError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [saving, setSaving] = useState(false);
-  const initialAst = useMemo(
-    () => loadedAst ?? demoWorkbenchAst(),
-    [loadedAst],
-  );
-  // 批三十:云端文档=后端真执行器(43 条断言);演示文档与任务数据无对应关系,
-  // 继续用本地演示执行器并保留「演示文档」徽标,不把两套事实混在一起。
+  const [dirty, setDirty] = useState(false);
+  // 只有云端正文才走后端真执行器;没有正式正文时不挂编辑器,也不产生断言。
   const assertRunner = useMemo<AssertRunner>(() => {
     if (docSource === "cloud" && taskId) {
       return (ast) => assertTaskDocument(taskId, { ast });
@@ -167,6 +165,10 @@ export function WorkbenchView() {
   // 批卅六-b——全局替换勾选:签署日期/法定代表人等变量在文档中裂成 N 个独立
   // slot(实测日期 12 处、法定代表人 14 处),只填一个=改 1 漏 N-1。默认勾选。
   const [fillPropagate, setFillPropagate] = useState(true);
+  const [assertSummary, setAssertSummary] = useState<AssertSummary | null>(
+    null,
+  );
+  const [assertError, setAssertError] = useState(false);
 
   // 最近任务记忆：进入工作台后同步侧栏默认跳转；rememberTaskPage 内部幂等。
   useEffect(() => {
@@ -175,10 +177,25 @@ export function WorkbenchView() {
     }
   }, [taskId]);
 
-  // 云端文档加载:失败降级演示文档面(cloud-error 徽标),绝不空屏
+  // 云端文档加载:每次任务切换/重试先清空旧任务状态,再取正式正文。
+  // 取不到正文时显示「尚未生成」空态,加载失败时显示可重试的错误态;
+  // 两种情况都不挂编辑器、不允许保存,避免覆盖云端正文或串任务内容。
   useEffect(() => {
     if (!taskId) return;
     let alive = true;
+    setLoadedAst(null);
+    setCurrentAst(null);
+    latestAstRef.current = null;
+    setDocSource("loading");
+    setDocError(null);
+    setSavedAt(null);
+    setDirty(false);
+    setFlags({ canUndo: false, canRedo: false });
+    setApprovalLocked(false);
+    setFillDialog(null);
+    setFillDraft("");
+    setAssertSummary(null);
+    setAssertError(false);
     getTaskDocument(taskId)
       .then((doc) => {
         if (!alive) return;
@@ -186,22 +203,31 @@ export function WorkbenchView() {
           setLoadedAst(doc.ast);
           setCurrentAst(doc.ast);
           setDocSource("cloud");
-          setDocEpoch((e) => e + 1); // key 重挂=服务端文档替换演示文档
+          setSavedAt(
+            doc.updated_at
+              ? new Date(doc.updated_at).toLocaleTimeString("zh-CN", {
+                  hour12: false,
+                })
+              : null,
+          );
+          setDocEpoch((e) => e + 1);
+        } else {
+          setDocSource("missing");
         }
       })
-      .catch(() => {
-        if (alive) setDocSource("cloud-error");
+      .catch((error) => {
+        if (!alive) return;
+        setDocSource("error");
+        setDocError(
+          error instanceof ApiError ? error.message : "正文加载失败，请重试。",
+        );
       });
     return () => {
       alive = false;
     };
-  }, [taskId]);
+  }, [taskId, reloadNonce]);
 
   // 断言状态栏(§六):SKIPPED 只进提示不算通过;runner 抛错=「校验未完成」
-  const [assertSummary, setAssertSummary] = useState<AssertSummary | null>(
-    null,
-  );
-  const [assertError, setAssertError] = useState(false);
   const handleAssert = useCallback((s: AssertSummary | null, err: boolean) => {
     setAssertSummary(s);
     setAssertError(err);
@@ -289,14 +315,75 @@ export function WorkbenchView() {
   const handleApprovalLocked = useCallback((locked: boolean) => {
     setApprovalLocked(locked);
   }, []);
+  const handleApprovalSubmitted = useCallback(() => {
+    setDirty(false);
+    setSavedAt(new Date().toLocaleTimeString("zh-CN", { hour12: false }));
+  }, []);
+
+  // 有未保存修改时拦截浏览器关闭/刷新与站内链接跳转;
+  // 用户确认离开才继续,避免切换任务/页面时静默丢掉编辑缓冲。
+  useEffect(() => {
+    if (!dirty) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const interceptLink = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      const anchor =
+        target instanceof Element
+          ? target.closest<HTMLAnchorElement>("a[href]")
+          : null;
+      if (
+        !anchor ||
+        anchor.target === "_blank" ||
+        anchor.hasAttribute("download")
+      ) {
+        return;
+      }
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#")) return;
+      if (!window.confirm("正文有未保存修改，离开该页会丢失这些修改。确定离开吗？")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", interceptLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", interceptLink, true);
+    };
+  }, [dirty]);
+
+  const resolveLatestAst = useCallback(() => {
+    const editor = editorRef.current;
+    const ast =
+      editor && typeof editor.serializeNow === "function"
+        ? editor.serializeNow()
+        : null;
+    return ast ?? latestAstRef.current ?? currentAst;
+  }, [currentAst]);
 
   const handleDocChange = useCallback(
     (ast: AstJsonNode, f: BidWriteEditorFlags) => {
+      if (docSource !== "cloud") return;
       latestAstRef.current = ast;
       setCurrentAst(ast);
       setFlags(f);
+      setDirty(true);
     },
-    [],
+    [docSource],
   );
   const handleSave = useCallback(async () => {
     const editor = editorRef.current;
@@ -305,7 +392,8 @@ export function WorkbenchView() {
       (editor && typeof editor.serializeNow === "function"
         ? editor.serializeNow()
         : null) ?? latestAstRef.current;
-    if (!ast || !taskId || saving) return;
+    // 守卫:正式正文未成功加载时禁止写入,避免用空文档/演示样稿覆盖云端内容。
+    if (!ast || !taskId || saving || docSource !== "cloud") return;
     latestAstRef.current = ast;
     setSaving(true);
     try {
@@ -315,6 +403,7 @@ export function WorkbenchView() {
       });
       setCurrentAst(ast);
       setDocSource("cloud");
+      setDirty(false);
       setSavedAt(
         doc.updated_at
           ? new Date(doc.updated_at).toLocaleTimeString("zh-CN", {
@@ -329,13 +418,19 @@ export function WorkbenchView() {
     } finally {
       setSaving(false);
     }
-  }, [taskId, saving]);
+  }, [taskId, saving, docSource]);
 
   /** 占位符填写提交:走编辑器 system 事务;成功提示必须带「记得保存」——
    *  填充只进编辑缓冲,云端落库靠保存/提交审批。 */
   const handleFillSubmit = useCallback(() => {
     const dialog = fillDialog;
     if (!dialog) return;
+    if (docSource !== "cloud" || approvalLocked) {
+      setViolation("正文未就绪或已锁定，未写入任何内容");
+      if (violationTimer.current) clearTimeout(violationTimer.current);
+      violationTimer.current = setTimeout(() => setViolation(null), 3000);
+      return;
+    }
     const value = fillDraft.trim();
     if (value === "") {
       setViolation("填写内容不能为空白");
@@ -363,15 +458,16 @@ export function WorkbenchView() {
       if (violationTimer.current) clearTimeout(violationTimer.current);
       violationTimer.current = setTimeout(() => setViolation(null), 3000);
     }
-  }, [fillDialog, fillDraft, fillPropagate]);
+  }, [fillDialog, fillDraft, fillPropagate, docSource, approvalLocked]);
 
   const openFillDialog = useCallback(
     (slotId: string, label: string, value: string, section: string) => {
+      if (docSource !== "cloud" || approvalLocked) return;
       setFillDraft(value);
       setFillPropagate(true); // 每次打开默认全局替换(变量语义的默认预期)
       setFillDialog({ slotId, label, section });
     },
-    [],
+    [docSource, approvalLocked],
   );
 
   // 同变量统计(勾选框文案):与 findVariableHits 同口径(归一化标签+类型+同值/未填)
@@ -387,7 +483,10 @@ export function WorkbenchView() {
   const summary = useMemo(() => matrixSummary(rows), [rows]);
   const m = metrics.data?.metrics ?? null;
 
-  const docSections = useMemo(() => astSections(initialAst), [initialAst]);
+  const docSections = useMemo(
+    () => (currentAst ? astSections(currentAst) : []),
+    [currentAst],
+  );
   const activeDocSection = useMemo(
     () => docSections.find((section) => section.key === activeSection) ?? null,
     [activeSection, docSections],
@@ -584,8 +683,13 @@ export function WorkbenchView() {
                 })}
                 {docSections.length === 0 ? (
                   <p className="bw-muted bw-pad-sm">
-                    正文还没有章节。请先在生成配置中生成正文，或保存一份包含
-                    section 节点的云端文档。
+                    {docSource === "loading"
+                      ? "正在加载正文结构…"
+                      : docSource === "missing"
+                        ? "尚未生成正文。请先在③生成配置生成正文。"
+                        : docSource === "error"
+                          ? "正文加载失败，结构暂不可用。"
+                          : "正文还没有章节。请先在生成配置中生成正文，或保存一份包含 section 节点的云端文档。"}
                   </p>
                 ) : null}
               </div>
@@ -595,8 +699,16 @@ export function WorkbenchView() {
                     <span>
                       最近生成 <b>{formatDate(metrics.data?.run_at ?? null)}</b>
                     </span>
-                    <Badge tone={m.d0_count === 0 ? "ok" : "warn"}>
-                      {WORKBENCH_COPY.coverage(
+                    <Badge
+                      tone={
+                        m.d0_count > 0
+                          ? "warn"
+                          : m.assertion_pass_rate === null
+                            ? "gray"
+                            : "ok"
+                      }
+                    >
+                      {WORKBENCH_COPY.assertionHealth(
                         m.d0_count,
                         formatPercent(m.assertion_pass_rate),
                       )}
@@ -619,16 +731,20 @@ export function WorkbenchView() {
                     tone={
                       docSource === "cloud"
                         ? "ok"
-                        : docSource === "cloud-error"
-                          ? "warn"
-                          : "gray"
+                        : docSource === "error"
+                          ? "bad"
+                          : docSource === "missing"
+                            ? "warn"
+                            : "gray"
                     }
                   >
                     {docSource === "cloud"
                       ? "云端文档"
-                      : docSource === "cloud-error"
-                        ? "云端加载失败(演示文档)"
-                        : "演示文档"}
+                      : docSource === "loading"
+                        ? "正文加载中"
+                        : docSource === "missing"
+                          ? "尚未生成正文"
+                          : "正文加载失败"}
                   </Badge>
                   <Badge tone={summary.blocked > 0 ? "bad" : "ok"} dot>
                     {summary.blocked > 0
@@ -637,17 +753,23 @@ export function WorkbenchView() {
                   </Badge>
                 </span>
               </div>
-              <ApprovalPanel
-                taskId={taskId}
-                ast={currentAst ?? initialAst}
-                cloudReady={docSource === "cloud"}
-                onLockedChange={handleApprovalLocked}
-                onNotice={handleApprovalNotice}
-              />
+              {docSource === "cloud" ? (
+                <ApprovalPanel
+                  taskId={taskId}
+                  ast={currentAst}
+                  cloudReady
+                  onLockedChange={handleApprovalLocked}
+                  onNotice={handleApprovalNotice}
+                  resolveAst={resolveLatestAst}
+                  onSubmitted={handleApprovalSubmitted}
+                />
+              ) : null}
               <div className="ed-toolbar">
                 <button
                   type="button"
-                  disabled={!flags.canUndo || approvalLocked}
+                  disabled={
+                    !flags.canUndo || approvalLocked || docSource !== "cloud"
+                  }
                   title="撤销（Ctrl+Z）"
                   onClick={() => editorRef.current?.undo()}
                 >
@@ -655,7 +777,9 @@ export function WorkbenchView() {
                 </button>
                 <button
                   type="button"
-                  disabled={!flags.canRedo || approvalLocked}
+                  disabled={
+                    !flags.canRedo || approvalLocked || docSource !== "cloud"
+                  }
                   title="重做（Ctrl+Y）"
                   onClick={() => editorRef.current?.redo()}
                 >
@@ -664,7 +788,7 @@ export function WorkbenchView() {
                 <span className="sep" />
                 <button
                   type="button"
-                  disabled={approvalLocked}
+                  disabled={approvalLocked || docSource !== "cloud"}
                   title="表格加行（光标点在响应表/清单表内；价格表不支持）"
                   onClick={() => {
                     const ok = editorRef.current?.execTableOp(addRowInSelection) ?? false;
@@ -675,7 +799,7 @@ export function WorkbenchView() {
                 </button>
                 <button
                   type="button"
-                  disabled={approvalLocked}
+                  disabled={approvalLocked || docSource !== "cloud"}
                   title="表格删行（删除光标所在行；价格表不支持，表格至少保留一行）"
                   onClick={() => {
                     const ok = editorRef.current?.execTableOp(deleteRowInSelection) ?? false;
@@ -687,11 +811,13 @@ export function WorkbenchView() {
                 <span className="sep" />
                 <button
                   type="button"
-                  disabled={saving || approvalLocked}
+                  disabled={saving || approvalLocked || docSource !== "cloud"}
                   title={
                     approvalLocked
-                      ? "正文已批准并锁定；修改需从新修订流程重开"
-                      : "保存=写入云端 AST 存储(PUT /tasks/{id}/document)"
+                      ? "正文已批准或审批中并锁定；驳回后方可继续编辑"
+                      : docSource !== "cloud"
+                        ? "正式正文未就绪，不能保存"
+                        : "保存=写入云端正文存储"
                   }
                   onClick={() => void handleSave()}
                 >
@@ -739,33 +865,65 @@ export function WorkbenchView() {
                 </div>
               ) : null}
               <div className="doc-body">
-                <BidWriteEditor
-                  key={docEpoch}
-                  initialAst={initialAst}
-                  onReady={(handle) => {
-                    editorRef.current = handle;
-                  }}
-                  onDocChange={handleDocChange}
-                  onViolation={handleViolation}
-                  assertRunner={assertRunner}
-                  onAssert={handleAssert}
-                  onProvenanceJump={handleProvJump}
-                  onPlaceholderSelect={(info) =>
-                    openFillDialog(
-                      info.slotId,
-                      info.label,
-                      info.value,
-                      activeDocSection?.title ?? "",
-                    )
-                  }
-                  onPasteSanitized={handlePasteSanitized}
-                  readOnly={approvalLocked}
-                  ariaLabel={
-                    docSource === "cloud"
-                      ? "投标正文编辑器（云端文档）"
-                      : "投标正文编辑器（演示文档）"
-                  }
-                />
+                {docSource === "cloud" && loadedAst ? (
+                  <BidWriteEditor
+                    key={docEpoch}
+                    initialAst={loadedAst}
+                    onReady={(handle) => {
+                      editorRef.current = handle;
+                    }}
+                    onDocChange={handleDocChange}
+                    onViolation={handleViolation}
+                    assertRunner={assertRunner}
+                    onAssert={handleAssert}
+                    onProvenanceJump={handleProvJump}
+                    onPlaceholderSelect={(info) =>
+                      openFillDialog(
+                        info.slotId,
+                        info.label,
+                        info.value,
+                        activeDocSection?.title ?? "",
+                      )
+                    }
+                    onPasteSanitized={handlePasteSanitized}
+                    readOnly={approvalLocked}
+                    ariaLabel="投标正文编辑器（云端文档）"
+                  />
+                ) : docSource === "loading" ? (
+                  <LoadingBlock label="正在加载正式正文…" />
+                ) : docSource === "missing" ? (
+                  <div className="banner warn" role="status">
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <span>
+                      <b>尚未生成正式正文。</b>
+                      演示样稿不能作为正式投标文件保存；请先在③生成配置生成正文，再回到本页编辑。
+                    </span>
+                    {taskId ? (
+                      <Link
+                        href={writeTaskHref("generate", taskId)}
+                        className="btn btn-sm"
+                      >
+                        去生成正文
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="banner bad" role="status">
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <span>
+                      <b>正式正文加载失败。</b>
+                      {docError ?? "请检查网络后重试。"}
+                      为避免覆盖云端正文，本页已禁用编辑和保存。
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setReloadNonce((value) => value + 1)}
+                    >
+                      重新加载
+                    </button>
+                  </div>
+                )}
                 <div className="bw-doc-sub">
                   <b>响应矩阵底稿</b>
                   <span>
@@ -828,17 +986,31 @@ export function WorkbenchView() {
                   <h3>待填清单</h3>
                   <span className="r">
                     <Badge
-                      tone={pendingFills.length > 0 ? "warn" : "ok"}
+                      tone={
+                        docSource !== "cloud"
+                          ? "gray"
+                          : pendingFills.length > 0
+                            ? "warn"
+                            : "ok"
+                      }
                       dot
                     >
-                      待填 {pendingFills.length} / {astFillItems.length}
+                      {docSource !== "cloud"
+                        ? "待正文就绪"
+                        : `待填 ${pendingFills.length} / ${astFillItems.length}`}
                     </Badge>
                   </span>
                 </div>
                 <div className="card-b">
-                  {docSource === "cloud-error" ? (
+                  {docSource === "loading" ? (
+                    <p className="bw-muted">正在加载正式正文，待填清单稍后显示。</p>
+                  ) : docSource === "missing" ? (
                     <p className="bw-muted">
-                      云端文档加载失败，当前为演示文档；待填清单以保存成功的正文为准。
+                      尚未生成正式正文，因此没有可填写的占位符。请先完成③生成配置。
+                    </p>
+                  ) : docSource === "error" ? (
+                    <p className="bw-muted">
+                      正式正文加载失败，待填清单不可用；请先重新加载正文。
                     </p>
                   ) : pendingFills.length === 0 ? (
                     <p className="bw-muted">
@@ -860,6 +1032,7 @@ export function WorkbenchView() {
                             <button
                               type="button"
                               className="btn btn-sm soft"
+                              disabled={approvalLocked || docSource !== "cloud"}
                               onClick={() =>
                                 openFillDialog(
                                   item.slotId,
@@ -1000,7 +1173,11 @@ export function WorkbenchView() {
           </div>
 
           <div className="statusbar">
-            <span className="dot-ok" />
+            <span
+              className={
+                dirty || docSource !== "cloud" ? "dot-warn" : "dot-ok"
+              }
+            />
             <span>
               矩阵 {summary.total} 行 · 已确认 {summary.confirmed} · 阻断{" "}
               {summary.blocked}
@@ -1036,7 +1213,17 @@ export function WorkbenchView() {
               <span>校验待运行</span>
             )}
             <span className="sep" />
-            <span>保存 {savedAt ?? "未保存"}</span>
+            <span>
+              保存{" "}
+              {dirty
+                ? "有未保存修改"
+                : savedAt ??
+                  (docSource === "cloud"
+                    ? "已加载"
+                    : docSource === "loading"
+                      ? "加载中…"
+                      : "未就绪")}
+            </span>
             {m ? (
               <>
                 <span className="sep" />
@@ -1085,7 +1272,11 @@ export function WorkbenchView() {
                 <button
                   type="button"
                   className="btn pri"
-                  disabled={fillDraft.trim() === ""}
+                  disabled={
+                    fillDraft.trim() === "" ||
+                    approvalLocked ||
+                    docSource !== "cloud"
+                  }
                   onClick={handleFillSubmit}
                 >
                   填入

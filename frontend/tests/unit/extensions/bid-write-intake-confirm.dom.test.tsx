@@ -316,21 +316,25 @@ describe("bid-write IntakeView 阻断行确认", () => {
     expect(cell.getAttribute("title")).toContain("投标有效期不少于 90 日历天");
   });
 
-  it("溯源按钮打开定位原文弹窗，命中显示原文窗口；无出处置灰", async () => {
+  it("看原文按钮打开原文段落弹窗，命中显示原文窗口；无出处置灰", async () => {
     renderView();
     await screen.findAllByText("条款 2");
 
-    // 有出处行 → 点击溯源,弹窗渲染原文窗口(命中段)
-    fireEvent.click(screen.getByRole("button", { name: /溯源/ }));
-    const dialog = await screen.findByRole("dialog", { name: "定位原文" });
+    // 有出处行 → 点击看原文,弹窗渲染原文窗口(命中段)
+    fireEvent.click(screen.getByRole("button", { name: /看原文/ }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "查看原文段落",
+    });
     expect(
       await within(dialog).findByText(/投标有效期不少于 90 日历天/),
     ).toBeTruthy();
 
     fireEvent.click(within(dialog).getByText("关闭")); // 底部按钮(右上角 X 是 aria-label,无文本)
-    expect(screen.queryByRole("dialog", { name: "定位原文" })).toBeNull();
+    expect(
+      screen.queryByRole("dialog", { name: "查看原文段落" }),
+    ).toBeNull();
 
-    // 无出处来源 → 溯源按钮置灰(不造假定位入口)
+    // 无出处来源 → 看原文按钮置灰(不造假定位入口)
     responder = (path, _init) => {
       if (path.endsWith("/tasks")) return jsonRes({ items: [TASK] });
       if (path.endsWith("/matrix")) {
@@ -344,7 +348,7 @@ describe("bid-write IntakeView 阻断行确认", () => {
     const row = cell?.parentElement;
     if (!row) throw new Error("row not ready");
     const locateBtn = within(row).getByRole("button", {
-      name: /溯源/,
+      name: /看原文/,
     });
     expect((locateBtn as HTMLButtonElement).disabled).toBe(true);
   });

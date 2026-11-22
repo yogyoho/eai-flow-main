@@ -65,6 +65,17 @@ def test_toc_body_consistent_and_body_refs_resolve():
         assert m.group(1) in nos
 
 
+def test_source_no_already_prefixed_not_duplicated():
+    """招标原文已带「附件N」前缀时,正文引用不得再叠成「附件附件N」。"""
+    reqs = [
+        {"no": "附件1", "name": "营业执照", "clause": "3.1", "mandatory": "★", "min_count": 1},
+    ]
+    idx = build_attachment_index(reqs, [], {"entities": {}}, _SECS)
+    ref = idx["body_text"]
+    assert "附件附件" not in ref
+    assert "附件1" in ref and "详见" in ref
+
+
 def test_pages_from_estimates_and_total():
     """page_estimates 面注入:页码取估值;total_pages≥最大页(AI-004 面)。"""
     idx = _build(page_estimates={"1": 3, "2": 5})

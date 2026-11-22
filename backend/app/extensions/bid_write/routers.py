@@ -32,7 +32,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.extensions.auth.middleware import require_permission
 from app.extensions.bid_review import parse
-from app.extensions.bid_write import approval, contracts, crud, export, schemas, worker
+from app.extensions.bid_write import (
+    approval,
+    contracts,
+    crud,
+    export,
+    schemas,
+    worker,
+)
+from app.extensions.bid_write.evidence import evidence_refs_verified
 from app.extensions.bid_write.executor.models import SkillRun as _SkillRun  # noqa: F401 — import 注册共享 Base metadata(bug-4303 律)
 from app.extensions.database import get_db
 from app.extensions.schemas import CurrentUser
@@ -136,15 +144,25 @@ async def create_task(
     return task
 
 
+async def _task_out_with_matrix_counts(db: AsyncSession, task, owner_id: str):
+    """列表与详情共用同一计数口径;详情缺计数会让导出门禁误报「暂无数据」。"""
+    out = schemas.WriteTaskOut.model_validate(task)
+    rows = await crud.list_matrix(db, task_id=task.id, owner_id=owner_id)
+    out.engine_meta = {
+        **out.engine_meta,
+        "matrix_counts": {
+            "total": len(rows),
+            "star": sum(1 for r in rows if r.star),
+            "blocked": sum(1 for r in rows if r.status == "blocked"),
+        },
+    }
+    return out
+
+
 @router.get("/tasks")
 async def list_tasks(db: AsyncSession = Depends(get_db), owner_id: str = Depends(current_owner)):
     tasks = await crud.list_tasks(db, owner_id=owner_id)
-    items = []
-    for t in tasks:
-        out = schemas.WriteTaskOut.model_validate(t)
-        rows = await crud.list_matrix(db, task_id=t.id, owner_id=owner_id)
-        out.engine_meta = {**out.engine_meta, "matrix_counts": {"total": len(rows), "star": sum(1 for r in rows if r.star), "blocked": sum(1 for r in rows if r.status == "blocked")}}
-        items.append(out)
+    items = [await _task_out_with_matrix_counts(db, t, owner_id) for t in tasks]
     return {"items": items}
 
 
@@ -153,7 +171,7 @@ async def get_task(task_id: str, db: AsyncSession = Depends(get_db), owner_id: s
     task = await _task_for_read(db, task_id, owner_id)
     if task is None:
         raise HTTPException(status_code=404, detail="任务不存在")
-    return task
+    return await _task_out_with_matrix_counts(db, task, owner_id)
 
 
 @router.get("/tasks/{task_id}/matrix")
@@ -199,7 +217,7 @@ async def patch_matrix_row(task_id: str, clause_id: str, body: schemas.MatrixRow
     if body.note is not None:
         row.note = body.note
     if body.evidence_refs is not None:
-        row.evidence_refs = body.evidence_refs
+        row.evidence_refs = [ref.model_dump() for ref in body.evidence_refs]
     await db.commit()
     await db.refresh(row)
     return _matrix_row_out(row, task)
@@ -230,7 +248,7 @@ async def get_gaps(task_id: str, db: AsyncSession = Depends(get_db), owner_id: s
         for e in ents:
             n = _norm(e.name)
             if n and (n in req or req in n):
-                return ("有且可佐证" if e.evidence_refs else "有但缺佐证"), f"ent:{e.id}"
+                return ("有且可佐证" if evidence_refs_verified(e.evidence_refs) else "有但缺佐证"), f"ent:{e.id}"
         return "无对应素材", None
 
     items = []
@@ -320,6 +338,38 @@ async def get_write_doc_content(
         "seq": hit.get("seq"),
         "segments": win,
     }
+
+
+@router.get("/tasks/{task_id}/docs/{doc_id}/raw")
+async def get_write_doc_raw(
+    task_id: str,
+    doc_id: str,
+    db: AsyncSession = Depends(get_db),
+    owner_id: str = Depends(current_owner),
+):
+    """返回上传的原始文件（inline）：溯源页用于和解析文本逐字/版式对照。"""
+    task = await _task_for_read(db, task_id, owner_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    entry = _write_doc_entry(task, doc_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="文档不存在")
+    owner = task.owner_id
+    path = parse.task_dir(owner, task_id) / "raw" / f"{entry.get('slug') or ''}.bin"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="原始文件不存在")
+
+    import mimetypes
+
+    media_type = mimetypes.guess_type(doc_id)[0] or "application/octet-stream"
+    filename = doc_id if "." in doc_id else f"{doc_id}.{entry.get('kind') or 'bin'}"
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(filename)}",
+        },
+    )
 
 
 @router.get("/tasks/{task_id}/docs/{doc_id}/assets/{asset_id}")
@@ -650,15 +700,28 @@ async def export_precheck(task_id: str, db: AsyncSession = Depends(get_db), owne
         raise HTTPException(status_code=404, detail="任务不存在")
     if task.status != "matrix_ready":
         raise HTTPException(status_code=409, detail=f"矩阵未就绪(status={task.status})")
+    doc = await crud.get_document(db, task_id=task.id, owner_id=owner_id)
+    if doc is None or not doc.ast:
+        raise HTTPException(status_code=409, detail="正文尚未保存，不能执行导出前置校验")
     ctx = await worker.build_task_ctx(db, task, owner_id)
-    return await run_export_gate(ctx)
+    # 必须把已保存正文覆盖到 ctx：否则校验的是自动生成稿，编辑器里的修改和
+    # 审批提交的正文都不参与导出前检查，容易出现「检查通过但实际正文有问题」。
+    return await run_export_gate(ctx, ast=doc.ast)
 
 
 # ── 素材库六类实体(F2/P1-α 批廿二)────────────────────────────────────────
 
 
 def _material_out(r) -> dict:
-    return {"id": r.id, "entity_type": r.entity_type, "name": r.name, "fields": r.fields or {}, "evidence_refs": r.evidence_refs or [], "verifiable": bool(r.evidence_refs), "created_at": r.created_at.isoformat() if r.created_at else None}
+    return {
+        "id": r.id,
+        "entity_type": r.entity_type,
+        "name": r.name,
+        "fields": r.fields or {},
+        "evidence_refs": r.evidence_refs or [],
+        "verifiable": evidence_refs_verified(r.evidence_refs),
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    }
 
 
 @router.get("/materials")
@@ -671,7 +734,14 @@ async def list_materials(entity_type: str | None = None, db: AsyncSession = Depe
 @router.post("/materials")
 async def create_material(body: schemas.MaterialIn, db: AsyncSession = Depends(get_db), owner_id: str = Depends(current_owner)):
     try:
-        row = await crud.create_material(db, owner_id, body.entity_type, body.name, fields=body.fields, evidence_refs=body.evidence_refs)
+        row = await crud.create_material(
+            db,
+            owner_id,
+            body.entity_type,
+            body.name,
+            fields=body.fields,
+            evidence_refs=[ref.model_dump() for ref in body.evidence_refs],
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _material_out(row)
@@ -679,7 +749,18 @@ async def create_material(body: schemas.MaterialIn, db: AsyncSession = Depends(g
 
 @router.patch("/materials/{material_id}")
 async def patch_material(material_id: str, body: schemas.MaterialPatch, db: AsyncSession = Depends(get_db), owner_id: str = Depends(current_owner)):
-    row = await crud.update_material(db, material_id, owner_id, name=body.name, fields=body.fields, evidence_refs=body.evidence_refs)
+    refs = [ref.model_dump() for ref in body.evidence_refs] if body.evidence_refs is not None else None
+    try:
+        row = await crud.update_material(
+            db,
+            material_id,
+            owner_id,
+            name=body.name,
+            fields=body.fields,
+            evidence_refs=refs,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if row is None:
         raise HTTPException(status_code=404, detail="素材不存在")
     return _material_out(row)

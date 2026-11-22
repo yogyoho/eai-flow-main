@@ -57,6 +57,16 @@ export interface WriteTaskListResponse {
   items: WriteTaskOut[];
 }
 
+/** 结构化证据引用（P0-4）：来源路径 + 原文引文 + 可选页码。 */
+export interface EvidenceRef {
+  path: string;
+  quote: string;
+  page?: number | null;
+}
+
+/** 读取旧任务时可能仍是字符串；新写入必须是 EvidenceRef。 */
+export type StoredEvidenceRef = EvidenceRef | string;
+
 export interface MatrixRowOut {
   clause_id: string;
   kind: string;
@@ -65,7 +75,7 @@ export interface MatrixRowOut {
   star: boolean;
   strategy: string;
   target_section: string;
-  evidence_refs: unknown[];
+  evidence_refs: StoredEvidenceRef[];
   status: string;
   conf: number | null;
   verified: boolean;
@@ -89,7 +99,7 @@ export interface MatrixRowPatch {
   status?: string;
   target_section?: string;
   note?: string;
-  evidence_refs?: unknown[];
+  evidence_refs?: EvidenceRef[];
 }
 
 export interface GapItem {
@@ -99,7 +109,7 @@ export interface GapItem {
   star: boolean;
   status: string;
   material_state: string;
-  evidence_refs: unknown[];
+  evidence_refs: StoredEvidenceRef[];
 }
 
 export interface AssertionPendingItem {
@@ -200,6 +210,18 @@ export interface L4Face {
   scope_note: string;
 }
 
+export interface ExportGateResult {
+  assertion_id?: string;
+  skill?: string;
+  name?: string;
+  status?: string;
+  level?: string;
+  blocks_export?: boolean;
+  deterministic?: boolean;
+  message?: string;
+  human_action?: string | null;
+}
+
 /** run_export_gate 返回形(watermark=null=L4 审查通过已摘除)。 */
 export interface ExportGateResponse {
   blocked: boolean;
@@ -211,7 +233,7 @@ export interface ExportGateResponse {
   l4: L4Face | null;
   scope_note: Record<string, unknown>;
   schema_version: string;
-  results: unknown[];
+  results: ExportGateResult[];
   metrics?: MetricsFace;
 }
 
@@ -227,7 +249,7 @@ export interface MaterialOut {
   entity_type: string;
   name: string;
   fields: Record<string, unknown>;
-  evidence_refs: unknown[];
+  evidence_refs: StoredEvidenceRef[];
   verifiable: boolean;
   created_at: string | null;
 }
@@ -236,13 +258,13 @@ export interface MaterialIn {
   entity_type: string;
   name: string;
   fields?: Record<string, unknown>;
-  evidence_refs?: unknown[];
+  evidence_refs?: EvidenceRef[];
 }
 
 export interface MaterialPatch {
   name?: string;
   fields?: Record<string, unknown>;
-  evidence_refs?: unknown[];
+  evidence_refs?: EvidenceRef[];
 }
 
 export interface PolicyBody {

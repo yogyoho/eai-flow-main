@@ -27,6 +27,8 @@ EXPORT_RISK_WATERMARK = "商务风险未确认"
 # ── response_matrix 行契约(F1;设计稿 §四)────────────────────────────────
 # 行形: {clause_id, requirement, source_path, star, strategy, target_section,
 #        evidence_refs, status, conf, verified, kind}
+# evidence_refs 结构化(P0-4): [{path: ent:/doc:/sec:/tender.*, quote: 原文, page: 可选}]。
+# 旧字符串引用只读兼容；写入口与 SK-RT-007 一律按新契约校验。
 # clause_id 确定性生成(矩阵装配唯一约束;同一招标文件重解析同 key,幂等重跑)。
 MATRIX_STRATEGIES = ("pending", "full", "positive", "negative")  # 未定/完全响应/正偏离/负偏离
 MATRIX_STATUSES = ("draft", "confirmed", "blocked")  # 草稿/人工确认/阻断(低置信未确认禁入生成)

@@ -19,7 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DeliveryPackageCard } from "@/extensions/bid-write/components/DeliveryPackageCard";
@@ -44,7 +44,17 @@ import {
   useTaskExports,
 } from "@/extensions/bid-write/hooks";
 import { WRITE_PAGE_PATHS, writeTaskHref } from "@/extensions/bid-write/nav";
-import type { ExportDownload } from "@/extensions/bid-write/types";
+import type {
+  ExportDownload,
+  ExportGateResult,
+} from "@/extensions/bid-write/types";
+
+function precheckResultLabel(result: ExportGateResult): string {
+  for (const candidate of [result.message, result.name, result.assertion_id]) {
+    if (candidate?.trim()) return candidate.trim();
+  }
+  return "未命名检查";
+}
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -79,11 +89,65 @@ export function ExportView() {
     : null;
 
   const gate = delivery.gates;
-  const failed = gate.filter((item) => item.state === "fail").length;
-  const unknown = gate.filter((item) => item.state === "unknown").length;
+  const baseFailed = gate.filter((item) => item.state === "fail").length;
+  const baseUnknown = gate.filter((item) => item.state === "unknown").length;
   const ready = task?.status === "matrix_ready";
   const l4 = precheck.data?.l4 ?? null;
   const metrics = precheck.data?.metrics ?? null;
+
+  // 导出门禁以「前置校验」为权威:只看矩阵/审批等聚合门禁会把
+  // precheck.blocked=true 的情况显示成通过,并放行下载。
+  const precheckBlocked = precheck.data?.blocked === true;
+  const precheckClean = precheck.data?.blocked === false;
+  const precheckPending = precheck.isPending;
+  const precheckUnavailable = precheck.isError;
+  const precheckUnrun =
+    !precheck.data && !precheckPending && !precheckUnavailable;
+  const failed = baseFailed + (precheckBlocked ? 1 : 0);
+  const unknown =
+    baseUnknown + (precheckUnrun || precheckUnavailable ? 1 : 0);
+  const verdictState =
+    failed > 0 ? "blocked" : unknown > 0 || precheckPending ? "unrun" : "clean";
+  const precheckReasons = (precheck.data?.reasons ?? []).filter(
+    (reason) => String(reason).trim() !== "",
+  );
+  const precheckResults = precheck.data?.results ?? [];
+  const precheckWarnings = precheckResults.filter(
+    (result) =>
+      (result.status === "FAIL" || result.status === "ERROR") &&
+      result.blocks_export === false,
+  );
+  const d0Results = precheckResults.filter(
+    (result) => result.level === "D0" && result.status !== "SKIPPED",
+  );
+  const d0Failures = d0Results.filter(
+    (result) => result.status === "FAIL" || result.status === "ERROR",
+  ).length;
+  const exportBlocked =
+    !approved || !precheckClean || failed > 0 || unknown > 0 || precheckPending;
+  const precheckKeyRef = useRef<string | null>(null);
+  const runPrecheck = precheck.mutate;
+  const resetPrecheck = precheck.reset;
+
+  // 任务或修订变化先清掉旧校验结果,避免把上一个任务/修订的「通过」显示给当前页。
+  useEffect(() => {
+    resetPrecheck();
+    precheckKeyRef.current = null;
+    setLastExport(null);
+  }, [taskId, revision?.id, resetPrecheck]);
+
+  // 进入导出页或修订变化时自动做一次只读前置校验;
+  // 未校验前不得显示「通过」,也不能放行交付包。
+  useEffect(() => {
+    if (!taskId || !ready) {
+      precheckKeyRef.current = null;
+      return;
+    }
+    const key = `${taskId}:${revision?.id ?? "none"}`;
+    if (precheckKeyRef.current === key) return;
+    precheckKeyRef.current = key;
+    runPrecheck();
+  }, [taskId, ready, revision?.id, runPrecheck]);
 
   const onPrecheck = async () => {
     if (!ready) return;
@@ -95,7 +159,10 @@ export function ExportView() {
   };
 
   const onExport = async () => {
-    if (!approved || !revision) return;
+    if (!approved || !revision || !precheckClean) {
+      if (!precheckClean) toast.error("请先通过导出前置校验");
+      return;
+    }
     try {
       const result = await exportMutation.mutateAsync(revision.id);
       setLastExport(result);
@@ -151,12 +218,12 @@ export function ExportView() {
         <ErrorBlock error={gaps.error} onRetry={() => void gaps.refetch()} />
       ) : (
         <>
-          <div
-            className={`verdict ${failed > 0 ? "blocked" : unknown > 0 ? "unrun" : "clean"}`}
-          >
+          <div className={`verdict ${verdictState}`}>
             <span className="verdict-ic">
               {failed > 0 ? (
                 <XCircle size={24} aria-hidden="true" />
+              ) : precheckPending ? (
+                <ShieldAlert size={24} aria-hidden="true" />
               ) : unknown > 0 ? (
                 <ShieldAlert size={24} aria-hidden="true" />
               ) : (
@@ -167,24 +234,40 @@ export function ExportView() {
               <h3>
                 {failed > 0
                   ? "交付门禁未通过"
-                  : unknown > 0
-                    ? "交付门禁待确认"
-                    : "交付门禁通过"}
+                  : precheckPending
+                    ? "正在执行导出前置校验…"
+                    : unknown > 0
+                      ? "交付门禁待确认"
+                      : "交付门禁通过"}
               </h3>
               <p>
                 {failed > 0
-                  ? precheck.data?.blocked
-                    ? precheck.data.reasons.join("；") || "存在未通过的交付门禁项"
-                    : "存在未通过的交付门禁项。"
-                  : unknown > 0
-                    ? "等待矩阵、预审查、素材或正文审批数据补齐。"
-                    : "矩阵、预审查、素材与正文审批均无未通过项。"}
+                  ? [
+                      baseFailed > 0 ? "存在未通过的交付门禁项。" : null,
+                      precheckBlocked
+                        ? precheckReasons.join("；") ||
+                          "导出前置校验发现必须通过项失败。"
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  : precheckPending
+                    ? "正在重算正文断言、L1 规则与风险水印；完成前不会放行导出。"
+                    : unknown > 0
+                      ? precheckUnrun
+                        ? "尚未执行导出前置校验，未确认前不视为通过。"
+                        : precheckUnavailable
+                          ? "导出前置校验失败，未确认前不视为通过。"
+                          : "等待矩阵、预审查、素材或正文审批数据补齐。"
+                      : precheckWarnings.length > 0
+                        ? `阻断项已清零；仍有 ${precheckWarnings.length} 项建议未通过，请人工确认后再导出。`
+                        : "矩阵、预审查、素材、正文审批与导出前置校验均无未通过项。"}
               </p>
             </div>
             <div className="verdict-meta">
-              <span>失败项</span>
+              <span>阻断项</span>
               <b>{failed}</b>
-              <span>未知项</span>
+              <span>待确认项</span>
               <b>{unknown}</b>
               {precheck.data ? (
                 <span className="mono">{precheck.data.schema_version}</span>
@@ -207,17 +290,41 @@ export function ExportView() {
               <span>风险水印已摘除：语义审查通过（提示级，不计入阻断）。</span>
             </div>
           ) : null}
+          {precheckWarnings.length > 0 ? (
+            <div className="banner warn">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>
+                <b>建议项未通过（不阻断导出）：</b>
+                {precheckWarnings
+                  .slice(0, 3)
+                  .map(precheckResultLabel)
+                  .join("；")}
+                {precheckWarnings.length > 3
+                  ? `；等 ${precheckWarnings.length} 项`
+                  : ""}
+              </span>
+            </div>
+          ) : null}
 
           <MetricStrip>
             <MetricCell
-              label="门禁失败"
+              label="阻断项"
               value={failed}
               tone={failed > 0 ? "err" : "ok"}
               accent
             />
             <MetricCell
               label="必须通过项"
-              value={precheck.data?.assertion_counts.D0 ?? "—"}
+              value={
+                precheck.data
+                  ? d0Failures > 0
+                    ? `${d0Failures} 项未过`
+                    : d0Results.length > 0
+                      ? "全部通过"
+                      : "—"
+                  : "—"
+              }
+              tone={d0Failures > 0 ? "err" : d0Results.length > 0 ? "ok" : undefined}
             />
             <MetricCell
               label="检查通过率"
@@ -292,14 +399,22 @@ export function ExportView() {
                 <h3>导出门禁</h3>
                 <span className="r">
                   <Badge
-                    tone={failed > 0 ? "bad" : unknown > 0 ? "warn" : "ok"}
+                    tone={
+                      failed > 0
+                        ? "bad"
+                        : unknown > 0 || precheckPending
+                          ? "warn"
+                          : "ok"
+                    }
                     dot
                   >
                     {failed > 0
                       ? `${failed} 项未通过`
-                      : unknown > 0
-                        ? `${unknown} 项待确认`
-                        : "判定通过"}
+                      : precheckPending
+                        ? "前置校验中"
+                        : unknown > 0
+                          ? `${unknown} 项待确认`
+                          : "判定通过"}
                   </Badge>
                 </span>
               </div>
@@ -354,6 +469,50 @@ export function ExportView() {
                       ) : null}
                     </li>
                   ))}
+                  <li
+                    className={
+                      precheckBlocked
+                        ? "fail"
+                        : precheckClean
+                          ? "pass"
+                          : "unknown"
+                    }
+                  >
+                    <span className="gate-ic">
+                      {precheckBlocked ? (
+                        <XCircle size={16} aria-hidden="true" />
+                      ) : precheckClean ? (
+                        <CheckCircle2 size={16} aria-hidden="true" />
+                      ) : (
+                        <Info size={16} aria-hidden="true" />
+                      )}
+                    </span>
+                    <div>
+                      <b>导出前置校验</b>
+                      <p>
+                        {precheckBlocked
+                          ? precheckReasons.join("；") ||
+                            "存在 D0 断言或 L1 fatal 规则失败。"
+                          : precheckClean
+                            ? precheckWarnings.length > 0
+                              ? `无必须通过项阻断；另有 ${precheckWarnings.length} 项建议未通过，请人工确认。`
+                              : "正文检查与规则检查未发现必须通过项失败。"
+                            : precheckPending
+                              ? "正在重算，完成前不放行。"
+                              : precheckUnavailable
+                                ? "校验失败，未确认前不放行。"
+                                : "尚未执行；未确认前不放行。"}
+                      </p>
+                    </div>
+                    {taskId ? (
+                      <Link
+                        href={writeTaskHref("review", taskId)}
+                        className="btn btn-sm"
+                      >
+                        看预审查
+                      </Link>
+                    ) : null}
+                  </li>
                 </ul>
               </div>
             </div>
@@ -366,6 +525,19 @@ export function ExportView() {
               exporting={exportMutation.isPending}
               result={lastExport}
               error={exportMutation.error}
+              blocked={exportBlocked}
+              blockedReason={
+                precheckPending
+                  ? "正在执行导出前置校验，完成前不能导出。"
+                  : precheckBlocked
+                    ? precheckReasons.join("；") ||
+                      "导出前置校验发现必须通过项失败。"
+                    : precheckUnavailable
+                      ? "导出前置校验失败，请重试。"
+                      : !precheckClean
+                        ? "请先执行导出前置校验。"
+                        : "导出门禁存在未通过或未确认项。"
+              }
               onExport={() => void onExport()}
             />
           </div>

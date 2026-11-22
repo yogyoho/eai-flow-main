@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.extensions.bid_write.evidence import evidence_refs_problem
 from app.extensions.bid_write.models import MatrixRow, WriteTask
 
 if TYPE_CHECKING:
@@ -155,6 +156,12 @@ async def create_material(session: AsyncSession, owner_id: str, entity_type: str
 
     if entity_type not in contracts.MATERIAL_ENTITY_TYPES:
         raise ValueError(f"非法素材类型: {entity_type}(合法={','.join(contracts.MATERIAL_ENTITY_TYPES)})")
+    problem = evidence_refs_problem(
+        evidence_refs or [],
+        require_nonempty=False,
+    )
+    if problem:
+        raise ValueError(f"证据引用格式非法: {problem}")
     from app.extensions.bid_write.models import MaterialEntity
 
     row = MaterialEntity(owner_id=owner_id, entity_type=entity_type, name=name, fields=dict(fields or {}), evidence_refs=list(evidence_refs or []))
@@ -194,6 +201,12 @@ async def update_material(session: AsyncSession, material_id: str, owner_id: str
     if fields is not None:
         row.fields = dict(fields)
     if evidence_refs is not None:
+        problem = evidence_refs_problem(
+            evidence_refs,
+            require_nonempty=False,
+        )
+        if problem:
+            raise ValueError(f"证据引用格式非法: {problem}")
         row.evidence_refs = list(evidence_refs)
     await session.commit()
     await session.refresh(row)

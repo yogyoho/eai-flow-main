@@ -504,7 +504,7 @@ export function gatesFromData(
   return [
     {
       key: "matrix",
-      label: "矩阵记录已全部核对",
+      label: "响应矩阵核对",
       state: input.matrixBlocked == null ? "unknown" : input.matrixBlocked > 0 ? "fail" : "pass",
       detail:
         input.matrixBlocked == null
@@ -515,7 +515,7 @@ export function gatesFromData(
     },
     {
       key: "assertions",
-      label: "预审查检查通过",
+      label: "最近一次预审查",
       state:
         input.assertionsBlocked == null
           ? "unknown"
@@ -526,12 +526,12 @@ export function gatesFromData(
         input.assertionsBlocked == null
           ? "暂无数据"
           : input.assertionsBlocked
-            ? "存在阻止导出的检查失败"
-            : "检查通过",
+            ? "最近一次生成时存在阻断"
+            : "最近一次生成时检查通过（当前正文以导出前置校验为准）",
     },
     {
       key: "materials",
-      label: "素材缺口已处理",
+      label: "素材缺口检查",
       state:
         input.noMaterialCount == null
           ? "unknown"
@@ -547,7 +547,7 @@ export function gatesFromData(
     },
     {
       key: "revision",
-      label: "正式正文文件审批",
+      label: "正式正文审批",
       state:
         input.revisionApproved == null
           ? "unknown"

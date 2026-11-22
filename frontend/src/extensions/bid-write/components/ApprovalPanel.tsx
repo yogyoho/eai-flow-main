@@ -47,6 +47,9 @@ interface ApprovalPanelProps {
   cloudReady: boolean;
   onLockedChange?: (locked: boolean) => void;
   onNotice?: (message: string) => void;
+  /** 提交前取编辑器最新内容,避免防抖窗口内提交旧快照。 */
+  resolveAst?: () => AstJsonNode | null;
+  onSubmitted?: () => void;
 }
 
 export function ApprovalPanel({
@@ -55,6 +58,8 @@ export function ApprovalPanel({
   cloudReady,
   onLockedChange,
   onNotice,
+  resolveAst,
+  onSubmitted,
 }: ApprovalPanelProps) {
   const query = useTaskApproval(taskId);
   const submit = useSubmitTaskApproval(taskId);
@@ -69,14 +74,16 @@ export function ApprovalPanel({
   const revision = data?.revision ?? null;
   const approval = data?.approval ?? null;
   const status = revision?.status ?? "";
-  const locked = status === "approved";
+  const approvedLocked = status === "approved";
   const pending = status === "submitted";
+  // 审批中正文也必须锁定:待审修订与编辑器里的草稿不是同一份内容,
+  // 继续编辑既保存不了(后端 409),也会让审批人看到旧版本。
+  const locked = approvedLocked || pending;
   const canSubmit = Boolean(
     taskId &&
       ast &&
       cloudReady &&
       data?.is_owner &&
-      !pending &&
       !locked &&
       !busy,
   );
@@ -95,7 +102,8 @@ export function ApprovalPanel({
   const notify = (message: string) => onNotice?.(message);
 
   const handleSubmit = async () => {
-    if (!taskId || !ast) return;
+    const latestAst = resolveAst?.() ?? ast;
+    if (!taskId || !latestAst) return;
     const ids = reviewerIds
       .split(/[\s,，]+/)
       .map((item) => item.trim())
@@ -107,7 +115,7 @@ export function ApprovalPanel({
     setBusy(true);
     try {
       await submit.mutateAsync({
-        ast,
+        ast: latestAst,
         schema_version: AST_SCHEMA_VERSION,
         workflow_definition_id: definitionId.trim() || undefined,
         reviewer_ids: ids.length > 0 ? ids : undefined,
@@ -115,7 +123,12 @@ export function ApprovalPanel({
         comment: comment.trim() || undefined,
       });
       setComment("");
-      notify(`已提交审批：修订冻结 ${ids.length} 名审批人。`);
+      onSubmitted?.();
+      notify(
+        ids.length > 0
+          ? `已提交审批：修订冻结 ${ids.length} 名审批人。`
+          : "已提交审批：修订已冻结，等待审批。",
+      );
     } catch (error) {
       notify(error instanceof ApiError ? error.message : "提交审批失败，请重试。");
     } finally {
@@ -178,18 +191,25 @@ export function ApprovalPanel({
       ) : null}
 
       {snapshot ? (
-        <p className="bw-muted">
-          提交时断言快照：
-          {snapshot.status === "ok" ? (
-            <>
-              必须通过 {snapshot.summary?.d0 ?? 0} 项 · 建议{" "}
-              {snapshot.summary?.d1 ?? 0} 项 · 提示 {snapshot.summary?.d2 ?? 0}{" "}
-              项
-            </>
-          ) : (
-            "执行器不可用（已如实记录，未伪造通过）"
-          )}
-        </p>
+        snapshot.status === "ok" && (snapshot.summary?.d0 ?? 0) > 0 ? (
+          <div className="banner bad" role="alert">
+            <b>提交时仍有必须通过项未通过：</b>
+            {snapshot.summary?.d0 ?? 0} 项。请驳回回工作台处理，或确认风险后再批准。
+          </div>
+        ) : (
+          <p className="bw-muted">
+            提交时断言快照：
+            {snapshot.status === "ok" ? (
+              <>
+                必须通过 {snapshot.summary?.d0 ?? 0} 项 · 建议{" "}
+                {snapshot.summary?.d1 ?? 0} 项 · 提示 {snapshot.summary?.d2 ?? 0}{" "}
+                项
+              </>
+            ) : (
+              "执行器不可用（已如实记录，未伪造通过）"
+            )}
+          </p>
+        )
       ) : null}
 
       {approval ? (
@@ -244,7 +264,9 @@ export function ApprovalPanel({
       {locked ? (
         <p className="bw-approval-lock">
           <LockKeyhole size={14} aria-hidden="true" />
-          该修订已批准，正文锁定；修改需从新修订流程重开。
+          {approvedLocked
+            ? "该修订已批准，正文锁定；修改需从新修订流程重开。"
+            : "该修订正在审批中，正文已锁定；驳回后方可继续编辑。"}
         </p>
       ) : null}
 

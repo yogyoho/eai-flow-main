@@ -29,6 +29,7 @@ import { DocLocateBody } from "@/extensions/bid-review/components/DocLocateModal
 import {
   fetchWriteDocContent,
   writeDocAssetUrl,
+  writeDocRawUrl,
   type LocateTarget,
 } from "@/extensions/bid-write/api";
 import { HelpDrawer } from "@/extensions/bid-write/components/HelpDrawer";
@@ -104,6 +105,18 @@ function highlightExcerpt(text: string): ReactNode[] {
   return nodes;
 }
 
+/** 列表型字段的 provenance 是整表摘要，不是每行逐条原文；溯源时必须明示。 */
+const FIELD_LEVEL_SOURCES = new Set([
+  "tender.attachment_requirements",
+  "tender.required_declarations",
+  "tender.required_signatures",
+  "tender.signature_slots",
+  "tender.volume_specs",
+  "tender.required_sections",
+  "tender.required_tables",
+  "tender.required_fields",
+]);
+
 /** 置信三档(原型):<60% 红(低置信,对齐 lowConfidence 口径) / 60–79% 黄 / ≥80% 绿。 */
 function confBand(conf: number | null): "lo" | "mid" | "hi" {
   if (typeof conf !== "number") return "lo";
@@ -135,6 +148,7 @@ export function IntakeView() {
   const [selectedClause, setSelectedClause] = useState<string | null>(null);
   const [dialog, setDialog] = useState<NoteDialogState | null>(null);
   const [locate, setLocate] = useState<LocateTarget | null>(null);
+  const [locateFieldLevel, setLocateFieldLevel] = useState(false);
   const [bulkPending, setBulkPending] = useState(false);
   const wasExtracting = useRef(false);
 
@@ -391,6 +405,17 @@ export function IntakeView() {
       return;
     }
     if (taskId) router.push(writeTaskHref("materials", taskId));
+  };
+
+  const locateRawHref =
+    locate && taskId
+      ? `${writeDocRawUrl(taskId, locate.docId)}${
+          locate.page != null ? `#page=${locate.page}` : ""
+        }`
+      : "";
+  const closeLocate = () => {
+    setLocate(null);
+    setLocateFieldLevel(false);
   };
 
   return (
@@ -948,16 +973,21 @@ export function IntakeView() {
                               disabled={!locateTarget}
                               title={
                                 locateTarget
-                                  ? `定位原文 · ${locateTarget.docId}${locateTarget.page != null ? ` 第 ${locateTarget.page} 页` : ""}`
-                                  : "该来源无抽取出处，无法溯源"
+                                  ? `查看原文段落 · ${locateTarget.docId}${locateTarget.page != null ? ` 第 ${locateTarget.page} 页` : ""}`
+                                  : "该来源无抽取出处，无法查看原文"
                               }
                               onClick={(event) => {
                                 event.stopPropagation();
-                                if (locateTarget) setLocate(locateTarget);
+                                if (locateTarget) {
+                                  setLocateFieldLevel(
+                                    FIELD_LEVEL_SOURCES.has(row.source_path),
+                                  );
+                                  setLocate(locateTarget);
+                                }
                               }}
                             >
                               <Crosshair size={13} aria-hidden="true" />
-                              溯源
+                              看原文
                             </button>
                             <button
                               type="button"
@@ -1167,32 +1197,52 @@ export function IntakeView() {
 
       <Overlay
         open={locate !== null}
-        title="定位原文"
+        title="查看原文段落"
         subtitle={
           locate
-            ? `${locate.docId}${locate.page != null ? ` · 第 ${locate.page} 页` : " · 片段窗口"}`
+            ? `${locate.docId}${locate.page != null ? ` · 第 ${locate.page} 页` : " · 解析片段"}`
             : undefined
         }
-        onClose={() => setLocate(null)}
+        onClose={closeLocate}
         variant="modal"
         size="wide"
         footer={
-          <button
-            type="button"
-            className="btn pri"
-            onClick={() => setLocate(null)}
-          >
+          <button type="button" className="btn pri" onClick={closeLocate}>
             关闭
           </button>
         }
       >
         {locate ? (
-          <DocLocateBody
-            taskId={taskId ?? ""}
-            target={locate}
-            fetchContent={fetchWriteDocContent}
-            assetUrl={writeDocAssetUrl}
-          />
+          <>
+            <div className="note-bar bw-locate-note" style={{ marginTop: 0 }}>
+              <span>
+                当前显示的是系统从原文件解析出的原文段落，版式/分页可能与原件不同；
+                高亮是提取引文，请打开原始文件对照。
+                {locateFieldLevel ? (
+                  <>
+                    <br />
+                    该行来自字段级抽取，当前是字段级证据，不保证逐条对应本行。
+                  </>
+                ) : null}
+              </span>
+              {locateRawHref ? (
+                <a
+                  className="btn btn-sm"
+                  href={locateRawHref}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  打开原始文件
+                </a>
+              ) : null}
+            </div>
+            <DocLocateBody
+              taskId={taskId ?? ""}
+              target={locate}
+              fetchContent={fetchWriteDocContent}
+              assetUrl={writeDocAssetUrl}
+            />
+          </>
         ) : null}
       </Overlay>
     </>

@@ -18,6 +18,9 @@ interface DeliveryPackageCardProps {
   exporting: boolean;
   result: ExportDownload | null;
   error: Error | null;
+  /** 导出前置校验/导出门禁未通过时,即使修订已批准也不放行。 */
+  blocked?: boolean;
+  blockedReason?: string;
   onExport: () => void;
 }
 
@@ -38,11 +41,16 @@ export function DeliveryPackageCard({
   exporting,
   result,
   error,
+  blocked = false,
+  blockedReason,
   onExport,
 }: DeliveryPackageCardProps) {
   const approved = revision?.status === "approved" && revision.hash_ok;
+  const canExport = approved && !blocked;
   const badge = approved
-    ? "已批准 · 可生成"
+    ? blocked
+      ? "已批准 · 门禁未通过"
+      : "已批准 · 可生成"
     : revision
       ? `修订 ${revision.revision_no} · ${revision.status}`
       : "待提交审批";
@@ -52,16 +60,18 @@ export function DeliveryPackageCard({
       <div className="card-h">
         <h3>交付包</h3>
         <span className="r">
-          <Badge tone={approved ? "ok" : "warn"} dot>
+          <Badge tone={canExport ? "ok" : "warn"} dot>
             {badge}
           </Badge>
         </span>
       </div>
       <div className="card-b">
         <p className="bw-muted">
-          {approved
+          {approved && !blocked
             ? "按一级章节分册生成 DOCX，连同 manifest.json 打包为 ZIP；导出时会对冻结修订重跑 D0/L1 门禁，未通过则拒绝生成文件。"
-            : "需正文审批通过后才能生成交付包。未批准、修订哈希篡改或门禁未通过时，本页不提供下载。"}
+            : approved && blocked
+              ? `正文已批准，但导出门禁未通过：${blockedReason ?? "请先处理失败项。"}`
+              : "需正文审批通过后才能生成交付包。未批准、修订哈希篡改或门禁未通过时，本页不提供下载。"}
         </p>
 
         {approved && revision ? (
@@ -92,9 +102,15 @@ export function DeliveryPackageCard({
         <button
           type="button"
           className="btn pri bw-full bw-mt"
-          disabled={!approved || exporting}
+          disabled={!canExport || exporting}
           onClick={onExport}
-          title={approved ? "生成 DOCX 分册交付包" : "需审批通过后导出"}
+          title={
+            canExport
+              ? "生成 DOCX 分册交付包"
+              : approved && blocked
+                ? "导出门禁未通过，修复后再导出"
+                : "需审批通过后导出"
+          }
         >
           {exporting ? (
             <FileArchive size={14} aria-hidden="true" />

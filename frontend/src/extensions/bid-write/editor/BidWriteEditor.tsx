@@ -24,6 +24,7 @@ import {
   type AssertPayload,
   type AssertSummary,
 } from "@/extensions/bid-write/editor/decor";
+import { shouldScheduleDocChange } from "@/extensions/bid-write/editor/dispatchPolicy";
 import { serializeDoc } from "@/extensions/bid-write/editor/doc";
 import { findSectionPos } from "@/extensions/bid-write/editor/outline";
 import { type PasteNotice } from "@/extensions/bid-write/editor/paste";
@@ -110,6 +111,8 @@ export const BidWriteEditor = forwardRef<
   // latest-ref:守卫/断言回调每渲染刷新,视图不因回调身份重建
   const onViolationRef = useRef(onViolation);
   onViolationRef.current = onViolation;
+  const onDocChangeRef = useRef(onDocChange);
+  onDocChangeRef.current = onDocChange;
   const assertRunnerRef = useRef(assertRunner);
   assertRunnerRef.current = assertRunner;
   const onAssertRef = useRef(onAssert);
@@ -127,10 +130,12 @@ export const BidWriteEditor = forwardRef<
   const buildHandle = useCallback((): BidWriteEditorHandle => {
     return {
       undo() {
+        if (readOnlyRef.current) return;
         const view = viewRef.current;
         if (view) undoCmd(view.state, (tr) => view.dispatch(tr));
       },
       redo() {
+        if (readOnlyRef.current) return;
         const view = viewRef.current;
         if (view) redoCmd(view.state, (tr) => view.dispatch(tr));
       },
@@ -158,6 +163,7 @@ export const BidWriteEditor = forwardRef<
         return true;
       },
       execTableOp(op: (state: EditorState) => Transaction | null) {
+        if (readOnlyRef.current) return false;
         const view = viewRef.current;
         if (!view) return false;
         const tr = op(view.state);
@@ -166,6 +172,7 @@ export const BidWriteEditor = forwardRef<
         return true;
       },
       fillPlaceholder(slotId: string, value: string, propagate = false) {
+        if (readOnlyRef.current) return 0;
         const view = viewRef.current;
         if (!view) return 0;
         const applied = propagate
@@ -229,10 +236,13 @@ export const BidWriteEditor = forwardRef<
       editable: () => !readOnlyRef.current,
       dispatchTransaction(tr: Transaction) {
         if (readOnlyRef.current) return;
+        // 断言结果是纯装饰侧信道事务:只更新视图,不能再触发防抖序列化/
+        // 再执行断言,否则「断言→装饰→调度→断言」会形成无限循环。
         view.updateState(view.state.apply(tr));
+        if (!shouldScheduleDocChange(tr)) return;
         if (timerRef.current) clearTimeout(timerRef.current);
         timerRef.current = setTimeout(() => {
-          onDocChange?.(serializeDoc(view.state.doc), {
+          onDocChangeRef.current?.(serializeDoc(view.state.doc), {
             canUndo: undoCmd(view.state, undefined),
             canRedo: redoCmd(view.state, undefined),
           });

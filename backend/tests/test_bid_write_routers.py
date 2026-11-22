@@ -25,6 +25,7 @@ async def db():
             tables=[
                 models.WriteTask.__table__,
                 models.MatrixRow.__table__,
+                models.TaskDocument.__table__,
                 R._SkillRun.__table__,
                 models.MaterialEntity.__table__,
                 models.MaterialProfile.__table__,
@@ -119,6 +120,82 @@ async def test_matrix_read_and_patch(client, db):
 
 
 @pytest.mark.asyncio
+async def test_task_detail_includes_matrix_counts(client, db):
+    """详情与列表同口径:导出门禁依赖详情里的矩阵阻断计数。"""
+    tid = await _seed_matrix(db, star=True)
+
+    detail = (await client.get(f"/api/extensions/bid-write/tasks/{tid}")).json()
+    listed = next(item for item in (await client.get("/api/extensions/bid-write/tasks")).json()["items"] if item["id"] == tid)
+
+    expected = {"total": 1, "star": 1, "blocked": 0}
+    assert detail["engine_meta"]["matrix_counts"] == expected
+    assert listed["engine_meta"]["matrix_counts"] == expected
+
+
+@pytest.mark.asyncio
+async def test_export_precheck_uses_saved_document_ast(client, db, monkeypatch):
+    """导出前检查必须覆盖已保存正文,不能只检查自动生成稿。"""
+    task = await crud.create_task(db, "u1")
+    await crud.set_status(db, task, "matrix_ready")
+    ast = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "para",
+                "content": [{"type": "text", "text": "编辑器修改后的正文"}],
+            }
+        ],
+    }
+    await crud.put_document(
+        db,
+        task_id=task.id,
+        owner_id="u1",
+        ast=ast,
+        schema_version="1.0.0",
+    )
+
+    from app.extensions.bid_write import precheck
+
+    seen: dict = {}
+
+    async def fake_run_export_gate(ctx, *, ast=None):
+        seen["ast"] = ast
+        return {"blocked": False, "reasons": []}
+
+    monkeypatch.setattr(precheck, "run_export_gate", fake_run_export_gate)
+    response = await client.post(f"/api/extensions/bid-write/tasks/{task.id}/export-precheck")
+
+    assert response.status_code == 200
+    assert seen["ast"] == ast
+
+
+@pytest.mark.asyncio
+async def test_matrix_patch_rejects_unstructured_evidence(client, db):
+    """P0-4:矩阵行证据引用必须是结构化 path/quote/page。"""
+    tid = await _seed_matrix(db)
+    url = f"/api/extensions/bid-write/tasks/{tid}/matrix/att:1"
+
+    assert (await client.patch(url, json={"evidence_refs": ["doc:1"]})).status_code == 422
+    assert (
+        await client.patch(
+            url,
+            json={"evidence_refs": [{"path": "doc:1", "quote": ""}]},
+        )
+    ).status_code == 422
+    assert (
+        await client.patch(
+            url,
+            json={"evidence_refs": [{"path": "自由文本", "quote": "营业执照"}]},
+        )
+    ).status_code == 422
+
+    refs = [{"path": "doc:1", "quote": "营业执照", "page": 3}]
+    r = await client.patch(url, json={"evidence_refs": refs})
+    assert r.status_code == 200
+    assert r.json()["evidence_refs"] == refs
+
+
+@pytest.mark.asyncio
 async def test_matrix_read_backfills_legacy_conf(client, db):
     """历史矩阵行未落 conf/verified 时，读取层从任务抽取快照回填展示。"""
     tid = await _seed_matrix(
@@ -207,6 +284,38 @@ async def test_doc_content_locate_window(client, db, monkeypatch):
         params={"quote": "营业执照复印件"},
     )
     assert ghost.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_doc_raw_returns_uploaded_file(client, db):
+    """溯源页可打开原始上传文件，而不是只给解析片段。"""
+    from app.extensions.bid_review import parse
+
+    task = await crud.create_task(db, "u1")
+    meta = dict(task.engine_meta or {})
+    meta["docs"] = [
+        {
+            "doc_id": "t.txt",
+            "role": "tender",
+            "kind": "text",
+            "slug": "raw-test",
+            "status": "parsed",
+        }
+    ]
+    task.engine_meta = meta
+    await db.commit()
+
+    raw_dir = parse.task_dir("u1", task.id) / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    (raw_dir / "raw-test.bin").write_bytes(b"original tender bytes")
+
+    r = await client.get(f"/api/extensions/bid-write/tasks/{task.id}/docs/t.txt/raw")
+    assert r.status_code == 200
+    assert r.content == b"original tender bytes"
+    assert "inline" in r.headers["content-disposition"]
+
+    missing = await client.get(f"/api/extensions/bid-write/tasks/{task.id}/docs/ghost/raw")
+    assert missing.status_code == 404
 
 
 @pytest.mark.asyncio
