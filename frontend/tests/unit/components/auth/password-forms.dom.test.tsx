@@ -125,7 +125,7 @@ async function mountForm(
 // fork 是 EAI 有意替换的双模式门面页（工号/邮箱验证码，服务端校验、无注册面、
 // 无客户端密码/邮箱闸——见 login/page.tsx 头注释），上游对它的客户端校验断言
 // 不适用，故只保留下游 SetupPage（上游组件原样）驱动的 initialize/change-password。
-const upstreamFormModes = modes.filter(
+const upstreamFormModes: Mode[] = modes.filter(
   (formMode) => formMode !== "login" && formMode !== "register",
 );
 
