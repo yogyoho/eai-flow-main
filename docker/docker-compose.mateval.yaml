@@ -53,7 +53,11 @@ x-mateval-env: &mateval-env
   MATEVAL_EXTERNAL_ANCHOR_TIMEOUT: ${MATEVAL_EXTERNAL_ANCHOR_TIMEOUT:-10}
   MATEVAL_SIGNING_KEY_FILE: ${MATEVAL_SIGNING_KEY_FILE:-}
   MATEVAL_CREDENTIAL_PUBKEY_FILE: ${MATEVAL_CREDENTIAL_PUBKEY_FILE:-}
-  RAGFLOW_BASE_URL: ${RAGFLOW_BASE_URL:-}
+  # RAGFlow 检索（compose service `ragflow`）：容器内必须用服务名，根 .env 里的
+  # RAGFLOW_BASE_URL 是给宿主脚本用的 localhost:9380，进容器会连不上。
+  # 只配地址不会有副作用——`ragflow_ready()` 还要求 dataset_id，未写入知识库时
+  # citations_status 保持 disabled。
+  RAGFLOW_BASE_URL: ${MATEVAL_RAGFLOW_BASE_URL:-http://ragflow:9380}
   RAGFLOW_API_KEY: ${RAGFLOW_API_KEY:-}
   MATEVAL_RAGFLOW_DATASET_ID: ${MATEVAL_RAGFLOW_DATASET_ID:-}
   # 平台 OCR 服务（compose service `ocr`，容器名 eai-flow-ocr；eai-docker 同网络直连）

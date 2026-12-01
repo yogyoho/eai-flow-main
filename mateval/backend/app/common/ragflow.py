@@ -90,4 +90,6 @@ async def retrieve(question: str, *, limit: int = 5) -> tuple[list[dict[str, Any
         item = _citation(chunk)
         if item["snippet"]:
             citations.append(item)
-    return citations, "ok" if citations else "ok"
+    # 检索本身成功即 ok；chunks 缺正文时引用为空列表，不用 unavailable 掩盖真实原因
+    # （unavailable 只表示配置缺失之外的端点不可达 / 非 200）。
+    return citations, "ok"

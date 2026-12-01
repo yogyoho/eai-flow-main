@@ -47,6 +47,12 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
 - 容器编排在 `docker/docker-compose.mateval.yaml`，由
   `docker-compose.business.yaml` include；前端容器内 ：3040、base=/mateval/，
   不发布宿主端口。
+- **RAGFlow 1.0 建库接口不接受 `description`/`chunk_method`**：要
+  `parser_id=naive` + `parse_type=1`（整数），解析完成判定看
+  `ingestion_status=COMPLETED`，不是旧版的 `run=3`。容器内地址是
+  `ragflow:9380`（compose 服务名），根 `.env` 的 `RAGFLOW_BASE_URL` 给宿主脚本
+  用（`localhost:9380`），两者不要混用。知识源与灌库脚本：
+  `deploy/ragflow/mateval-indicators.md` + `scripts/ragflow_seed.py`。
 
 ## Decisions
 
