@@ -18,6 +18,18 @@ from app.models.audit import MevIdempotency
 TTL_HOURS = 24
 
 
+def _jsonable(value: Any) -> Any:
+    """把响应转成 JSON 列可存的结构（datetime/UUID/Decimal/枚举）。
+
+    统一响应信封走 ``json.dumps(default=str)``，能把 datetime 写成字符串；但幂等
+    表直接把 dict 交给 JSON 列，PG 与 SQLite 都会抛
+    ``Object of type datetime is not JSON serializable``。这里用同一套编码规则
+    预转一次，回放结果才与首响应逐字段一致（datetime 不因 jsonable_encoder 的
+    微秒/时区写法而与首响应不同）。
+    """
+    return json.loads(json.dumps(value, ensure_ascii=False, default=str))
+
+
 def request_hash(payload: Any) -> str:
     import hashlib
 
@@ -44,7 +56,7 @@ async def save(session: AsyncSession, *, idem_key: str, req_hash: str, status_co
             idem_key=idem_key,
             request_hash=req_hash,
             status_code=status_code,
-            response=response,
+            response=_jsonable(response),
             created_at=now,
             expires_at=now + timedelta(hours=TTL_HOURS),
         )

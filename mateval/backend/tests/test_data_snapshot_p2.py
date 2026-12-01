@@ -216,7 +216,7 @@ def test_rel_table_scan_uses_tabular_snapshot(client):
     dataset_id = _dataset(client)
     records = [{"composition.total": 100.0 + (i % 3) * 0.1, "tensile_strength": 800.0 + i} for i in range(10)]
     records[-1] = {"composition.total": 105.0, "tensile_strength": 1200.0}
-    _upload(
+    snap = _upload(
         client,
         dataset_id,
         "tabular",
@@ -239,12 +239,47 @@ def test_rel_table_scan_uses_tabular_snapshot(client):
     )
     assert check["status"] == "succeeded"
     assert check["evidence_source"] == "data_snapshot"
+    assert check["snapshot_id"] == snap["snapshot_id"]
     assert check["total_records"] == 10
     assert check["violation_count_error"] >= 1
     assert check["violation_count_warn"] >= 1
     assert set(check["applied_rule_ids"]) == {"R-REL-01-07", "R-REL-02-03"}
 
+    detail = client.get(f"/api/v1/rel/checks/{check['check_id']}", headers=H)
+    assert detail.status_code == 200, detail.text
+    detail_data = detail.json()["data"]
+    assert detail_data["evidence_source"] == "data_snapshot"
+    assert detail_data["snapshot_id"] == snap["snapshot_id"]
+
     violations = client.get(f"/api/v1/rel/checks/{check['check_id']}/violations", headers=H)
     assert violations.status_code == 200, violations.text
     rules = {v["rule_id"] for v in violations.json()["data"]["items"]}
     assert rules == {"R-REL-01-07", "R-REL-02-03"}
+
+
+def test_rel_check_idempotent_replay_keeps_datetime_fields(client):
+    """幂等回放要把 datetime 序列化后再落库。
+
+    校核响应自带 create_at/finished_at；JSON 列直接收 dict 会在 PG/SQLite 上抛
+    ``Object of type datetime is not JSON serializable``（2026-12-01 现场复现）。
+    """
+    dataset_id = _dataset(client)
+    _upload(
+        client,
+        dataset_id,
+        "tabular",
+        [{"tensile_strength": 810.0}, {"tensile_strength": 805.0}],
+        schema=[{"name": "tensile_strength", "type": "number", "unit": "MPa"}],
+    )
+    body = {
+        "dataset_id": dataset_id,
+        "rule_set_id": "mat.rulepack.superalloy",
+        "rule_set_version": "1.3.0",
+        "checks": ["constraint"],
+    }
+    headers = {**H, "Idempotency-Key": f"p2b-idem-{_uid()}"}
+    first = _post(client, "/api/v1/rel/checks", body, headers=headers)
+    replay = _post(client, "/api/v1/rel/checks", body, headers=headers)
+    assert replay["check_id"] == first["check_id"]
+    assert replay["created_at"] == first["created_at"]
+    assert replay["finished_at"] == first["finished_at"]

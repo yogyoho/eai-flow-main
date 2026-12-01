@@ -100,6 +100,10 @@ def _check_dict(row: MevRelCheck) -> dict[str, Any]:
         "error_code": row.error_code,
         "score": score,
         "reason": row.error_code if row.status == "not_evaluable" else None,
+        # 二期：列表与详情都要能看出证据来源；只在创建响应里补字段会让刷新后
+        # 的详情页退化成「复现偏差复核」。
+        "evidence_source": "data_snapshot" if row.snapshot_id else "repro_deviation",
+        "snapshot_id": row.snapshot_id,
         "created_at": row.created_at,
         "finished_at": row.finished_at,
     }
