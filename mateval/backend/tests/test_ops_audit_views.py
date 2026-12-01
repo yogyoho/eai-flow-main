@@ -59,10 +59,14 @@ class TestAuditViews:
         assert len(lines) > 1
 
     def test_verify_chain_matches_self(self, client):
-        first = client.post("/api/v1/ops/audit-logs/verify-chain", json={}, headers=H).json()["data"]
+        # 钉住窗口上界：同一窗口内两次重算必须得到同一 tip（避免并发写入使 tip 前移的假失败）
+        from datetime import UTC, datetime
+
+        window = {"occurred_to": datetime.now(UTC).isoformat()}
+        first = client.post("/api/v1/ops/audit-logs/verify-chain", json=window, headers=H).json()["data"]
         again = client.post(
             "/api/v1/ops/audit-logs/verify-chain",
-            json={"expected_tip": first["tip_hash"]},
+            json={**window, "expected_tip": first["tip_hash"]},
             headers=H,
         ).json()["data"]
         assert again["checked"] == first["checked"]
