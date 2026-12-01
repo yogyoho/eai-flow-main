@@ -133,8 +133,8 @@ export function EvalReportDetail() {
   }
 
   const completeCount = results.filter((r) => r.chain_complete).length;
-  const publishable = can("publish") || isAdmin;
-  const canReview = can("review") || isAdmin;
+  const publishable = can("mateval:publish") || isAdmin;
+  const canReview = can("mateval:review") || isAdmin;
   const reportNo = report.report_no ?? report.report_id;
   const statusKey = (report.status ?? "").toLowerCase();
   const canPublish = statusKey === "publishable" && !report.limited;
@@ -239,14 +239,18 @@ export function EvalReportDetail() {
               <Link2 />
               证据包
             </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setRecomputeOpen(true)}>
-              <RefreshCw />
-              发起复算
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setDisputeOpen(true)}>
-              <Gavel />
-              提出申诉
-            </button>
+            {can("mateval:evaluate") && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setRecomputeOpen(true)}>
+                <RefreshCw />
+                发起复算
+              </button>
+            )}
+            {can("mateval:appeal") && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setDisputeOpen(true)}>
+                <Gavel />
+                提出申诉
+              </button>
+            )}
             {canReview && report.explanation && !report.explanation_confirmed_by && (
               <button
                 type="button"

@@ -19,6 +19,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, reportDisplayId, slaRemaining } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useEvalReports } from "@/queries/eval";
 import { useCreateDispute, useDisputeStats, useDisputes, useNodes } from "@/queries/ops";
 import type { DisputeItem } from "@/queries/ops";
@@ -201,6 +202,7 @@ function CreateDisputeDialog({ onClose }: { onClose: () => void }) {
 
 export function Disputes() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [nodeId, setNodeId] = useState("");
@@ -360,10 +362,12 @@ export function Disputes() {
               <Download />
               导出
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-              <Plus />
-              提交申诉
-            </button>
+            {can("mateval:appeal") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+                <Plus />
+                提交申诉
+              </button>
+            )}
           </>
         }
       />

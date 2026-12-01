@@ -20,6 +20,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { dimLabel, fmtDateTime, fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import {
   useCreateDictRelease,
   useCreateIndicator,
@@ -271,6 +272,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function ConfigIndicators() {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [dim, setDim] = useState("");
   const [status, setStatus] = useState("");
@@ -377,7 +379,7 @@ export function ConfigIndicators() {
           <button type="button" className="btn btn-ghost btn-text" onClick={() => setDetail(row)}>
             版本
           </button>
-          {row.status === "draft" && (
+          {row.status === "draft" && can("mateval:approve") && (
             <button
               type="button"
               className="btn btn-ghost btn-text"
@@ -395,7 +397,7 @@ export function ConfigIndicators() {
               发布
             </button>
           )}
-          {row.status === "published" && (
+          {row.status === "published" && can("mateval:approve") && (
             <button
               type="button"
               className="btn btn-ghost btn-text text-error-600"
@@ -435,14 +437,18 @@ export function ConfigIndicators() {
         actions={
           <>
             <Pill tone="main">字典 {latestRelease?.dict_ver ?? "—"}</Pill>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setReleaseOpen(true)}>
-              <Send />
-              发布字典版本
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-              <Plus />
-              新建指标卡
-            </button>
+            {can("mateval:approve") && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setReleaseOpen(true)}>
+                <Send />
+                发布字典版本
+              </button>
+            )}
+            {can("mateval:config") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+                <Plus />
+                新建指标卡
+              </button>
+            )}
           </>
         }
       />

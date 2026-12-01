@@ -35,6 +35,7 @@ import { useDatasets } from "@/queries/datasets";
 import { useEvalReports } from "@/queries/eval";
 import { useCreateValueAssessment, useValueAssessment, useValueAssessments } from "@/queries/modules";
 import type { ValueAssessmentItem, ValuePeerItem } from "@/queries/modules";
+import { usePermissions } from "@/lib/permissions";
 
 const PAGE_SIZE = 15;
 
@@ -73,6 +74,7 @@ function attributionRows(row: ValueAssessmentItem | undefined): AttributionRow[]
 
 export function ValueAssessments() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [scenarioInput, setScenarioInput] = useState("");
   const [statusInput, setStatusInput] = useState("");
@@ -189,10 +191,12 @@ export function ValueAssessments() {
         title="价值评估"
         subtitle="可信度评价 / 引用已发布 A/B 级质量报告，按场景计算数据集价值分"
         actions={
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-            <Plus />
-            发起评估
-          </button>
+          can("mateval:value") ? (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+              <Plus />
+              发起评估
+            </button>
+          ) : undefined
         }
       />
 

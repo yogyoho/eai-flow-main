@@ -17,6 +17,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useDictItems } from "@/queries/dict";
 import {
   useBatchImportReferenceValues,
@@ -284,6 +285,7 @@ function RefDialog({
 }
 
 export function ConfigReferenceValues() {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [domain, setDomain] = useState("");
   const [materialSystem, setMaterialSystem] = useState("");
@@ -385,36 +387,39 @@ export function ConfigReferenceValues() {
       headerClassName: "sticky right-0 z-20 bg-gray-25 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]",
       className:
         "sticky right-0 z-10 bg-card px-3 py-2 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25",
-      render: (row) => (
-        <div className="flex items-center justify-end gap-0.5">
-          <button
-            type="button"
-            className="btn btn-ghost btn-text"
-            onClick={() => {
-              setEditing(row);
-              setDialogOpen(true);
-            }}
-          >
-            <Pencil className="size-3.5" />
-            编辑
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-text text-error-600"
-            disabled={remove.isPending}
-            onClick={() => {
-              if (!window.confirm(`确认删除该参考值（${row.material_system} / ${row.property}）？`)) return;
-              remove.mutate(row.id, {
-                onSuccess: () => toast.success("参考值已删除"),
-                onError: (error) => toast.error(error instanceof Error ? error.message : "删除失败"),
-              });
-            }}
-          >
-            <Trash2 className="size-3.5" />
-            删除
-          </button>
-        </div>
-      ),
+      render: (row) =>
+        can("mateval:config") ? (
+          <div className="flex items-center justify-end gap-0.5">
+            <button
+              type="button"
+              className="btn btn-ghost btn-text"
+              onClick={() => {
+                setEditing(row);
+                setDialogOpen(true);
+              }}
+            >
+              <Pencil className="size-3.5" />
+              编辑
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-text text-error-600"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (!window.confirm(`确认删除该参考值（${row.material_system} / ${row.property}）？`)) return;
+                remove.mutate(row.id, {
+                  onSuccess: () => toast.success("参考值已删除"),
+                  onError: (error) => toast.error(error instanceof Error ? error.message : "删除失败"),
+                });
+              }}
+            >
+              <Trash2 className="size-3.5" />
+              删除
+            </button>
+          </div>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">只读</span>
+        ),
     },
   ];
 
@@ -425,23 +430,25 @@ export function ConfigReferenceValues() {
         title="参考值库"
         subtitle="规则治理 / 性能指标参考值、不确定度与来源"
         actions={
-          <>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setImportOpen(true)}>
-              <Upload />
-              批量导入
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                setEditing(null);
-                setDialogOpen(true);
-              }}
-            >
-              <Plus />
-              新增参考值
-            </button>
-          </>
+          can("mateval:config") ? (
+            <>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setImportOpen(true)}>
+                <Upload />
+                批量导入
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setEditing(null);
+                  setDialogOpen(true);
+                }}
+              >
+                <Plus />
+                新增参考值
+              </button>
+            </>
+          ) : undefined
         }
       />
 

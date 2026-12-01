@@ -5,8 +5,9 @@
  * POST /api/mateval/ops/nodes           注册节点，初始令牌明文仅返回一次
  * POST /api/mateval/ops/nodes/{id}/token 重签令牌，旧令牌立即失效
  */
-import { Copy, Download, KeyRound, Network, Plus, Search, X } from "lucide-react";
+import { Download, Gauge, KeyRound, Network, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { DataTable, TablePagination } from "@/components/eui/data-table";
@@ -15,6 +16,7 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { TokenDialog } from "@/components/mev/token-dialog";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum, nodeKindLabel } from "@/lib/format";
 import { useDictItems } from "@/queries/dict";
@@ -29,43 +31,6 @@ const STATUS_OPTIONS = [
   { value: "planned", label: "筹建中" },
   { value: "suspended", label: "已暂停" },
 ];
-
-function TokenDialog({ token, title, onClose }: { token: string; title: string; onClose: () => void }) {
-  return (
-    <div className="dialog">
-      <div className="dialog-overlay" onClick={onClose} />
-      <div className="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-token-title">
-        <div className="dialog-header">
-          <div className="dialog-title" id="dlg-token-title">
-            {title}
-          </div>
-          <div className="dialog-description">令牌明文仅此一次返回，请立即复制并妥善保存。</div>
-        </div>
-        <div className="dialog-body eai-thin-scrollbar eai-dialog-body">
-          <div className="rounded-lg border border-border bg-gray-25 p-3">
-            <div className="mono break-all text-[12px]">{token}</div>
-          </div>
-        </div>
-        <div className="dialog-footer">
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => {
-              void navigator.clipboard?.writeText(token);
-              toast.success("已复制到剪贴板");
-            }}
-          >
-            <Copy className="size-3.5" />
-            复制
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onClose}>
-            完成
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: (token: string) => void }) {
   const domainDict = useDictItems("domain");
@@ -215,6 +180,7 @@ function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: 
 }
 
 export function OpsNodes() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -350,6 +316,14 @@ export function OpsNodes() {
         "sticky right-0 z-10 bg-card px-3 py-2 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25",
       render: (row) => (
         <div className="flex items-center justify-end gap-0.5">
+          <button
+            type="button"
+            className="btn btn-ghost btn-text"
+            onClick={() => void navigate(`/ops/nodes/${encodeURIComponent(row.node_id)}`)}
+          >
+            <Gauge className="size-3.5" />
+            看板
+          </button>
           <button
             type="button"
             className="btn btn-ghost btn-text"

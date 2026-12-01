@@ -18,6 +18,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum, fmtScore, gradeTone } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useDatasets } from "@/queries/datasets";
 import { useContributions, useContributionsSummary, useNodes, useRecomputeContributions } from "@/queries/ops";
 import type { ContributionItem } from "@/queries/ops";
@@ -36,6 +37,7 @@ function currentPeriod(): string {
 }
 
 export function OpsContributions() {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [nodeId, setNodeId] = useState("");
   const [period, setPeriod] = useState("");
@@ -151,10 +153,12 @@ export function OpsContributions() {
               <Download />
               导出本期
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setRecomputeOpen(true)}>
-              <RefreshCw />
-              重算本期贡献
-            </button>
+            {can("mateval:ops") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setRecomputeOpen(true)}>
+                <RefreshCw />
+                重算本期贡献
+              </button>
+            )}
           </>
         }
       />

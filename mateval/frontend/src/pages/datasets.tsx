@@ -25,6 +25,7 @@ import { useDatasetStats, useDatasets, useRegisterDataset } from "@/queries/data
 import { useDictItems } from "@/queries/dict";
 import { useNodes } from "@/queries/ops";
 import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 
 const PAGE_SIZE = 15;
 type ViewMode = "table" | "cards";
@@ -39,6 +40,7 @@ const EVAL_TABS = [
 
 export function Datasets() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [keywordInput, setKeywordInput] = useState("");
   const [nodeInput, setNodeInput] = useState("");
@@ -223,10 +225,12 @@ export function Datasets() {
               <Download />
               导出清单
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setRegisterOpen(true)}>
-              <Plus />
-              注册数据集
-            </button>
+            {can("mateval:trace") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setRegisterOpen(true)}>
+                <Plus />
+                注册数据集
+              </button>
+            )}
           </>
         }
       />
@@ -293,10 +297,12 @@ export function Datasets() {
               <Download />
               导出清单
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => openEvaluate(null)}>
-              <Plus />
-              批量评价
-            </button>
+            {can("mateval:evaluate") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => openEvaluate(null)}>
+                <Plus />
+                批量评价
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -609,6 +615,7 @@ function DatasetCards({
   onOpenEvaluate: (row: DatasetItem) => void;
   onOpenDetail: (row: DatasetItem) => void;
 }) {
+  const { can } = usePermissions();
   if (loading) {
     return (
       <div className="p-4">
@@ -679,14 +686,16 @@ function DatasetCards({
                   置信度 {row.confidence === null || row.confidence === undefined ? "—" : fmtConf(row.confidence)}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn btn-outline btn-xs h-6 px-2 text-[12px]"
-                onClick={() => onOpenEvaluate(row)}
-              >
-                <Plus className="size-3" />
-                发起评价
-              </button>
+              {can("mateval:evaluate") && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-xs h-6 px-2 text-[12px]"
+                  onClick={() => onOpenEvaluate(row)}
+                >
+                  <Plus className="size-3" />
+                  发起评价
+                </button>
+              )}
             </div>
             <div className="mt-2 text-[11.5px] tabular-nums text-muted-foreground">
               更新于 {fmtDateTime(row.updated_at)}

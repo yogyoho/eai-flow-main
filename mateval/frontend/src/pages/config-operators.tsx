@@ -19,6 +19,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { dimLabel, fmtDateTime, fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useCreateOperator, useOperatorAction, useOperators, useOperatorStats } from "@/queries/evalconfig";
 import type { OperatorItem } from "@/queries/evalconfig";
 
@@ -257,6 +258,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function ConfigOperators() {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [dim, setDim] = useState("");
   const [resource, setResource] = useState("");
@@ -390,17 +392,17 @@ export function ConfigOperators() {
           <button type="button" className="btn btn-ghost btn-text" onClick={() => setDetail(row)}>
             查看契约
           </button>
-          {row.status !== "retired" && row.status !== "active" && (
+          {row.status !== "retired" && row.status !== "active" && can("mateval:approve") && (
             <button type="button" className="btn btn-ghost btn-text" disabled={action.isPending} onClick={() => runAction(row, "activate")}>
               启用
             </button>
           )}
-          {row.status !== "retired" && row.status !== "gray" && (
+          {row.status !== "retired" && row.status !== "gray" && can("mateval:approve") && (
             <button type="button" className="btn btn-ghost btn-text" disabled={action.isPending} onClick={() => runAction(row, "gray")}>
               灰度
             </button>
           )}
-          {row.status !== "retired" && (
+          {row.status !== "retired" && can("mateval:approve") && (
             <button
               type="button"
               className="btn btn-ghost btn-text text-error-600"
@@ -424,10 +426,12 @@ export function ConfigOperators() {
         actions={
           <>
             <Pill tone="main">共 {total} 个版本</Pill>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-              <Plus />
-              注册算子
-            </button>
+            {can("mateval:config") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+                <Plus />
+                注册算子
+              </button>
+            )}
           </>
         }
       />

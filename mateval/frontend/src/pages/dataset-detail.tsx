@@ -34,6 +34,7 @@ import { useCrumb } from "@/components/shell/AppShell";
 import { useDictItems } from "@/queries/dict";
 import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum, fmtScore, gradeLabel, reportStatusInfo, scenarioLabel, triggerLabel } from "@/lib/format";
 import { useDataset, useIngestLineageEvents, useLineageGraph, useRegisterDatasetVersion } from "@/queries/datasets";
+import { usePermissions } from "@/lib/permissions";
 import { useValueAssessments } from "@/queries/modules";
 import type { DatasetCredential, DatasetEvalHistory, DatasetItem, DatasetVersion, LineageEdge, LineageNode } from "@/queries/datasets";
 
@@ -50,6 +51,7 @@ type TabKey = (typeof TABS)[number]["key"];
 export function DatasetDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [tab, setTab] = useState<TabKey>("overview");
   const [evaluateOpen, setEvaluateOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
@@ -130,18 +132,24 @@ export function DatasetDetail() {
         }
         actions={
           <>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setVersionOpen(true)}>
-              <Layers />
-              登记新版本
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setLineageOpen(true)}>
-              <GitBranch />
-              上报血缘事件
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setEvaluateOpen(true)}>
-              <Play />
-              发起评价
-            </button>
+            {can("mateval:trace") && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setVersionOpen(true)}>
+                <Layers />
+                登记新版本
+              </button>
+            )}
+            {can("mateval:trace") && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setLineageOpen(true)}>
+                <GitBranch />
+                上报血缘事件
+              </button>
+            )}
+            {can("mateval:evaluate") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setEvaluateOpen(true)}>
+                <Play />
+                发起评价
+              </button>
+            )}
           </>
         }
       />

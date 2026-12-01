@@ -24,6 +24,7 @@ import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtConf, fmtDateTime, fmtNum, fmtPercent, genReviewInfo, genVerdictInfo } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useDatasets } from "@/queries/datasets";
 import {
   useCreateGenAssay,
@@ -102,6 +103,7 @@ function fmtDurationMs(ms: number | null | undefined): string {
 }
 
 export function GenAssays() {
+  const { can } = usePermissions();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [statusInput, setStatusInput] = useState("");
@@ -220,10 +222,12 @@ export function GenAssays() {
         title="AI 生成鉴定"
         subtitle="可信度评价 / 数值与文本合成痕迹的探针鉴定与人工复核"
         actions={
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-            <PlayCircle />
-            发起鉴定
-          </button>
+          can("mateval:assay") ? (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+              <PlayCircle />
+              发起鉴定
+            </button>
+          ) : undefined
         }
       />
 
@@ -458,6 +462,7 @@ type AssayTab = "markers" | "scores" | "samples" | "errors";
 export function GenAssayDetail() {
   const params = useParams();
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const id = params.id ?? "";
   const detail = useGenAssay(id || undefined);
   const analysis = useGenAssayAnalysis(id || undefined);
@@ -578,18 +583,22 @@ export function GenAssayDetail() {
               <Download />
               导出鉴定书
             </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => void navigate(`/datasets/${encodeURIComponent(row?.dataset_id ?? "")}`)}
-            >
-              <RefreshCw />
-              重新鉴定
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReviewOpen(true)}>
-              <Bot />
-              提交复核结论
-            </button>
+            {can("mateval:assay") && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => void navigate(`/datasets/${encodeURIComponent(row?.dataset_id ?? "")}`)}
+              >
+                <RefreshCw />
+                重新鉴定
+              </button>
+            )}
+            {can("mateval:review") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setReviewOpen(true)}>
+                <Bot />
+                提交复核结论
+              </button>
+            )}
           </>
         }
       />

@@ -282,6 +282,39 @@ export function useNodeStats() {
   });
 }
 
+export interface NodeDashboard {
+  node: NodeItem;
+  datasets: { total?: number; by_status?: Record<string, number> };
+  grades: { distribution?: Record<string, number>; total?: number };
+  tasks_last_30d: { total?: number; by_status?: Record<string, number> };
+}
+
+/** 节点质量看板：数据集状态、生效报告等级分布、近 30 天任务分布（§11.6 `/ops/nodes/:id`）。 */
+export function useNodeDashboard(nodeId: string | undefined) {
+  return useQuery({
+    queryKey: ["ops-node-dashboard", nodeId],
+    enabled: Boolean(nodeId),
+    queryFn: () => apiGet<NodeDashboard>(`${API_BASE}/ops/nodes/${nodeId}/dashboard`),
+  });
+}
+
+/** 节点批量评价：对节点下可评价数据集批量建任务（限流 200，服务端跳过不可评价项）。 */
+export function useBatchEvalNode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (nodeId: string) =>
+      apiPost<{ created?: number; task_ids?: string[]; skipped?: unknown[]; limit?: number }>(
+        `${API_BASE}/ops/nodes/${nodeId}/batch-eval`,
+        { scope: ["TRU", "GEN", "REL", "REP", "AIU"], filter: {} },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ops-node-dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["ops-dashboard"] });
+    },
+  });
+}
+
 export function useCreateNode() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -17,6 +17,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtConf, fmtDateTime, fmtDuration, fmtNum, stageStatusInfo, taskStatusInfo, verdictInfo } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useReproResult, useReproTasks, useReproTimeline } from "@/queries/modules";
 import type { ReproDeviationItem, ReproStageItem, ReproTaskItem } from "@/queries/modules";
 
@@ -36,6 +37,7 @@ function fmtDeviation(v: number | null | undefined): string {
 }
 
 export function ReproTasks() {
+  const { can } = usePermissions();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [statusInput, setStatusInput] = useState("");
@@ -165,14 +167,16 @@ export function ReproTasks() {
               <Download />
               导出
             </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => void navigate("/datasets")}
-            >
-              <RefreshCw />
-              发起复现
-            </button>
+            {can("mateval:evaluate") && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => void navigate("/datasets")}
+              >
+                <RefreshCw />
+                发起复现
+              </button>
+            )}
           </>
         }
       />

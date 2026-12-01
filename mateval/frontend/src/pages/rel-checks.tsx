@@ -19,6 +19,7 @@ import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum, fmtScore, taskStatusInfo } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useRelCheck, useRelCheckAnalysis, useRelChecks, useRelChecksSummary, useRelViolations, useRerunRelCheck } from "@/queries/modules";
 import type { RelCheckAnalysis, RelCheckItem, RelViolationItem } from "@/queries/modules";
 
@@ -263,6 +264,7 @@ export function RelCheckDetail() {
   const analysis = useRelCheckAnalysis(id || undefined);
   const rerun = useRerunRelCheck();
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const violations = useRelViolations(id || undefined, { page, pageSize: PAGE_SIZE });
   const row = detail.data;
@@ -344,15 +346,17 @@ export function RelCheckDetail() {
               <Download />
               导出违规明细（CSV）
             </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={rerun.isPending}
-              onClick={runRerun}
-            >
-              <RefreshCw />
-              {rerun.isPending ? "校核中…" : "重新校核"}
-            </button>
+            {can("mateval:evaluate") && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={rerun.isPending}
+                onClick={runRerun}
+              >
+                <RefreshCw />
+                {rerun.isPending ? "校核中…" : "重新校核"}
+              </button>
+            )}
           </>
         }
       />

@@ -17,6 +17,7 @@ import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useDatasets, useIngestLineageEvents } from "@/queries/datasets";
 import { useLineageEventSummary, useLineageEvents, useVoidLineageEdge } from "@/queries/trace";
 import type { LineageEventItem } from "@/queries/trace";
@@ -147,6 +148,7 @@ function EventDetailDialog({ row, onClose }: { row: LineageEventItem; onClose: (
 }
 
 export function TraceEvents() {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [datasetInput, setDatasetInput] = useState("");
   const [typeInput, setTypeInput] = useState("");
@@ -322,7 +324,7 @@ export function TraceEvents() {
           <button type="button" className="btn btn-ghost btn-text" onClick={() => setDetail(row)}>
             详情
           </button>
-          {!row.voided && (
+          {!row.voided && can("mateval:trace") && (
             <button
               type="button"
               className="btn btn-ghost btn-text text-error-600"
@@ -359,10 +361,12 @@ export function TraceEvents() {
               <Upload className="rotate-180" />
               导出
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReportOpen(true)}>
-              <Plus />
-              批量上报
-            </button>
+            {can("mateval:trace") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setReportOpen(true)}>
+                <Plus />
+                批量上报
+              </button>
+            )}
           </>
         }
       />

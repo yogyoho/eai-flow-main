@@ -18,6 +18,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { fmtDateTime } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useDictLabelMap, useDictItems } from "@/queries/dict";
 import {
   useBatchVerifyCredentials,
@@ -79,6 +80,7 @@ export function TraceCredentials() {
   const verify = useVerifyCredential();
   const revoke = useRevokeCredential();
   const batchVerify = useBatchVerifyCredentials();
+  const { can } = usePermissions();
 
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
@@ -192,44 +194,47 @@ export function TraceCredentials() {
       headerClassName: "sticky right-0 z-20 bg-gray-25 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]",
       className:
         "sticky right-0 z-10 bg-card px-3 py-2 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25",
-      render: (row) => (
-        <div className="flex items-center justify-end gap-0.5">
-          <button
-            type="button"
-            className="btn btn-ghost btn-text"
-            disabled={verify.isPending}
-            onClick={() =>
-              verify.mutate(row.cred_id, {
-                onSuccess: () => toast.success("凭证核验完成"),
-                onError: (error) => toast.error(error instanceof Error ? error.message : "核验失败"),
-              })
-            }
-          >
-            <BadgeCheck className="size-3.5" />
-            核验
-          </button>
-          {!row.revoked && (
+      render: (row) =>
+        can("mateval:trace") ? (
+          <div className="flex items-center justify-end gap-0.5">
             <button
               type="button"
-              className="btn btn-ghost btn-text text-error-600"
-              onClick={() => {
-                const reason = window.prompt("吊销原因（将写入审计）", "");
-                if (!reason?.trim()) return;
-                revoke.mutate(
-                  { credId: row.cred_id, reason: reason.trim() },
-                  {
-                    onSuccess: () => toast.success("凭证已吊销"),
-                    onError: (error) => toast.error(error instanceof Error ? error.message : "吊销失败"),
-                  },
-                );
-              }}
+              className="btn btn-ghost btn-text"
+              disabled={verify.isPending}
+              onClick={() =>
+                verify.mutate(row.cred_id, {
+                  onSuccess: () => toast.success("凭证核验完成"),
+                  onError: (error) => toast.error(error instanceof Error ? error.message : "核验失败"),
+                })
+              }
             >
-              <ShieldOff className="size-3.5" />
-              吊销
+              <BadgeCheck className="size-3.5" />
+              核验
             </button>
-          )}
-        </div>
-      ),
+            {!row.revoked && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-text text-error-600"
+                onClick={() => {
+                  const reason = window.prompt("吊销原因（将写入审计）", "");
+                  if (!reason?.trim()) return;
+                  revoke.mutate(
+                    { credId: row.cred_id, reason: reason.trim() },
+                    {
+                      onSuccess: () => toast.success("凭证已吊销"),
+                      onError: (error) => toast.error(error instanceof Error ? error.message : "吊销失败"),
+                    },
+                  );
+                }}
+              >
+                <ShieldOff className="size-3.5" />
+                吊销
+              </button>
+            )}
+          </div>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">只读</span>
+        ),
     },
   ];
 
@@ -240,21 +245,23 @@ export function TraceCredentials() {
         title="来源凭证"
         subtitle="测评溯源 / 机构资质、仪器检定、文献 DOI 与节点签名的凭证台账"
         actions={
-          <>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={batchVerify.isPending || selected.length === 0}
-              onClick={runBatchVerify}
-            >
-              <ShieldCheck />
-              {batchVerify.isPending ? "核验中…" : `批量验签${selected.length > 0 ? `（${selected.length}）` : ""}`}
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setRegisterOpen(true)}>
-              <Plus />
-              登记凭证
-            </button>
-          </>
+          can("mateval:trace") ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={batchVerify.isPending || selected.length === 0}
+                onClick={runBatchVerify}
+              >
+                <ShieldCheck />
+                {batchVerify.isPending ? "核验中…" : `批量验签${selected.length > 0 ? `（${selected.length}）` : ""}`}
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setRegisterOpen(true)}>
+                <Plus />
+                登记凭证
+              </button>
+            </>
+          ) : undefined
         }
       />
 

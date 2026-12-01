@@ -8,6 +8,7 @@
 import { Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/shell/AppShell";
+import { RequirePermission } from "@/components/shell/RequirePermission";
 import { ConfigIndicators } from "@/pages/config-indicators";
 import { ConfigOperators } from "@/pages/config-operators";
 import { ConfigProfiles } from "@/pages/config-profiles";
@@ -27,6 +28,7 @@ import { PlaceholderPage } from "@/pages/placeholder";
 import { OpsAudit } from "@/pages/ops-audit";
 import { OpsContributions } from "@/pages/ops-contributions";
 import { OpsDashboardPage } from "@/pages/ops-dashboard";
+import { OpsNodeDetail } from "@/pages/ops-node-detail";
 import { OpsNodes } from "@/pages/ops-nodes";
 import { OpsSchedules } from "@/pages/ops-schedules";
 import { RelCheckDetail, RelChecks } from "@/pages/rel-checks";
@@ -43,6 +45,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
+        <Route element={<RequirePermission />}>
         {/* 核心页面（真实接数据） */}
         <Route path="/" element={<Workbench />} />
         <Route path="/datasets" element={<Datasets />} />
@@ -70,6 +73,7 @@ export function App() {
         <Route path="/value/assessments/:id" element={<ValueAssessmentDetail />} />
         <Route path="/disputes" element={<Disputes />} />
         <Route path="/ops/nodes" element={<OpsNodes />} />
+        <Route path="/ops/nodes/:id" element={<OpsNodeDetail />} />
         <Route path="/ops/contributions" element={<OpsContributions />} />
         <Route path="/ops/schedules" element={<OpsSchedules />} />
         <Route path="/ops/dashboard" element={<OpsDashboardPage />} />
@@ -85,6 +89,7 @@ export function App() {
 
         {/* 兜底 */}
         <Route path="*" element={<PlaceholderPage title="页面不存在" />} />
+        </Route>
       </Route>
     </Routes>
   );

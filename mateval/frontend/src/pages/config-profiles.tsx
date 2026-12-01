@@ -19,6 +19,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useDictItems } from "@/queries/dict";
 import {
   useConfigProfileStats,
@@ -214,6 +215,7 @@ function CreateDialog({ domains, onClose }: { domains: Array<{ code: string; lab
 }
 
 export function ConfigProfiles() {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [profileType, setProfileType] = useState("");
   const [domain, setDomain] = useState("");
@@ -326,12 +328,12 @@ export function ConfigProfiles() {
           <button type="button" className="btn btn-ghost btn-text" onClick={() => setDetail(row)}>
             查看
           </button>
-          {row.status === "draft" && (
+          {row.status === "draft" && can("mateval:config") && (
             <button type="button" className="btn btn-ghost btn-text" disabled={action.isPending} onClick={() => run(row, "submit")}>
               提交
             </button>
           )}
-          {row.status === "pending" && (
+          {row.status === "pending" && can("mateval:approve") && (
             <>
               <button type="button" className="btn btn-ghost btn-text text-success-700" disabled={action.isPending} onClick={() => run(row, "approve")}>
                 批准
@@ -341,7 +343,7 @@ export function ConfigProfiles() {
               </button>
             </>
           )}
-          {row.status === "published" && (
+          {row.status === "published" && can("mateval:approve") && (
             <button type="button" className="btn btn-ghost btn-text text-error-600" disabled={action.isPending} onClick={() => run(row, "deprecate")}>
               弃用
             </button>
@@ -363,10 +365,12 @@ export function ConfigProfiles() {
               <Download />
               导出清单
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-              <Plus />
-              新建配置集
-            </button>
+            {can("mateval:config") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+                <Plus />
+                新建配置集
+              </button>
+            )}
           </>
         }
       />

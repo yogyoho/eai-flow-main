@@ -24,6 +24,7 @@ import {
 } from "@/queries/dict";
 import type { DictItem, DictTypeEntry } from "@/queries/dict";
 import { fmtDateTime } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 
 export function DictItems() {
   const [activeType, setActiveType] = useState<string>("");
@@ -118,6 +119,7 @@ function DictItemsPanel({
   onToggleIncludeDisabled: () => void;
   onChanged: () => void;
 }) {
+  const { can } = usePermissions();
   const [editing, setEditing] = useState<DictItem | null>(null);
   const [creating, setCreating] = useState(false);
   const invalidate = onChanged;
@@ -142,51 +144,54 @@ function DictItemsPanel({
     {
       key: "actions",
       header: "操作",
-      render: (row) => (
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            title="编辑"
-            className="btn btn-ghost btn-xs h-6 px-1.5"
-            onClick={() => setEditing(row)}
-          >
-            <Pencil className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title={row.enabled ? "停用" : "启用"}
-            className="btn btn-ghost btn-xs h-6 px-1.5"
-            onClick={async () => {
-              try {
-                await updateDictItem(row.dict_type, row.item_code, { enabled: !row.enabled });
-                toast.success(row.enabled ? "已停用" : "已启用");
-                invalidate();
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : "操作失败");
-              }
-            }}
-          >
-            <Power className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="删除"
-            className="btn btn-ghost btn-xs h-6 px-1.5 text-red-600"
-            onClick={async () => {
-              if (!window.confirm(`删除字典项「${row.item_label}」（${row.dict_type}/${row.item_code}）？`)) return;
-              try {
-                await deleteDictItem(row.dict_type, row.item_code);
-                toast.success("已删除");
-                invalidate();
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : "删除失败");
-              }
-            }}
-          >
-            <Trash2 className="size-3.5" />
-          </button>
-        </div>
-      ),
+      render: (row) =>
+        can("mateval:config") ? (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              title="编辑"
+              className="btn btn-ghost btn-xs h-6 px-1.5"
+              onClick={() => setEditing(row)}
+            >
+              <Pencil className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              title={row.enabled ? "停用" : "启用"}
+              className="btn btn-ghost btn-xs h-6 px-1.5"
+              onClick={async () => {
+                try {
+                  await updateDictItem(row.dict_type, row.item_code, { enabled: !row.enabled });
+                  toast.success(row.enabled ? "已停用" : "已启用");
+                  invalidate();
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "操作失败");
+                }
+              }}
+            >
+              <Power className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              title="删除"
+              className="btn btn-ghost btn-xs h-6 px-1.5 text-red-600"
+              onClick={async () => {
+                if (!window.confirm(`删除字典项「${row.item_label}」（${row.dict_type}/${row.item_code}）？`)) return;
+                try {
+                  await deleteDictItem(row.dict_type, row.item_code);
+                  toast.success("已删除");
+                  invalidate();
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "删除失败");
+                }
+              }}
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          </div>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">只读</span>
+        ),
     },
   ];
 
@@ -207,20 +212,22 @@ function DictItemsPanel({
           />
           显示停用项
         </label>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() => {
-            if (!activeType) {
-              toast.info("请先在左侧选择一个字典分类再新增");
-              return;
-            }
-            setCreating(true);
-          }}
-        >
-          <Plus className="size-3.5" />
-          新增字典项
-        </button>
+        {can("mateval:config") && (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => {
+              if (!activeType) {
+                toast.info("请先在左侧选择一个字典分类再新增");
+                return;
+              }
+              setCreating(true);
+            }}
+          >
+            <Plus className="size-3.5" />
+            新增字典项
+          </button>
+        )}
       </div>
 
       <DataTable

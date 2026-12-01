@@ -15,6 +15,7 @@ import { GradeBadge, Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { fmtConf, fmtDateTime, fmtNum, fmtScore, reportDisplayId, reportStatusInfo } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { useEvalReports, useReportStats } from "@/queries/eval";
 import type { ReportItem } from "@/queries/eval";
@@ -40,6 +41,7 @@ const GRADE_OPTIONS = [
 
 export function EvalReports() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [statusTab, setStatusTab] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
@@ -167,10 +169,12 @@ export function EvalReports() {
               <Download />
               导出清单
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/datasets")}>
-              <Plus />
-              发起评价
-            </button>
+            {can("mateval:evaluate") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/datasets")}>
+                <Plus />
+                发起评价
+              </button>
+            )}
           </>
         }
       />

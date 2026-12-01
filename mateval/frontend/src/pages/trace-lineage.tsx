@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useLineageGraph } from "@/queries/trace";
 import type { LineageEdgeItem, LineageGraphData, LineageNodeItem } from "@/queries/trace";
 import { LineageReportDialog } from "@/pages/trace-events";
@@ -151,6 +152,7 @@ function NodeBox({
 
 export function TraceLineage() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [rootInput, setRootInput] = useState("");
   const [direction, setDirection] = useState("both");
   const [depth, setDepth] = useState("3");
@@ -210,10 +212,12 @@ export function TraceLineage() {
               <PackageCheck />
               生成证据包
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReportOpen(true)}>
-              <Upload />
-              上报血缘事件
-            </button>
+            {can("mateval:trace") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setReportOpen(true)}>
+                <Upload />
+                上报血缘事件
+              </button>
+            )}
           </>
         }
       />

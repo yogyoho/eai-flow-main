@@ -17,6 +17,7 @@ import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, reportDisplayId, slaRemaining } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useArbitrateDispute, useDispute, useEvidenceReview, useWithdrawDispute } from "@/queries/ops";
 import type { DisputeItem, DisputeReviewRecord } from "@/queries/ops";
 import { DISPUTE_STATUS_INFO, REQUESTED_ACTION_LABELS } from "@/pages/disputes";
@@ -212,6 +213,7 @@ function ReviewRecords({ records }: { records: DisputeReviewRecord[] }) {
 
 function DetailBody({ dispute }: { dispute: DisputeItem }) {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [reviewOpen, setReviewOpen] = useState(false);
   const [arbitrateOpen, setArbitrateOpen] = useState(false);
   const withdraw = useWithdrawDispute();
@@ -220,6 +222,9 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
   const canReview = ["open", "evidence_review"].includes(dispute.status ?? "");
   const canArbitrate = dispute.status === "arbitrating";
   const canWithdraw = ["open", "evidence_review", "arbitrating"].includes(dispute.status ?? "");
+  // 按钮级权限门（详细设计 §11.8）：状态可操作且账号有对应权限点才显示。
+  const canReviewAction = canReview && can("mateval:review");
+  const canArbitrateAction = canArbitrate && can("mateval:arbitrate");
   const arbitration = dispute.arbitration_result;
 
   const created = dispute.created_at ? new Date(dispute.created_at).getTime() : null;
@@ -264,13 +269,13 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
               <FileText />
               查看关联报告
             </button>
-            {canReview && (
+            {canReviewAction && (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setReviewOpen(true)}>
                 <ShieldCheck />
                 证据复核
               </button>
             )}
-            {canArbitrate && (
+            {canArbitrateAction && (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setArbitrateOpen(true)}>
                 <Gavel />
                 仲裁裁决

@@ -20,7 +20,9 @@ import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { ScopePills } from "@/components/mev/evaluate-dialog";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtConf, fmtDateTime, fmtNum, stageLabel, taskStatusInfo, triggerLabel } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useEvalTasks } from "@/queries/eval";
 import type { EvalTaskItem } from "@/queries/eval";
 
@@ -75,6 +77,7 @@ function progressColor(status: string | undefined): string {
 
 export function EvalTasks() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [statusTab, setStatusTab] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
@@ -96,6 +99,16 @@ export function EvalTasks() {
   });
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
+
+  const exportTasks = () => {
+    void apiDownload(`${API_BASE}/eval/tasks/export`, "mateval-eval-tasks.csv", {
+      status: statusTab || applied.status,
+      keyword: applied.keyword,
+      trigger_type: applied.trigger,
+    })
+      .then(() => toast.success("任务清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const columns: DataColumn<EvalTaskItem>[] = [
     {
@@ -202,18 +215,22 @@ export function EvalTasks() {
         subtitle="可信度评价 / 评价任务的执行、复核与失败补偿"
         actions={
           <>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => toast.info("复评与排程待实现，交互稿见 ops-schedules.html")}
-            >
-              <CalendarClock />
-              复评排程
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/datasets")}>
-              <Plus />
-              发起评价
-            </button>
+            {can("mateval:ops") && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => void navigate("/ops/schedules")}
+              >
+                <CalendarClock />
+                复评排程
+              </button>
+            )}
+            {can("mateval:evaluate") && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/datasets")}>
+                <Plus />
+                发起评价
+              </button>
+            )}
           </>
         }
       />
@@ -277,7 +294,7 @@ export function EvalTasks() {
             同一数据集同时只允许一个进行中的任务；失败任务 24 小时内可重试并复用原幂等键。
           </span>
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => toast.info("导出待接入")}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportTasks}>
               <Download />
               导出
             </button>

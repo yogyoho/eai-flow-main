@@ -59,7 +59,7 @@ function storeSet(key: string, value: string): void {
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { me } = usePermissions();
+  const { can, me } = usePermissions();
   const [crumb, setCrumb] = useState("");
   const crumbContext = useMemo(() => ({ crumb, setCrumb }), [crumb]);
 
@@ -131,10 +131,17 @@ export function AppShell() {
   const filtered = query.trim()
     ? NAV_FLAT.filter(
         (item) =>
-          item.label.toLowerCase().includes(query.trim().toLowerCase()) ||
-          item.group.toLowerCase().includes(query.trim().toLowerCase()),
+          can(item.permission) &&
+          (item.label.toLowerCase().includes(query.trim().toLowerCase()) ||
+            item.group.toLowerCase().includes(query.trim().toLowerCase())),
       )
-    : NAV_FLAT;
+    : NAV_FLAT.filter((item) => can(item.permission));
+
+  // 菜单按权限点收敛（详细设计 §11.8）：加载中 fail-open 全展示，加载完隐藏无权限项与空分组。
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => can(item.permission)),
+  })).filter((group) => group.items.length > 0);
 
   // 面包屑（照原型 shell.js：首页 › 分组 › 页面 › crumb）
   const active = matchNav(location.pathname);
@@ -307,7 +314,7 @@ export function AppShell() {
 
           {/* ── 主导航 ── */}
           <nav className="eai-thin-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 pb-2.5" aria-label="主导航">
-            {NAV_GROUPS.map((group) => (
+            {visibleGroups.map((group) => (
               <div key={group.label ?? "root"} className={collapsed ? "py-[3px]" : "pt-0.5"}>
                 {group.label === null ? null : collapsed ? (
                   <div className="mx-[15px] my-[9px] h-px bg-gray-200" />
@@ -322,6 +329,9 @@ export function AppShell() {
                 <div className={collapsed ? "space-y-0" : "space-y-0.5"}>{group.items.map(renderNavItem)}</div>
               </div>
             ))}
+            {visibleGroups.length === 0 && (
+              <div className="px-3 py-6 text-center text-[11px] text-gray-500">当前账号无菜单权限</div>
+            )}
           </nav>
 
           {/* ── 底部：今日评价状态卡 + 用户区 ── */}

@@ -28,6 +28,7 @@ import { GradeBadge, Pill } from "@/components/eui/pill";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { useCrumb } from "@/components/shell/AppShell";
 import { API_BASE, apiDownload } from "@/lib/api";
+import { usePermissions } from "@/lib/permissions";
 import {
   dataClassInfo,
   fmtConf,
@@ -53,6 +54,7 @@ import type { EvalLogLine, EvalOperatorItem, EvalResult } from "@/queries/eval";
 export function EvalTaskDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const query = useEvalTask(id);
   const operators = useTaskOperators(id);
   const logs = useTaskLogs(id);
@@ -92,8 +94,8 @@ export function EvalTaskDetail() {
   }
 
   const completeCount = results.filter((r) => r.chain_complete).length;
-  const canRetry = ["failed", "timeout", "cancelled"].includes(task.status ?? "");
-  const canCancel = ["pending", "running", "suspended"].includes(task.status ?? "");
+  const canRetry = ["failed", "timeout", "cancelled"].includes(task.status ?? "") && can("mateval:evaluate");
+  const canCancel = ["pending", "running", "suspended"].includes(task.status ?? "") && can("mateval:evaluate");
   const operatorItems = operators.data?.operators ?? [];
   const logLines = logs.data?.lines ?? [];
 
