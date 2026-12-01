@@ -1,3 +1,4 @@
+# EAI-CUSTOM (2026-11-27 mateval): mateval 角色授权待评审后配置（nav:mateval / mateval:page:index / mateval:*）
 roles:
   project_manager:
     display_name: 项目经理

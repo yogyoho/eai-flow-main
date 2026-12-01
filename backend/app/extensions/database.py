@@ -1557,6 +1557,8 @@ async def seed_db() -> None:
                     {"key": "mining", "label": "煤矿设计", "accent": "orange", "sort": 7, "universal": False},
                     # EAI-CUSTOM (2026-11-14 materials): 材料学计算域（第一性原理计算平台）
                     {"key": "materials", "label": "材料计算", "accent": "indigo", "sort": 8, "universal": False},
+                    # EAI-CUSTOM (2026-11-27 mateval): 数据可信域（MatEval 数据可信评价子系统）
+                    {"key": "trust", "label": "数据可信", "accent": "teal", "sort": 9, "universal": False},
                 ]
                 for domain in domains:
                     await session.execute(
@@ -1797,6 +1799,21 @@ async def seed_db() -> None:
                         "admin": False,
                         "sort": 20,
                         "sort_key": "cailiaojisuan",
+                    },
+                    # EAI-CUSTOM (2026-11-27 mateval): 数据可信评价独立子系统。前端 /mateval
+                    # 静态 SPA（容器 :3040），nginx 以 /api/mateval 反代 /api/v1；应用中心新 tab 打开。
+                    {
+                        "app_id": "mateval",
+                        "name": "可信评价",
+                        "desc": "数据集溯源认证、可信度评价、AI 生成鉴定、复现性评测与价值评估",
+                        "icon": "shield-check",
+                        "domain": "trust",
+                        "stage": "process",
+                        "path": "/mateval",
+                        "license": "platform",
+                        "admin": False,
+                        "sort": 21,
+                        "sort_key": "kexinpingjia",
                     },
                     {
                         "app_id": "admin",

@@ -8,7 +8,7 @@
 #   cd docker && docker compose -p eai-ext -f docker-compose.business.yaml down
 #
 # 组成（workflow 平台由下方 include 自动带入，无需再加 -f）:
-#   - business-db:            统一业务 PostgreSQL（procurement/sales/workflow 库）
+#   - business-db:            统一业务 PostgreSQL（procurement/sales/workflow/mateval 库）
 #   - procurement-backend:    采购 API (port 3001)
 #   - procurement-frontend:   采购 UI
 #   - sales-backend:          销售 QW2 API (port 3004)
@@ -16,6 +16,8 @@
 #   - sales-frontend:         销售 Vite SPA
 #   - workflow-db-init / workflow-migrate / workflow-backend / workflow-worker /
 #     workflow-dispatcher / workflow-frontend: 工作流平台（见 workflow.yaml）
+#   - mateval-db-init / mateval-migrate / mateval-backend / mateval-worker /
+#     mateval-frontend: MatEval 数据可信评价子系统（见 mateval.yaml）
 #
 # 联动: 与底座共享外部网络 eai-docker_eai-flow-net（nginx 按容器名路由，
 # /sales/* /workflow/* 直接打到 eai-ext 容器）；business-db-data 卷钉死为
@@ -31,6 +33,7 @@
 include:
   - docker-compose.workflow.yaml
   - docker-compose.materials.yaml
+  - docker-compose.mateval.yaml
 
 services:
   # ── Unified Business PostgreSQL ────────────────────────────────────────

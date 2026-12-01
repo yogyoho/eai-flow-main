@@ -352,6 +352,33 @@ modules:
           - { id: "materials:control", display_name: "控制计算任务" }
           - { id: "materials:archive", display_name: "归档与标注" }
 
+  # ─── 数据可信评价（应用中心 → 数据可信，独立子系统 /mateval）───
+  # EAI-CUSTOM (2026-11-27 mateval): 角色授权待评审，暂只在 superadmin（通配）生效。
+  mateval:
+    display_name: "可信评价"
+    nav_id: "nav:mateval"
+    pages:
+      - id: "mateval:page:index"
+        display_name: "可信评价工作台"
+        operations:
+          - { id: "mateval:read", display_name: "查看数据集" }
+          - { id: "mateval:trace", display_name: "溯源认证" }
+          - { id: "mateval:evaluate", display_name: "可信度评价" }
+          - { id: "mateval:assay", display_name: "AI 生成鉴定" }
+          - { id: "mateval:review", display_name: "人工复核" }
+          - { id: "mateval:publish", display_name: "发布认证" }
+          - { id: "mateval:appeal", display_name: "发起申诉" }
+          - { id: "mateval:arbitrate", display_name: "争议仲裁" }
+          - { id: "mateval:value", display_name: "价值评估" }
+          - { id: "mateval:highvalue", display_name: "高价值认定" }
+          - { id: "mateval:ops", display_name: "运维操作" }
+          - { id: "mateval:config", display_name: "配置管理" }
+          - { id: "mateval:approve", display_name: "审批" }
+          - { id: "mateval:audit", display_name: "审计查看" }
+    data_scopes:
+      - { id: "mateval_all", display_name: "全部可信评价数据", rule_template: {} }
+      - { id: "mateval_node_dept", display_name: "本节点本部门数据", rule_template: { owner_dept_id IN: "$identity.dept_ids" } }
+
   # ─── 流程管理（应用中心 → 流程管理，admin_only）───
   workflow_admin:
     display_name: "流程管理"

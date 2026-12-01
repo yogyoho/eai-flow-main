@@ -16,6 +16,7 @@ import {
   Map,
   PackageSearch,
   Settings2,
+  ShieldCheck,
   Users,
   Workflow,
 } from "lucide-react";
@@ -42,6 +43,8 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   "package-search": PackageSearch,
   "settings-2": Settings2,
   "file-text": FileText,
+  // EAI-CUSTOM (2026-11-27 mateval): 数据可信评价（app_definitions seed icon="shield-check"）
+  "shield-check": ShieldCheck,
   users: Users,
   workflow: Workflow,
   gavel: Gavel,

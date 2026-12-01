@@ -55,7 +55,10 @@ function AppCardImpl({
 
   // EAI-CUSTOM (2026-10-30): 投标方案审查与材料学计算均为独立子系统(无 EAI
   // 壳/左侧导航),应用中心卡片新 tab 打开,不做站内软导航(用户指定)。
-  const openInNewTab = app.path === "/bid-review" || app.path === "/materials";
+  const openInNewTab =
+    app.path === "/bid-review" ||
+    app.path === "/materials" ||
+    app.path === "/mateval";
 
   return (
     <Link

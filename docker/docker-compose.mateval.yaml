@@ -1,0 +1,170 @@
+# MatEval (数据可信评价) subsystem overlay.
+#
+# Included automatically by docker-compose.business.yaml (the `eai-ext` group).
+# Mirrors the materials subsystem topology while staying independent:
+#   - mateval-db-init: create the `mateval` database if it does not exist
+#   - mateval-migrate: alembic upgrade head (one-shot)
+#   - mateval-backend: FastAPI API on 8040
+#   - mateval-worker:  同镜像常驻 worker（app.worker；Temporal 接 docker-compose.temporal.yaml 的 temporal:7233）
+#   - mateval-frontend: 静态单页应用（nginx 容器内 :3040，不发布宿主端口）
+#
+# Temporal 接平台容器服务（docker-compose.temporal.yaml，temporal:7233，同网络可达）。争议
+# 仲裁缺省走内置状态机（MATEVAL_DISPUTE_FLOW_MODE=builtin），切 workflow 模式需 EAI
+# Workflow 子系统在位；本地开发可设 MATEVAL_TEMPORAL_ENABLED=0 走进程内驱动。
+
+x-mateval-env: &mateval-env
+  MATEVAL_DATABASE_URL: postgresql+asyncpg://${BUSINESS_DB_USER:-business}:${BUSINESS_DB_PASSWORD:-business123}@business-db:5432/mateval
+  MATEVAL_AUTO_CREATE_SCHEMA: "0"
+  # JWT 与 gateway 同源：会话验签读 MATEVAL_JWT_SECRET，缺省回退 AUTH_JWT_SECRET
+  # （app/auth/core.py fail-closed：缺/短于 32 字节 → 503）。JWT_SECRET_KEY 必需照
+  # materials 的前置检查写法保留（部署 .env 必须有 gateway 的同一把密钥）。
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env}
+  MATEVAL_JWT_SECRET: ${MATEVAL_JWT_SECRET:-}
+  AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+  JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+  ACCESS_TOKEN_COOKIE: ${ACCESS_TOKEN_COOKIE:-access_token}
+  EAI_BASE_URL: ${EAI_BASE_URL:-http://gateway:8001}
+  EAI_TIMEOUT_SECONDS: "4"
+  PERMISSION_CACHE_TTL_SECONDS: "60"
+  MATEVAL_INTERNAL_TOKEN: ${MATEVAL_INTERNAL_TOKEN:-}
+  MATEVAL_CSRF_ENFORCE: "1"
+  TEMPORAL_ENABLED: "1"
+  TEMPORAL_URL: ${TEMPORAL_URL:-temporal:7233}
+  TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-default}
+  MATEVAL_TEMPORAL_TASK_QUEUE: ${MATEVAL_TEMPORAL_TASK_QUEUE:-mateval-orchestration}
+  MATEVAL_DISPUTE_FLOW_MODE: ${MATEVAL_DISPUTE_FLOW_MODE:-builtin}
+  MATEVAL_OBJECT_STORE_TYPE: ${MATEVAL_OBJECT_STORE_TYPE:-local}
+  MATEVAL_DATA_DIR: /data
+  MATEVAL_REPRO_ALLOW_LOCAL: ${MATEVAL_REPRO_ALLOW_LOCAL:-0}
+  RAGFLOW_BASE_URL: ${RAGFLOW_BASE_URL:-}
+  # 平台 OCR 服务（compose service `ocr`，容器名 eai-flow-ocr；eai-docker 同网络直连）
+  OCR_BASE_URL: ${OCR_BASE_URL:-http://eai-flow-ocr:8010}
+  # LLM 直连：与平台 config.yaml MODELS 指向同一 OpenAI 兼容端点（平台网内无独立 LLM 容器）
+  MATEVAL_LLM_BASE_URL: ${MATEVAL_LLM_BASE_URL:-}
+  MATEVAL_LLM_API_KEY: ${MATEVAL_LLM_API_KEY:-}
+  MATEVAL_LLM_MODEL: ${MATEVAL_LLM_MODEL:-}
+  WORKFLOW_BASE_URL: ${WORKFLOW_BASE_URL:-http://workflow-backend:8020/api/workflow}
+  MATEVAL_DOCS_ENABLED: "0"
+  MATEVAL_LOG_LEVEL: ${MATEVAL_LOG_LEVEL:-INFO}
+
+x-mateval-backend: &mateval-backend
+  build:
+    context: ../mateval/backend
+    dockerfile: Dockerfile
+    args:
+      UV_INDEX_URL: ${UV_INDEX_URL:-https://pypi.org/simple}
+  image: eai-flow-mateval-backend:local
+
+services:
+  mateval-db-init:
+    image: postgres:16-alpine
+    container_name: eai-ext-mateval-db-init
+    environment:
+      PGHOST: business-db
+      PGUSER: ${BUSINESS_DB_USER:-business}
+      PGPASSWORD: ${BUSINESS_DB_PASSWORD:-business123}
+      PGDATABASE: postgres
+    command:
+      - sh
+      - -c
+      - |
+        until pg_isready -q; do sleep 2; done
+        if ! psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='mateval'" | grep -q 1; then
+          psql -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE mateval'
+        fi
+    networks:
+      - eai-flow-net
+    restart: "no"
+
+  mateval-migrate:
+    <<: *mateval-backend
+    container_name: eai-ext-mateval-migrate
+    command: ["uv", "run", "--no-sync", "alembic", "upgrade", "head"]
+    environment:
+      MATEVAL_DATABASE_URL: postgresql+asyncpg://${BUSINESS_DB_USER:-business}:${BUSINESS_DB_PASSWORD:-business123}@business-db:5432/mateval
+      MATEVAL_AUTO_CREATE_SCHEMA: "0"
+    depends_on:
+      mateval-db-init:
+        condition: service_completed_successfully
+    networks:
+      - eai-flow-net
+    restart: "no"
+
+  mateval-backend:
+    <<: *mateval-backend
+    container_name: eai-ext-mateval-backend
+    environment:
+      <<: *mateval-env
+    command:
+      ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8040"]
+    ports:
+      - "${MATEVAL_BACKEND_BIND_HOST:-127.0.0.1}:${MATEVAL_BACKEND_PORT:-8040}:8040"
+    volumes:
+      - mateval-data:/data
+    depends_on:
+      mateval-migrate:
+        condition: service_completed_successfully
+    networks:
+      - eai-flow-net
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8040/health', timeout=3).status == 200 else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  mateval-worker:
+    <<: *mateval-backend
+    container_name: eai-ext-mateval-worker
+    environment:
+      <<: *mateval-env
+      # 队列清单与 app/config.py 的 temporal_worker_queues 缺省一致；Temporal 关闭时
+      # worker 仅跑内置 outbox/轮询侧的工作。
+      MATEVAL_WORKER_QUEUES: ${MATEVAL_WORKER_QUEUES:-mateval-orchestration,mateval-calc,mateval-gpu,mateval-repro,mateval-ops}
+    command: ["uv", "run", "--no-sync", "python", "-m", "app.worker"]
+    volumes:
+      - mateval-data:/data
+    depends_on:
+      mateval-migrate:
+        condition: service_completed_successfully
+      mateval-backend:
+        condition: service_started
+    networks:
+      - eai-flow-net
+    restart: unless-stopped
+    init: true
+
+  mateval-frontend:
+    # 静态单页应用：镜像由 mateval/frontend 提供（目录与 Dockerfile 由前端任务补齐，
+    # 基底 nginx:1.31.2-alpine，容器内监听 :3040，产物 base=/mateval/）。
+    build:
+      context: ../mateval/frontend
+      dockerfile: Dockerfile
+    image: eai-flow-mateval-frontend:local
+    container_name: eai-ext-mateval-frontend
+    networks:
+      - eai-flow-net
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3040/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  mateval-data:
+
+networks:
+  eai-flow-net:
+    external: true
+    name: eai-docker_eai-flow-net
