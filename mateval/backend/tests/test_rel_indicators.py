@@ -525,3 +525,35 @@ def test_rel01_excludes_non_constraint_kinds(client):
     assert result.score == pytest.approx(0.9)
     assert result.raw_value["violation_scope"] == "constraint_rules"
     assert result.raw_value["check_violation_total"] == 2
+
+
+def test_rel_inputs_loaded_once_per_task_context(monkeypatch):
+    """REL-02~05 共用输入面：同一任务上下文只加载一次快照/规则包/参考值。"""
+    import asyncio
+
+    from app.modules.engine import operators
+
+    calls = {"n": 0}
+    payload = {
+        "records": [],
+        "rules": [],
+        "references": [],
+        "unit_map": {},
+        "unit_source": "local",
+        "snapshot_id": None,
+        "rule_set": None,
+    }
+
+    async def fake_loader(session, dataset_id):
+        calls["n"] += 1
+        return payload
+
+    monkeypatch.setattr("app.modules.rel.service.load_rel_indicator_inputs", fake_loader)
+    ctx = {"dataset_id": "urn:mat:ds:test:cache:000001"}
+
+    async def _go():
+        return await operators._rel_inputs(None, ctx), await operators._rel_inputs(None, ctx)
+
+    first, second = asyncio.run(_go())
+    assert first is second
+    assert calls["n"] == 1

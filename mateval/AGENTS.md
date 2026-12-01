@@ -94,7 +94,17 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   `mev_reference_value`；分母按校核类型各自计算（平行样对数 / 有效数值条数 /
   声明了单位的字段数 / 可比参考样本数）。缺参考值、标准不确定度、分组或单位
   声明时返回 N/A 并写"补齐即可评"，**不得**给 0/1 分；REL-01 只统计约束族
-  违规，避免同一违规在 REL 维度重复扣分。
+  违规，避免同一违规在 REL 维度重复扣分。四条指标共用 `operators._rel_inputs`
+  在任务上下文字典里的缓存（`ctx` 每次 `_compute` 新建，无跨任务泄漏）。
+- **AIU-02 结构化率只看非结构化来源**：分母是 text/image/mixed 快照，tabular
+  不进分母；证据先取快照 `metadata.structured_records`，未声明时用**同指纹**的
+  表格快照推导并标 `assumed_parsed=true`。部分快照未声明只披露不扣分，无非结构化
+  来源或无解析产物判不可评（卡片 `na_rule`）。历史指纹快照不参与本次计分——
+  否则改版后旧解析产物会把当前版本的分数拉偏。
+- **读 AIU 依赖摘要必须走 `aiu.service.dependency_summary`**：`mev_aiu_dependency.summary`
+  落的是归一化完整结果 `{"summary": {...}, "missing": [...]}`，算子直接
+  `dep.summary.get("accuracy")` 会对不上包装层、永远判 N/A（2026-12-01 修复）。
+  该函数同时兼容早期/外部直写的平铺 dict。
 - **SQLite 测试/本地的并发写**：引擎统一 WAL + busy_timeout=30s
   （`app/db/engine.py` 连接事件）；血缘批量上报对 `database is locked` 的
   被拒行整批幂等重放（≤3 轮，edge_id+payload_hash 幂等）；审计取号

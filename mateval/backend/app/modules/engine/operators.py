@@ -7,12 +7,15 @@
   （na_reason 带算子错误码 MEV-EVL-50001），不向上抛；
 - 缺输入判 N/A 并给"等待上报/补齐"类 na_reason，不猜值、不用统计值冒充。
 
-一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/04/05/06、GEN-01/02；
-其余指标（AIU-02/03 等）统一 N/A（na_reason="一期未实现"）。
+一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/02/04/05/06、GEN-01/02；
+其余指标（AIU-03 等）统一 N/A（na_reason="一期未实现"）。
 
 REL-02~05 从最近表格快照与规则包现算（`app.modules.rel.scan` 的 `*_metric`）：
 分母按校核类型各自计算，缺参考值/不确定度/重复测量/单位声明时判不可评，
 不把「判不了」当「不合格」；REL-01 只统计约束族违规，避免维度内重复扣分。
+
+REL-02~05 共用同一份输入面：`_rel_inputs` 在任务上下文里缓存一次，避免同一评价
+任务为四条 REL 指标重复读快照与参考值。
 
 对兄弟模块 app.modules.trace.service 的签名假设：
 - ``async def lineage_completeness(session, dataset_id) -> dict``，含可提取的比率
@@ -36,6 +39,7 @@ from app.models.aiu import MevAiuDependency
 from app.models.gen import MevGenAssay
 from app.models.lineage import MevLineageEdge
 from app.models.rel import MevRelCheck, MevRelViolation, MevReproSnapshot, MevReproTask
+from app.modules.aiu.service import dependency_summary
 from app.modules.engine.aggregate import indicator_verdict
 
 logger = logging.getLogger("mateval.engine.operators")
@@ -274,9 +278,19 @@ async def rel01_rule_violation(session, ctx, card, inputs) -> OperatorResult:
 
 
 async def _rel_inputs(session: AsyncSession, ctx: dict) -> dict:
+    """REL-02~05 的共享输入面：同一任务上下文只加载一次。
+
+    `ctx` 每次 `_compute` 新建、任务结束即丢弃，缓存无跨任务泄漏；四条 REL 指标都
+    读同一份快照/规则包/参考值，重复读只会放大 IO。
+    """
+    cached = ctx.get("_rel_inputs")
+    if cached is not None:
+        return cached
     from app.modules.rel.service import load_rel_indicator_inputs
 
-    return await load_rel_indicator_inputs(session, ctx["dataset_id"])
+    data = await load_rel_indicator_inputs(session, ctx["dataset_id"])
+    ctx["_rel_inputs"] = data
+    return data
 
 
 def _rel_result(outcome: Any, data: dict) -> OperatorResult:
@@ -336,7 +350,10 @@ async def _aiu_pass_rate(session, ctx, kind: str, na_reason: str) -> OperatorRes
     dep = await _latest_aiu(session, ctx["dataset_id"], ctx["dataset_fingerprint"], kind)
     if dep is None:
         return _na(na_reason)
-    rate = _num((dep.summary or {}).get("pass_rate")) or _rate_of(dep.summary)
+    summary = dependency_summary(dep)
+    rate = _num(summary.get("pass_rate"))
+    if rate is None:
+        rate = _rate_of(summary)
     if rate is None:
         return _na("依赖产物缺少通过率摘要", raw={"external_ref": dep.external_ref})
     return _scored(rate, raw={"external_ref": dep.external_ref, "source_version": dep.source_version})
@@ -410,6 +427,23 @@ async def aiu01_template_compliance(session, ctx, card, inputs) -> OperatorResul
     return await _aiu_pass_rate(session, ctx, "template_validation", NA_TEMPLATE)
 
 
+@operator("AIU-02")
+async def aiu02_structure_rate(session, ctx, card, inputs) -> OperatorResult:
+    """结构化率：非结构化来源被解析/映射成结构化记录的比例。
+
+    证据优先取快照 `metadata.structured_records`，未声明时用同指纹的表格快照推导
+    （`app.modules.aiu.structure`）。无非结构化来源、或无任何解析产物 → N/A。
+    """
+    from app.modules.aiu.structure import load_structure_snapshots, structure_metric
+
+    snapshots = await load_structure_snapshots(session, ctx["dataset_id"], ctx.get("dataset_fingerprint"))
+    outcome = structure_metric(snapshots)
+    raw = {"detail": outcome.detail}
+    if outcome.score is None:
+        return _na(outcome.reason or "结构化率不可评", raw=raw)
+    return _scored(outcome.score, raw=raw, hits=outcome.hits)
+
+
 @operator("AIU-04")
 async def aiu04_trainability(session, ctx, card, inputs) -> OperatorResult:
     """可训练性：依赖 annotation（标注审计）与 profile（数据画像）缺一即 N/A。"""
@@ -419,7 +453,10 @@ async def aiu04_trainability(session, ctx, card, inputs) -> OperatorResult:
     dataset = ctx.get("dataset") or {}
     if dataset.get("record_count") is None:
         return _na(NA_PROFILE, raw={"external_ref": dep.external_ref})
-    accuracy = _num((dep.summary or {}).get("accuracy")) or _rate_of(dep.summary)
+    summary = dependency_summary(dep)
+    accuracy = _num(summary.get("accuracy"))
+    if accuracy is None:
+        accuracy = _rate_of(summary)
     if accuracy is None:
         return _na("标注审计缺少准确率摘要", raw={"external_ref": dep.external_ref})
     return _scored(
@@ -437,7 +474,7 @@ async def aiu05_leakage_risk(session, ctx, card, inputs) -> OperatorResult:
     dep = await _latest_aiu(session, ctx["dataset_id"], ctx["dataset_fingerprint"], "contamination_check")
     if dep is None:
         return _na(NA_CONTAMINATION)
-    summary = dep.summary or {}
+    summary = dependency_summary(dep)
     risk = _num(summary.get("risk_score"))
     if risk is None:
         risk = _num(summary.get("contamination_rate"))
@@ -454,9 +491,15 @@ async def aiu06_modality_alignment(session, ctx, card, inputs) -> OperatorResult
     dep = await _latest_aiu(session, ctx["dataset_id"], ctx["dataset_fingerprint"], "modality_alignment")
     if dep is None:
         return _na(NA_MODALITY)
-    summary = dep.summary or {}
+    summary = dependency_summary(dep)
+    # normalize_summary 落的是 pair_ratio / pair_correct；外部直接上报时也可能用
+    # pair_rate / correct_rate，两种命名都认，避免归一化层与算子层键名漂移。
     pair = _num(summary.get("pair_rate"))
+    if pair is None:
+        pair = _num(summary.get("pair_ratio"))
     correct = _num(summary.get("correct_rate"))
+    if correct is None:
+        correct = _num(summary.get("pair_correct"))
     if pair is not None and correct is not None:
         return _scored(
             pair * correct, raw={"pair_rate": pair, "correct_rate": correct, "external_ref": dep.external_ref}

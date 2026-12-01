@@ -117,6 +117,18 @@ def normalize_summary(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
     return {"summary": summary, "missing": missing, "payload_keys": sorted(payload.keys())}
 
 
+def dependency_summary(row: MevAiuDependency) -> dict[str, Any]:
+    """依赖摘要的读取口径：兼容归一化包装与平铺两种落库形态。
+
+    `receive_dependency` 落的是 `normalize_summary` 的完整结果
+    （`{"summary": {...}, "missing": [...]}`），而早期/外部直写可能是平铺 dict。
+    读摘要一律走这里，避免算子层各自 `.get(...)` 时对不上包装层。
+    """
+    raw = row.summary or {}
+    inner = raw.get("summary")
+    return dict(inner) if isinstance(inner, dict) else dict(raw)
+
+
 def _dep_dict(row: MevAiuDependency) -> dict[str, Any]:
     return {
         "id": row.id,
@@ -369,7 +381,7 @@ async def readiness(session: AsyncSession, *, request: Any, ctx: RequestContext,
             "ready": latest is not None,
             "latest_id": latest.id if latest else None,
             "received_at": latest.received_at if latest else None,
-            "summary": (latest.summary or {}).get("summary") if latest else None,
+            "summary": dependency_summary(latest) if latest else None,
         }
     return {
         "dataset_id": dataset_id,
