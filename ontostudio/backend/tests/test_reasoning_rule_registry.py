@@ -2,7 +2,7 @@
 
 EAI-CUSTOM: plan docs/superpowers/plans/2026-09-13-ontology-reasoning-rules.md Task 2 Step 2.1。
 镜像 test_ontology_registry.py 的 copytree+显式参数注入模式; 谓词/etype 枚举用真源
-（registry/doc_graph.yaml copy → load_registry → 注入 load_rules(rules_dir, reg=...)）。
+（registry/core_graph.yaml copy → load_registry → 注入 load_rules(rules_dir, reg=...)）。
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ def test_bad_yaml_rejected_with_filename(tmp_path: Path):
 
 
 def test_when_unregistered_predicate_rejected(tmp_path: Path):
-    """③ when 引用未注册谓词（不在 registry doc_graph.yaml 枚举内）→ 拒绝。"""
+    """③ when 引用未注册谓词（不在 registry core_graph.yaml 枚举内）→ 拒绝。"""
     reg = _make_reg(tmp_path)
     bad = GOOD_YAML.replace("org_develops_project(?ORG, ?PROJ)", "ghost_pred(?ORG, ?PROJ)")
     d = _write_rules_dir(tmp_path, eia_text=bad)
@@ -179,7 +179,7 @@ def test_registry_version_change_triggers_revalidation(tmp_path: Path):
     # (b) 枚举收缩（etype 去 mine → demo 规则失效）→ 保留旧快照 + last_error 置位
     shrunk_dir = tmp_path / "registry_shrunk"
     shutil.copytree(REGISTRY_DIR, shrunk_dir)
-    f = shrunk_dir / "doc_graph.yaml"
+    f = shrunk_dir / "core_graph.yaml"
     f.write_text(f.read_text(encoding="utf-8").replace("qualification, mine, org", "qualification, org"), encoding="utf-8")
     reg_shrunk = load_registry(shrunk_dir)
     reg_shrunk.registry_version = reg.registry_version + 1  # 模拟 registry store 已重载该变更

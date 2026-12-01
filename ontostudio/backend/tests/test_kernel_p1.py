@@ -94,7 +94,9 @@ def test_parse_instance_rejects_foreign_iri():
 
 
 def test_compile_real_registry_emits_classes(real_graph):
-    ns = "https://ontology.eai-flow.com/doc_graph#"
+    # 真实注册表的 OWL 类来自声明了 namespaces 的域（eia/market/materials）；
+    # core_graph 只剩 dg_* 结构对象、没有 etype_classes，因此取 eia 域断言。
+    ns = "https://ontology.eai-flow.com/eia#"
     project = URIRef(f"{ns}Project")
     assert (project, RDF.type, OWL.Class) in real_graph
     labels = list(real_graph.objects(project, RDFS.label))
@@ -112,7 +114,7 @@ def test_compile_real_registry_jsonld(real_graph):
     # rdflib json-ld：顶层可能为节点数组（无 @graph 包裹），两种形态都合法
     assert "@graph" in doc or "@context" in doc or isinstance(doc, list)
     iris = json.dumps(doc)
-    assert "doc_graph#" in iris
+    assert "eia#" in iris
     assert "owl#Class" in iris
 
 

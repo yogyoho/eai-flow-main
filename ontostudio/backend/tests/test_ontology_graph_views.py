@@ -250,13 +250,15 @@ async def test_edges_page_excludes_stub_links():
     p2 = await graph_views.edges_page(reg, eng, None, 5000)
     assert p1 == p2
     types = {e["type"] for e in p1["edges"]}
-    # EAI-CUSTOM(2026-09-27 双透镜去重): mention_of_eia_entity/relation 与
-    # mention_of_entity/relation 同 FK 签名（目标为让位透镜 eia_entity/eia_relation），
-    # 按签名让位。
-    # EAI-CUSTOM(2026-09-29 mention 排除): mention_of_entity/relation 默认随 mention 节点
-    # 一并排除（节点不在场则边成孤端；opt-in 契约见 mention 排除契约段）——期望集合 =
-    # enabled 减去这四条。
-    assert types == enabled_names - {"mention_of_eia_entity", "mention_of_eia_relation", "mention_of_entity", "mention_of_relation"}
+    # EAI-CUSTOM(2026-09-27 双透镜去重): 指向让位透镜的链接不产生边（同一 FK 的域透镜
+    # 版本）；同 FK 签名的链接只保留 api_name 序首个——边与节点同规则去重。
+    # EAI-CUSTOM(2026-09-29 mention 排除): mention 链接默认随 mention 节点一并排除
+    # （节点不在场则边成孤端；opt-in 契约见 mention 排除契约段）。期望集合 =
+    # enabled 减去所有「一端是 mention 类型」的链接——按注册表推导，新增域（market/
+    # materials）自带 mention 链接时不需要再改这里。
+    mention_names = {lt.api_name for lt in reg.link_types.values() if lt.enabled and {lt.source, lt.target} & graph_views._MENTION_TYPES}
+    assert mention_names, "注册表应至少有一条 mention 链接，否则该断言失去判别力"
+    assert types == enabled_names - mention_names
     for e in p1["edges"]:
         assert set(e.keys()) == {"source", "target", "type", "label"}
 
