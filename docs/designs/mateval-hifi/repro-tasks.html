@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复现评测 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/repro/tasks">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="repeat" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">复现评测</h2>
+          <div class="text-xs text-muted-foreground">专项评估 / 复现要素快照、样本级复现与偏差评定，输出 REP 维度依据</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出 46 条复现任务清单" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-create"><svg data-icon="plus"></svg>创建复现任务</button>
+        </div>
+      </div>
+
+      <!-- 复现要素快照 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+          <svg data-icon="box" class="size-4 text-main-600"></svg>
+          <span class="text-sm font-semibold">复现要素快照</span>
+          <button class="select-trigger h-7 w-[300px] text-[13px]"><span class="select-value">GH4169 高温合金 900℃ 持久性能数据集 · v4</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[12px] text-muted-foreground">快照 <span class="mono">mev.reprosnap.3d81c2f9</span> · 2026-11-26 16:40 生成</span>
+          <span class="flex-1"></span>
+          <span class="pill pill-warn">缺 1 项</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="repro-task-detail.html">查看任务</button>
+        </div>
+        <div class="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_220px]">
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="atom" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">配方成分</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground">11 个元素 · 质量分数 %</div>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="thermometer" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">工艺参数</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground">固溶 960℃ · 双级时效 720℃</div>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="book-open" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">测试标准</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground">GB/T 2039-2012 持久试验方法</div>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="microscope" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">仪器与校准</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground">试验机 #07 / #09 · <span class="text-warn-700">校准凭证 C-2026-0071 临期</span></div>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="file-code" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">脚本与代码</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground">fit-larson-miller@1.4.2 · repro-runner@1.1.0</div>
+            </div>
+            <div class="rounded-lg border border-border bg-warn-50/40 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-warn-50 text-warn-700"><svg data-icon="dices" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">随机种子</span><span class="pill pill-warn">缺失</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-warn-700">快照中未记录，已发起补录</div>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">软件版本</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground"><span class="mono">environment.lock</span> · 37 项依赖</div>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="database" class="size-3.5"></svg></span><span class="min-w-0 flex-1 truncate text-[13px] font-medium">数据快照</span><span class="pill pill-ok">已具备</span></div>
+              <div class="mt-1.5 pl-8 text-[11px] text-muted-foreground">v4 · 18,420 条 · <span class="mono">sha256:9f3c1a76…a71e</span></div>
+            </div>
+          </div>
+          <div class="rounded-lg border border-border bg-gray-25 p-4">
+            <div class="text-[11px] text-muted-foreground">要素完备率</div>
+            <div class="mt-1 flex items-baseline gap-2"><span class="text-2xl font-semibold tabular-nums text-gray-800">0.875</span><span class="text-[12px] text-muted-foreground tabular-nums">7 / 8</span></div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:87.5%"></div></div>
+            <div class="mt-3 rounded-lg border border-warn-700/30 bg-warn-50 p-2.5 text-[12px] text-warn-700"><div class="font-medium">补齐即可评</div><div class="mt-0.5 leading-5">缺“随机种子”。补录后完备率为 1.000；当前按 0.875 计入 REP-01。</div></div>
+            <button class="btn btn-outline btn-sm mt-3 w-full" data-toast="已通知西部材料节点补录随机种子，期限 2026-12-04" data-toast-type="info"><svg data-icon="circle-plus"></svg>发起补录</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表卡 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">复现任务</div>
+          <span class="text-[12px] text-muted-foreground">共 46 条</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">成功率 = 在容差内的样本数 / 回收样本数；平均偏差取绝对偏差的均值</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">46</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">成功<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">31</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">进行中<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">4</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">超时<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">6</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">不可评<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">5</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">任务号<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">快照号</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">执行器</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">抽样比例</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">容差配置</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">成功率</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">平均偏差<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.6f2a9c14</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-26 17:02</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.3d81c2f9</div><div class="text-[11px] text-warn-700">要素 7 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007 · v4</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">离线包</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.1%<div class="text-[11px] text-muted-foreground">17 / 18,420</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">成功</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.82<div class="text-[11px] text-muted-foreground">14 / 17</div></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">3.1%<div class="text-[11px] text-warn-700">3 个超差</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-export">导出</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.8d10e3b5</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-27 02:41 失败</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.b7d2e410</div><div class="text-[11px] text-muted-foreground">要素 8 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">AZ31B 镁合金高温蠕变试验数据</div><div class="mono text-gray-500">v1 · 中南材料节点</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">沙箱</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.5%<div class="text-[11px] text-muted-foreground">12 个样本</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">超时</span></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right"><div class="text-[11px] text-error-700">重试 3 次均超时</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text" data-toast="任务已重新入队，优先级 高，出箱超时延长至 60 分钟" data-toast-type="info">重新入队</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.4c7e2a90</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-27 10:08</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.9b10f4e2</div><div class="text-[11px] text-muted-foreground">要素 8 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">6061-T6 铝合金薄板拉伸试验数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000042 · v2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">沙箱</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.3%<div class="text-[11px] text-muted-foreground">20 / 6,310</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">进行中</span></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground whitespace-nowrap">—<div class="text-[11px] text-muted-foreground">已回收 9 / 20</div></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-cancel">取消</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.e19b3f57</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-25 15:32</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.c4a8d1b6</div><div class="text-[11px] text-muted-foreground">要素 8 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">Q235B 热轧钢板力学性能汇总</div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000318 · v5</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">节点</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.05%<div class="text-[11px] text-muted-foreground">48 / 96,400</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">成功</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.94<div class="text-[11px] text-muted-foreground">45 / 48</div></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">1.2%<div class="text-[11px] text-muted-foreground">0 个超差</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-export">导出</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.72d0b8e3</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-26 14:22</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.5e6f7a18</div><div class="text-[11px] text-muted-foreground">要素 8 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TP2 紫铜管材高温蠕变试验数据</div><div class="mono text-gray-500">urn:mat:ds:center:inorganic:000113 · v3</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">节点</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">1.1%<div class="text-[11px] text-muted-foreground">44 / 3,980</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">成功</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.91<div class="text-[11px] text-muted-foreground">40 / 44</div></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">2.4%<div class="text-[11px] text-warn-700">4 个超差</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-export">导出</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.a3f5c9d1</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-26 10:35</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.7c2e9b40</div><div class="text-[11px] text-error-700">要素 6 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">碳纤维 T300 复合材料层合板性能</div><div class="mono text-gray-500">urn:mat:ds:node01:fiber_composite:000021 · v1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">沙箱</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">0.9%<div class="text-[11px] text-muted-foreground">20 / 2,240</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">不可评</span></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right"><div class="text-[11px] text-error-700">缺脚本与代码、软件版本</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text" data-toast="已通知华东材料节点补齐 2 项复现要素" data-toast-type="info">补齐要素</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprotask.5b8e21c4</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-27 09:50</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.reprosnap.f0d3a85c</div><div class="text-[11px] text-muted-foreground">要素 8 / 8</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TC4 钛合金电子束焊缝疲劳性能</div><div class="mono text-gray-500">urn:mat:ds:node03:nonferrous:000088 · v2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">离线包</span></td>
+                <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">100%<div class="text-[11px] text-muted-foreground">860 / 860</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.tolerance.mech@1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">进行中</span></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground whitespace-nowrap">—<div class="text-[11px] text-muted-foreground">已下发，等待节点回传</div></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">详情</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-cancel">取消</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 46 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 4 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：创建复现任务 -->
+<div class="dialog" id="dlg-create" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-create-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-create-title">创建复现任务</div>
+      <div class="dialog-description">任务按快照锁定八要素与容差配置；高值数据集只能选离线包或节点执行器，明细不出域。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">数据集</div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">GH4169 高温合金 900℃ 持久性能数据集 · v4 · 快照 mev.reprosnap.3d81c2f9</span><svg data-icon="chevron-down"></svg></button>
+        <div class="alert-bar alert-bar-warn mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>当前快照完备率 0.875：缺“随机种子”。创建后按 0.875 计入 REP-01，补录后可重做。</span></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">执行器</div><button class="select-trigger w-full"><span class="select-value text-[13px]">离线包（节点侧执行）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">抽样比例</div><button class="select-trigger w-full"><span class="select-value text-[13px]">0.1%（约 17 个样本）</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">超时（分钟）</div><input class="input" value="60" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">容差配置</div><button class="select-trigger w-full"><span class="select-value text-[13px]">mat.tolerance.mech@1.1</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="rounded-lg border border-border bg-gray-25 p-3 text-[12px] leading-5 text-gray-800">mat.tolerance.mech@1.1：力学性能相对误差 ±5%；成分取绝对 / 相对较大者；图像用专家一致性。</div>
+      <div class="space-y-1.5"><div class="label text-[13px]">说明</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：补录软件版本锁定文件后重做复现"></textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="repro-task-detail.html" data-toast="复现任务已创建" data-toast-type="success">创建任务</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：导出任务包 -->
+<div class="dialog" id="dlg-export" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-export-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-export-title">导出任务包</div>
+      <div class="dialog-description"><span class="mono">mev.reprotask.6f2a9c14</span> · 打包为可在节点侧离线重放的 ZIP，高值数据只含指纹清单。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="flex flex-col gap-2 text-[13px]">
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked disabled />任务描述（task.json）<span class="text-[11px] text-muted-foreground">必选</span></label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />数据快照指纹清单</label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />脚本与代码（fit-larson-miller@1.4.2）</label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />软件版本锁定文件（environment.lock）</label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />容差配置（mat.tolerance.mech@1.1）</label>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="任务包已生成：6f2a9c14.bundle.zip（18.4 MB）" data-toast-type="success">导出</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：取消复现任务 -->
+<div class="dialog" id="confirm-cancel" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-cancel-title">
+    <div class="alert-header"><div class="alert-title" id="confirm-cancel-title">确认取消该复现任务？</div><div class="alert-description">取消后已回收的样本结果保留，任务计为取消；依赖该任务的 REP-02 等待重新创建。</div></div>
+    <div class="alert-footer"><button class="btn btn-outline" data-close>继续执行</button><button class="btn btn-destructive" data-close data-toast="复现任务已取消" data-toast-type="success">确认取消</button></div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

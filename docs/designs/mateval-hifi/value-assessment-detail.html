@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>价值评估详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/value/assessments" data-crumb="评估详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头：返回 + 标题 + 状态 + 动作 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="value-assessments.html" aria-label="返回价值评估列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="gauge" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">价值评估</h2>
+            <span class="pill pill-ok">已生效</span><span class="pill pill-main">训练用</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · mev.valueassess.e2f8a6d4 · 2026-11-27 09:48 · 评估人 张晓明</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="评分卡 PDF 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出评分卡</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-impact"><svg data-icon="trending-up"></svg>上报赋能成效</button>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon-sm" data-menu="menu-va" aria-label="更多操作"><svg data-icon="more-horizontal"></svg></button>
+            <div id="menu-va" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+              <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+              <div class="menu-item" data-go="dataset-detail.html">查看数据集</div>
+              <div class="menu-item" data-go="leaderboard.html">在榜单中查看</div>
+              <div class="menu-separator"></div>
+              <div class="menu-item" data-toast="已加入重算队列，预计 1 分钟内完成" data-toast-type="success">重新计算</div>
+              <div class="menu-item menu-item-danger" data-toast="原型：标记失效需二次确认" data-toast-type="warning">标记失效</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 免责声明 -->
+      <div class="alert-bar alert-bar-info"><svg data-icon="info" class="size-4"></svg><span>价值分为参考值，受统计窗口与场景权重影响，不作为唯一交易定价依据；交易定价请结合供需协商与第三方评估。</span></div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="coins" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">78.6</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">价值分</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">训练用</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">场景</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="award" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.913</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">质量分 · A 级</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="trophy" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4<span class="text-muted-foreground">/23</span></div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">同类排名</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">中</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">置信度 · 0.72</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0">
+          <!-- 维度归因 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">维度归因</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">场景权重 mev.value_weight.training@1.0.0</span>
+              <button class="select-trigger h-7 w-[130px] text-[13px]"><span class="select-value">训练用</span><svg data-icon="chevron-down"></svg></button>
+            </div>
+            <div class="p-4">
+              <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 border-b border-border pb-2 text-[11px] text-muted-foreground">
+                <span>维度</span><span>得分分布</span><span class="text-right">权重</span><span class="text-right">得分</span><span class="text-right">贡献分</span>
+              </div>
+              <div class="space-y-3 pt-3">
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">稀缺性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:85%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.20</span><span class="text-right font-medium tabular-nums">85</span><span class="text-right font-bold tabular-nums text-main-600">17.0</span></div>
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">需求热度</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:82%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.15</span><span class="text-right font-medium tabular-nums">82</span><span class="text-right font-bold tabular-nums text-main-600">12.3</span></div>
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">覆盖度</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:76%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.15</span><span class="text-right font-medium tabular-nums">76</span><span class="text-right font-bold tabular-nums text-main-600">11.4</span></div>
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">复用度</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:70%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.20</span><span class="text-right font-medium tabular-nums">70</span><span class="text-right font-bold tabular-nums text-main-600">14.0</span></div>
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">赋能成效</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:84%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.15</span><span class="text-right font-medium tabular-nums">84</span><span class="text-right font-bold tabular-nums text-main-600">12.6</span></div>
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">权益清晰度</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:90%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.10</span><span class="text-right font-medium tabular-nums">90</span><span class="text-right font-bold tabular-nums text-main-600">9.0</span></div>
+                <div class="grid grid-cols-[88px_1fr_48px_48px_64px] items-center gap-3 text-[13px]"><span class="truncate">经济参考值</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:46%"></div></div><span class="text-right tabular-nums text-muted-foreground">0.05</span><span class="text-right font-medium tabular-nums text-warn-700">46</span><span class="text-right font-bold tabular-nums text-main-600">2.3</span></div>
+              </div>
+              <div class="mt-3 flex items-center justify-between border-t border-border pt-3 text-[13px]">
+                <span class="text-muted-foreground">贡献分 = 维度得分 × 权重；得分低于 60 的维度以警示色标出</span>
+                <span class="text-muted-foreground">合计权重 1.00 · 价值分 <b class="ml-1 font-bold tabular-nums text-main-600">78.6</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 同类对标 -->
+          <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="trophy" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">同类对标</span>
+              <span class="text-[12px] text-muted-foreground">前沿材料 · 训练用 · 共 23 个数据集</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground tabular-nums">同类均值 68.4 · 中位数 69.1</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="leaderboard.html">完整榜单</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="w-14 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">排名</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">价值分</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">质量等级</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">置信度</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">1</td><td class="px-3 py-2 whitespace-nowrap font-medium">DD6 单晶合金 1100℃ 蠕变性能数据集</td><td class="px-3 py-2 text-right"><div class="tabular-nums">86.1</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">高</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">2</td><td class="px-3 py-2 whitespace-nowrap font-medium">Inconel 718 锻件低周疲劳数据</td><td class="px-3 py-2 text-right"><div class="tabular-nums">82.4</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:95.7%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">高</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">3</td><td class="px-3 py-2 whitespace-nowrap font-medium">GH3128 合金焊缝高温持久数据</td><td class="px-3 py-2 text-right"><div class="tabular-nums">80.2</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:93.1%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">中</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border bg-main-50/50 transition-colors last:border-0 hover:bg-main-50"><td class="px-3 py-2 font-semibold tabular-nums text-main-600">4</td><td class="px-3 py-2 whitespace-nowrap font-semibold">GH4169 高温合金 900℃ 持久性能数据集<span class="pill pill-main ml-2">本数据集</span></td><td class="px-3 py-2 text-right"><div class="font-semibold tabular-nums">78.6</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:91.3%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">中</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">5</td><td class="px-3 py-2 whitespace-nowrap font-medium">GH3536 合金板材高温拉伸数据</td><td class="px-3 py-2 text-right"><div class="tabular-nums">75.9</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:88.2%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td><td class="px-3 py-2 whitespace-nowrap text-warn-700">低</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">6</td><td class="px-3 py-2 whitespace-nowrap font-medium">K417G 等轴晶铸造高温合金疲劳数据</td><td class="px-3 py-2 text-right"><div class="tabular-nums">74.5</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:86.5%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">高</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">7</td><td class="px-3 py-2 whitespace-nowrap font-medium">FGH96 粉末高温合金盘件拉伸数据</td><td class="px-3 py-2 text-right"><div class="tabular-nums">71.8</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:83.4%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">中</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 tabular-nums text-muted-foreground">8</td><td class="px-3 py-2 whitespace-nowrap font-medium">DZ125 定向凝固合金持久寿命数据</td><td class="px-3 py-2 text-right"><div class="tabular-nums">68.9</div><div class="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:80%"></div></div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">中</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">同类 = 相同材料大类（前沿材料）且相同场景（训练用）的已生效评估；排名按价值分降序，低置信评估参与排名但不参与均值计算。</div>
+          </div>
+
+          <!-- 赋能成效 -->
+          <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="rocket" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">赋能成效</span>
+              <span class="pill pill-ok">已核验</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">统计窗口 2026-05-27 至 2026-11-27</span>
+              <button class="btn btn-outline btn-sm h-6 px-1.5 text-[12px]" data-open="dlg-impact"><svg data-icon="plus"></svg>上报成效</button>
+            </div>
+            <div class="grid gap-3 p-4 sm:grid-cols-3">
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><svg data-icon="trending-up" class="size-3.5"></svg>模型增益</div>
+                <div class="mt-1 text-lg font-bold leading-[1.15] tabular-nums text-gray-800">+3.2<span class="ml-0.5 text-sm font-medium text-muted-foreground">pp</span></div>
+                <div class="mt-1 text-[11px] leading-4 text-muted-foreground">持久寿命预测模型验证集准确率 71.4% → 74.6%</div>
+              </div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><svg data-icon="timer" class="size-3.5"></svg>研发周期缩短</div>
+                <div class="mt-1 text-lg font-bold leading-[1.15] tabular-nums text-gray-800">12<span class="ml-0.5 text-sm font-medium text-muted-foreground">%</span></div>
+                <div class="mt-1 text-[11px] leading-4 text-muted-foreground">台架试验方案设计周期 86 天 → 76 天</div>
+              </div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><svg data-icon="git-branch" class="size-3.5"></svg>来源</div>
+                <div class="mt-1 text-base font-semibold leading-[1.3] text-gray-800">课题 3 治理流水线</div>
+                <div class="mt-1 text-[11px] leading-4 text-muted-foreground">流水线自动采集 · 2026-11-27 09:48 更新</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">评估依据</div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>评估号</dt><dd class="mono break-all">mev.valueassess.e2f8a6d4</dd>
+              <dt>引用报告</dt><dd class="flex flex-wrap items-center gap-1.5"><a class="mono text-main-600 hover:underline" href="eval-report-detail.html" data-go="eval-report-detail.html">mev.evalreport.5b2d8c41@v3</a><span class="pill pill-ok">A</span></dd>
+              <dt>场景权重</dt><dd class="mono break-all">mev.value_weight.training@1.0.0</dd>
+              <dt>统计窗口</dt><dd>近 6 个月<span class="block text-[11px] text-muted-foreground">2026-05-27 至 2026-11-27</span></dd>
+              <dt>计算时间</dt><dd>2026-11-27 09:48<span class="block text-[11px] text-muted-foreground">耗时 41 秒 · 字典 2026.11.1</span></dd>
+              <dt>评估人</dt><dd>张晓明</dd>
+              <dt>复核</dt><dd class="flex flex-wrap items-center gap-2"><span class="pill pill-ok">通过</span><span class="text-[11px] text-muted-foreground">李清源 · 2026-11-27 09:55 · 未改分</span></dd>
+              <dt>存证</dt><dd class="flex items-center gap-2"><span class="pill pill-ok">已锚定</span><span class="mono">链序号 184,244</span></dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">复用事件数</div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">下载</div><div class="text-lg font-bold tabular-nums">186</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">引用</div><div class="text-lg font-bold tabular-nums">12</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">复用</div><div class="text-lg font-bold tabular-nums">5</div></div>
+            </div>
+            <div class="mt-4 text-[13px] font-semibold">反馈来源</div>
+            <div class="divide-y divide-border">
+              <div class="flex items-center justify-between py-2 text-[13px]"><span>节点反馈</span><span class="text-[12px] text-muted-foreground">2 条 · 西部材料节点</span></div>
+              <div class="flex items-center justify-between py-2 text-[13px]"><span>使用方反馈</span><span class="text-[12px] text-muted-foreground">3 条 · 课题 3 等</span></div>
+              <div class="flex items-center justify-between py-2 text-[13px]"><span>平台埋点</span><span class="text-[12px] text-muted-foreground tabular-nums">203 次</span></div>
+            </div>
+            <div class="mt-1 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">置信度由统计窗口内的复用事件数决定：0 次为低，1–9 次为中，10 次及以上为高。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">相关评估</div>
+            <div class="divide-y divide-border">
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="file-text" class="size-4 text-gray-500"></svg><span class="flex-1">评价报告</span><span class="text-[12px] text-muted-foreground">A · 0.913</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-task-detail.html"><svg data-icon="list-checks" class="size-4 text-gray-500"></svg><span class="flex-1">评价任务</span><span class="mono">7c1f9a3e</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="repro-task-detail.html"><svg data-icon="repeat" class="size-4 text-gray-500"></svg><span class="flex-1">复现评测</span><span class="text-[12px] text-muted-foreground">成功率 0.82</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="leaderboard.html"><svg data-icon="trophy" class="size-4 text-gray-500"></svg><span class="flex-1">榜单</span><span class="text-[12px] text-muted-foreground">同类第 4 名</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：上报赋能成效 -->
+<div class="dialog" id="dlg-impact" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-impact-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-impact-title">上报赋能成效</div>
+      <div class="dialog-description">赋能成效占训练用场景权重 0.15；上报后需复核人核验证据，核验通过后计入下一次计算。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">模型增益（百分点）</div><input class="input tabular-nums" value="+3.2" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">周期缩短（%）</div><input class="input tabular-nums" value="12" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">来源标识</div><button class="select-trigger w-full"><span class="select-value text-[13px]">课题 3 治理流水线</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">证据</div>
+        <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-8 text-center hover:border-main-400">
+          <svg data-icon="upload" class="size-6 text-gray-500"></svg>
+          <span class="text-[13px] text-muted-foreground">点击选择文件，或拖拽到此处</span>
+          <span class="text-[11px] text-gray-500">模型评估报告、项目周期证明（PDF），单个文件不超过 20MB</span>
+        </label>
+      </div>
+      <div class="text-[11px] text-muted-foreground">同一统计窗口内同一来源的重复上报按幂等处理，不会重复计入。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="赋能成效已上报，待复核人核验后计入" data-toast-type="success">提交</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

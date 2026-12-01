@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>存证核验 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/trace/proofs">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="shield-check" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">存证核验</h2>
+          <div class="text-xs text-muted-foreground">溯源认证 / 存证链完整性、锚定批次与签名的一键核验</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="近 30 天共核验 42 次：通过 40 · 签名待补 2" data-toast-type="info"><svg data-icon="history"></svg>核验历史</button>
+          <button class="btn btn-outline btn-sm" data-toast="证据包 mev-evidence-5b2d8c41-v3.zip 已开始下载（4.2 MB）" data-toast-type="success"><svg data-icon="package-check"></svg>下载证据包</button>
+        </div>
+      </div>
+
+      <!-- 核验表单 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">目标类型：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">评价报告</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">目标标识：</span>
+          <input class="input mono w-[300px]" value="mev.evalreport.5b2d8c41@v3" />
+          <span class="text-[13px] text-muted-foreground">范围：</span>
+          <button class="select-trigger w-[280px]"><span class="select-value text-[13px]">关联全部（上游事件 + 评价证据）</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-primary h-8" data-toast="核验完成：184,241 行全部通过，耗时 38.2 秒" data-toast-type="success"><svg data-icon="shield-check" class="size-3.5"></svg>核验</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">核验从创世行重算全链哈希，并校验每个锚定批次的 Ed25519 签名；全链 184,241 行约需 40 秒，核验结果可离线复核。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <label class="flex items-center gap-1.5 text-[13px] text-muted-foreground"><input type="checkbox" class="checkbox size-3.5" checked />同时校验签名</label>
+            <label class="flex items-center gap-1.5 text-[13px] text-muted-foreground"><input type="checkbox" class="checkbox size-3.5" />仅看异常</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 篡改演示 -->
+      <div class="alert-bar alert-bar-err">
+        <svg data-icon="octagon-x" class="size-4 shrink-0"></svg>
+        <span>篡改演示：若第 184,227 行（REL-03 重复测量一致性结果）的载荷被改动，例如不一致样本对由 37 改为 3，核验会在该行失败：重算的载荷哈希与链上记录不一致，行哈希断裂，其后 14 行的衔接校验全部失败。</span>
+        <button class="btn btn-outline btn-sm ml-auto shrink-0" data-open="dlg-tamper">查看失败位置</button>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <!-- 左：存证链 -->
+        <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+          <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+            <svg data-icon="link" class="size-4 text-main-600"></svg>
+            <span class="text-sm font-semibold">存证链</span>
+            <span class="text-[12px] text-muted-foreground">核验完成于 2026-11-27 10:06 · 耗时 38.2 秒</span>
+            <span class="flex-1"></span>
+            <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-toast="已导出 22 行核验明细（CSV）" data-toast-type="success">导出明细</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+            <span class="pill pill-ok">链完整</span>
+            <span class="pill pill-ok">已锚定</span>
+            <span class="pill pill-ok">签名有效</span>
+            <span class="text-[12px] text-muted-foreground">全链 184,241 行重算一致 · 对象相关 22 行 · 锚定批次 3</span>
+            <span class="ml-auto flex items-center gap-1.5 text-[12px] text-muted-foreground">链头哈希 <span class="mono text-gray-800">sha256:9b4d941c…50f3</span><button class="btn btn-ghost btn-text" data-copy="sha256:9b4d941c3a6c836e9904d7a5ff172089d474dac713e7601ebb43ff5c82f650f3">复制</button></span>
+          </div>
+          <div class="eai-thin-scrollbar overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-gray-25">
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">链序号</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">事件类型</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">目标</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">载荷哈希</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">行哈希</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">锚定批次</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,220</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">评价任务 mev.evaltask.7c1f9a3e</div><div class="text-[11px] text-muted-foreground">任务记录 · 指标字典 2026.11.1</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:bc5dd385…fe50</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:ec8256fe…53b5</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,221</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">TRU-01 血缘完整率</div><div class="text-[11px] text-muted-foreground">指标结果 · 0.930</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:284e193e…7890</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:b248cf72…790d</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,222</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">TRU-02 来源凭证有效率</div><div class="text-[11px] text-muted-foreground">指标结果 · 1.000</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:d04dabdb…8482</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:b8ae2c09…3ee4</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,223</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">TRU-03 存证覆盖与可验签率</div><div class="text-[11px] text-muted-foreground">指标结果 · 0.960</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:046e2e3e…a698</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:f805126f…4ade</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,224</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">TRU-04 指纹连续性</div><div class="text-[11px] text-muted-foreground">指标结果 · 0.820 · 命中 R-TRU-04-01</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:fc39b52d…86e3</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:3cb65253…889e</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,225</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">REL-01 约束规则违反率</div><div class="text-[11px] text-muted-foreground">指标结果 · 0.910 · 命中 R-REL-01-07</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:1d099840…d049</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:846b1972…c44c</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,226</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">REL-02 参考值偏差</div><div class="text-[11px] text-muted-foreground">指标结果 · 0.880 · 命中 R-REL-02-03</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:57db12f9…4c25</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:a2659d9b…fb7b</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 whitespace-nowrap tabular-nums font-medium">184,227</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                  <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-1.5 font-medium">REL-03 重复测量一致性<button class="badge badge-outline" data-open="dlg-tamper">篡改演示行</button></div><div class="text-[11px] text-muted-foreground">指标结果 · 0.940 · 不一致样本对 37</div></td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:9baa9e8e…3461</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono text-gray-700">sha256:cc06060d…1cf2</td>
+                  <td class="px-3 py-2 whitespace-nowrap mono">B-2026-11-27-03</td>
+                  <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已锚定</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+            <span>显示 184,220–184,227 · 对象相关 22 行</span>
+            <span class="flex-1"></span>
+            <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+            <span class="tabular-nums">1 / 3</span>
+            <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">锚定批次</div>
+            <div class="space-y-3">
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">B-2026-11-27-03</span><span class="ml-auto text-[11px] text-muted-foreground tabular-nums">2026-11-27 10:02 锚定</span></div>
+                <dl class="desc-grid mt-2 grid-cols-[72px_minmax(0,1fr)]">
+                  <dt>区间</dt><dd class="tabular-nums">184,220–184,241 · 22 行</dd>
+                  <dt>Merkle 根</dt><dd class="flex items-center gap-1"><span class="mono">sha256:6e5641c7…a3c0</span><button class="btn btn-ghost btn-text" data-copy="sha256:6e5641c79cfc31834ef3dcc06b7177b5122782a8b8a85b62a053f9a7f678a3c0">复制</button></dd>
+                  <dt>签名算法</dt><dd><span class="mono">Ed25519</span></dd>
+                  <dt>签名状态</dt><dd><span class="pill pill-ok">有效</span></dd>
+                  <dt>外部锚定</dt><dd><span class="pill pill-gray">未接入</span></dd>
+                </dl>
+              </div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">B-2026-11-27-02</span><span class="ml-auto text-[11px] text-muted-foreground tabular-nums">2026-11-27 09:00 锚定</span></div>
+                <dl class="desc-grid mt-2 grid-cols-[72px_minmax(0,1fr)]">
+                  <dt>区间</dt><dd class="tabular-nums">184,196–184,219 · 24 行</dd>
+                  <dt>Merkle 根</dt><dd class="flex items-center gap-1"><span class="mono">sha256:123c5d58…ccc0</span><button class="btn btn-ghost btn-text" data-copy="sha256:123c5d587be31084206075311653c3588d60a195ce1f4b96a5d88396f746ccc0">复制</button></dd>
+                  <dt>签名算法</dt><dd><span class="mono">Ed25519</span></dd>
+                  <dt>签名状态</dt><dd><span class="pill pill-ok">有效</span></dd>
+                  <dt>外部锚定</dt><dd><span class="pill pill-gray">未接入</span></dd>
+                </dl>
+              </div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">B-2026-11-26-05</span><span class="ml-auto text-[11px] text-muted-foreground tabular-nums">2026-11-26 18:00 锚定</span></div>
+                <dl class="desc-grid mt-2 grid-cols-[72px_minmax(0,1fr)]">
+                  <dt>区间</dt><dd class="tabular-nums">184,150–184,195 · 46 行</dd>
+                  <dt>Merkle 根</dt><dd class="flex items-center gap-1"><span class="mono">sha256:cd4e278c…8f3c</span><button class="btn btn-ghost btn-text" data-copy="sha256:cd4e278c9ae1b3bb573220e4ac30be3bd32f2e87d7628241b7f07dbb8fb78f3c">复制</button></dd>
+                  <dt>签名算法</dt><dd><span class="mono">Ed25519</span></dd>
+                  <dt>签名状态</dt><dd><span class="pill pill-ok">有效</span></dd>
+                  <dt>外部锚定</dt><dd><span class="pill pill-gray">未接入</span></dd>
+                </dl>
+              </div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">外部锚定（司法链 / 可信时间戳）尚未接入，当前批次只在平台链内锚定；接入后此处显示外部锚定高度与交易哈希。</div>
+            <div class="mt-3 flex gap-2">
+              <button class="btn btn-primary btn-sm flex-1" data-toast="证据包 mev-evidence-5b2d8c41-v3.zip 已开始下载（4.2 MB）" data-toast-type="success"><svg data-icon="package-check"></svg>下载证据包</button>
+              <button class="btn btn-outline btn-sm flex-1" data-toast="核验报告 mev-verify-5b2d8c41-v3.pdf 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出核验报告</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">核验对象</div>
+            <dl class="desc-grid grid-cols-[96px_minmax(0,1fr)]">
+              <dt>目标类型</dt><dd>评价报告</dd>
+              <dt>标识</dt><dd><span class="mono">mev.evalreport.5b2d8c41@v3</span></dd>
+              <dt>数据集</dt><dd>GH4169 高温合金 900℃ 持久性能数据集</dd>
+              <dt>对象指纹</dt><dd class="flex items-center gap-1"><span class="mono">sha256:54121168…4aaa</span><button class="btn btn-ghost btn-text" data-copy="sha256:5412116845d4cdd0a4b9f63c4c9273ee0c2b49b0f8512d65b76a2b1776334aaa">复制</button></dd>
+              <dt>哈希算法</dt><dd>SHA-256，行哈希 = H(前一行哈希 + 载荷哈希)</dd>
+              <dt>签名算法</dt><dd><span class="mono">Ed25519</span></dd>
+              <dt>链头</dt><dd><span class="mono tabular-nums">184,241</span></dd>
+              <dt>核验人</dt><dd>张晓明 · 2026-11-27 10:06</dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">最近核验</div>
+            <div class="divide-y divide-border">
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="shield-check" class="size-4 text-gray-500"></svg><span class="min-w-0 flex-1 truncate"><span class="mono">mev.evalreport.5b2d8c41@v3</span></span><span class="text-[12px] text-muted-foreground tabular-nums">11-27 10:06</span><span class="pill pill-ok">通过</span></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="shield-check" class="size-4 text-gray-500"></svg><span class="min-w-0 flex-1 truncate"><span class="mono">mev.evalreport.a17f60b3@v2</span></span><span class="text-[12px] text-muted-foreground tabular-nums">11-26 18:40</span><span class="pill pill-ok">通过</span></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="shield-check" class="size-4 text-gray-500"></svg><span class="min-w-0 flex-1 truncate"><span class="mono">mev.evalreport.c83d1e92@v1</span></span><span class="text-[12px] text-muted-foreground tabular-nums">11-25 17:02</span><span class="pill pill-warn">签名待补</span></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：篡改演示 · 失败位置 -->
+<div class="dialog" id="dlg-tamper" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-tamper-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-tamper-title">篡改演示 · 失败位置</div>
+      <div class="dialog-description">以下为在测试链上改动第 184,227 行载荷后的核验结果，不影响正式链。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-err mb-0"><svg data-icon="octagon-x" class="size-4"></svg><span>核验在第 184,227 行失败：载荷哈希不一致，其后 14 行衔接校验失败。</span></div>
+      <dl class="desc-grid">
+        <dt>链序号</dt><dd><span class="mono tabular-nums">184,227</span></dd>
+        <dt>事件</dt><dd><span class="mono">evt-2026-11-27-011 · evaluate</span></dd>
+        <dt>目标</dt><dd>REL-03 重复测量一致性</dd>
+        <dt>篡改字段</dt><dd><span class="mono">payload.inconsistent_pairs：37 → 3</span></dd>
+        <dt>链上载荷哈希</dt><dd><span class="mono">sha256:9baa9e8e047f47b4aa52d02a10c84d3f7d72c5c0c463779a1336b253851e3461</span></dd>
+        <dt>重算载荷哈希</dt><dd><span class="mono text-error-700">sha256:4a391443afad042a02e93a1fbad3f3bf25c072a812895202fa279eb012c4b9d7</span></dd>
+        <dt>链上行哈希</dt><dd><span class="mono">sha256:cc06060d0de9cb092d189c6c76cea743da48bee47214906cf73b14b1e4cb1cf2</span></dd>
+        <dt>重算行哈希</dt><dd><span class="mono text-error-700">sha256:1b7b993e64f37b9edf664c9d17a8fcade4eead4f6a2f972d04c5009a7bda64d2</span></dd>
+        <dt>影响范围</dt><dd>184,227–184,241 共 15 行校验失败；锚定批次 B-2026-11-27-03 的 Merkle 证明不再成立</dd>
+      </dl>
+      <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">row 184227      PAYLOAD_HASH_MISMATCH
+row 184228..184241  CHAIN_LINK_MISMATCH (14 rows)
+batch B-2026-11-27-03  MERKLE_PROOF_INVALID
+verify exit code: 1 (failed)</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="trace-events.html" data-toast="已定位到事件 evt-2026-11-27-011" data-toast-type="info">在事件清单中定位</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

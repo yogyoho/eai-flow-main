@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校核详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/rel/checks" data-crumb="校核详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头：返回 + 标题 + 状态 + 动作 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="rel-checks.html" aria-label="返回校核列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="flask-conical" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">可靠性校核</h2>
+            <span class="pill pill-warn">有警告</span><span class="pill pill-gray">REL</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · mev.relcheck.b4e2f7a0 · 2026-11-27 08:46–08:49 · 发起人 张晓明</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="校核报告 PDF 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出报告</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-rerun"><svg data-icon="refresh-cw"></svg>重新校核</button>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon-sm" data-menu="menu-check" aria-label="更多操作"><svg data-icon="more-horizontal"></svg></button>
+            <div id="menu-check" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+              <div class="menu-item" data-go="eval-report-detail.html">在评价报告中查看</div>
+              <div class="menu-item" data-go="trace-lineage.html">在血缘图中定位</div>
+              <div class="menu-item" data-go="config-profiles.html">查看规则包配置</div>
+              <div class="menu-item" data-copy="mev.relcheck.b4e2f7a0">复制校核号</div>
+              <div class="menu-separator"></div>
+              <div class="menu-item" data-toast="违规明细 CSV 已开始下载" data-toast-type="success">导出违规明细（CSV）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="octagon-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">错误</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">警告</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="list" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18,420</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">校核记录</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="timer" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2:41</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">耗时</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.92</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">REL 得分</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0">
+          <!-- 明细页签 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="rules" data-active="true">按规则聚合<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">8</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="violations" data-active="false">违规明细<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">52</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="reference" data-active="false">参考值比对<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">6</span></button>
+            </div>
+
+            <div data-panel="rules">
+              <div class="px-4 py-2 text-[11px] text-muted-foreground">规则包 <span class="mono">mat.rulepack.superalloy@1.3.0</span> 共 46 条规则，8 条有命中，其余 38 条通过；占比 = 该规则命中记录数 / 全部命中记录数 52。</div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则号</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则说明</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">严重度</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">命中数<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">占比</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-03</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命参考值下限</div><div class="text-[11px] text-muted-foreground">980℃ / 120 MPa · 持久寿命 ≥ 32 h</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">14</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:26.9%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">26.9%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-05-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">单位未归一</div><div class="text-[11px] text-muted-foreground">源单位 ksi / °F / min，已按系数换算</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 text-right tabular-nums">11</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:21.2%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">21.2%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开 R-REL-05-01 的 11 条命中记录" data-toast-type="info">记录</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-07</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">屈服强度下限</div><div class="text-[11px] text-muted-foreground">室温 · 纵向试样 · Rp0.2 ≥ 1,030 MPa</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">9</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:17.3%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">17.3%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-04-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">重复测量一致性</div><div class="text-[11px] text-muted-foreground">同炉批同条件 3 支试样 · 离散系数 ≤ 15%</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 text-right tabular-nums">7</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:13.5%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">13.5%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开 R-REL-04-01 的 7 条命中记录" data-toast-type="info">记录</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">TPL-REQ-012</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">模板建议必填项缺失</div><div class="text-[11px] text-muted-foreground">课题 2 共享模板约束 · 断口形貌、试样取向</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 text-right tabular-nums">6</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:11.5%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">11.5%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开 TPL-REQ-012 的 6 条命中记录" data-toast-type="info">记录</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-06-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命离群</div><div class="text-[11px] text-muted-foreground">低于同条件中位数 40% 以上</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 text-right tabular-nums">3</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:5.8%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">5.8%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开 R-REL-06-01 的 3 条命中记录" data-toast-type="info">记录</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-03-02</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">内部一致性</div><div class="text-[11px] text-muted-foreground">试验温度与炉温记录相差 > 3℃</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 text-right tabular-nums">1</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:1.9%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">1.9%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开 R-REL-03-02 的 1 条命中记录" data-toast-type="info">记录</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-05</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命参考值上限</div><div class="text-[11px] text-muted-foreground">900℃ / 120 MPa · 持久寿命 ≤ 60 h</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 text-right tabular-nums">1</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:1.9%"></div></div><span class="w-[44px] text-right text-[12px] tabular-nums text-muted-foreground">1.9%</span></div></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div data-panel="violations" hidden>
+              <div class="px-4 py-2 text-[11px] text-muted-foreground">错误 / 警告按命中规则计数（2 条警告级规则、23 条记录）；提示级命中只列明细，不计入 REL 扣分。</div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段路径</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">观测值</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">期望值</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">记录指纹</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">严重度</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">时间</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-03</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[18411].stress_rupture.life_h</div><div class="text-[11px] text-muted-foreground">980℃ / 120 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">26.8 h</td><td class="px-3 py-2 text-right tabular-nums">≥ 32 h</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:1a9c4be0d2f7a3c58e91b4d60a7f2c3e0b9d8a71e2f4c6d0e3a5b7c9d1f2e07e2">sha256:1a9c4be0…07e2</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-03</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[18042].stress_rupture.life_h</div><div class="text-[11px] text-muted-foreground">980℃ / 120 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">27.4 h</td><td class="px-3 py-2 text-right tabular-nums">≥ 32 h</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:c52f9d31e8a4b6f0d1c3e5a7b9d2f4e6a8c0b1d3f5a7e9c2b4d6f8a0b1c39a06">sha256:c52f9d31…9a06</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-07</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[17965].tensile.rp02_mpa</div><div class="text-[11px] text-muted-foreground">室温 · 纵向试样</div></td><td class="px-3 py-2 text-right tabular-nums">1,018 MPa</td><td class="px-3 py-2 text-right tabular-nums">≥ 1,030 MPa</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:7b3e6a8c0d1f4e7a9b2c5d8e0f3a6b9c1d4e7f0a2b5c8d1e4f7a0b3c6d9e2d411">sha256:7b3e6a8c…d411</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-03</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[18377].stress_rupture.life_h</div><div class="text-[11px] text-muted-foreground">980℃ / 120 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">28.1 h</td><td class="px-3 py-2 text-right tabular-nums">≥ 32 h</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:0d84f2b57c9e1a3d6b8f0c2e4a7d9b1c3f5e8a0d2b4c6f8e1a3b5d7c9f0b7c3">sha256:0d84f2b5…b7c3</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-07</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[18008].tensile.rp02_mpa</div><div class="text-[11px] text-muted-foreground">室温 · 纵向试样</div></td><td class="px-3 py-2 text-right tabular-nums">1,021 MPa</td><td class="px-3 py-2 text-right tabular-nums">≥ 1,030 MPa</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:9e6a1c7d3b5f8e2a4c6d8f0b1a3c5e7d9f2b4a6c8e0d1f3a5b7c9eb1c3d512fd">sha256:9e6a1c7d…12fd</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-03</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[18220].stress_rupture.life_h</div><div class="text-[11px] text-muted-foreground">980℃ / 120 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">28.9 h</td><td class="px-3 py-2 text-right tabular-nums">≥ 32 h</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:4b1de90a6c2d7f4b8e1a5c9d3b7f0e2a4c6d8b1f3e5a7c9d2b4f6a8e0b1d3e850">sha256:4b1de90a…e850</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-07</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[17890].tensile.rp02_mpa</div><div class="text-[11px] text-muted-foreground">室温 · 纵向试样</div></td><td class="px-3 py-2 text-right tabular-nums">1,024 MPa</td><td class="px-3 py-2 text-right tabular-nums">≥ 1,030 MPa</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:f80c3b62a9d4e6f8c0b2a4d6e8f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9eb1d363ba">sha256:f80c3b62…63ba</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:47</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="confirm-ack">确认</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">TPL-REQ-012</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[17603].fracture_surface</div><div class="text-[11px] text-muted-foreground">模板建议必填项</div></td><td class="px-3 py-2 text-right text-muted-foreground">（空）</td><td class="px-3 py-2 text-right">必填</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:2d57a9e4c8b1f6d3a0c5e8b2d9f4a7c1e6b3d8f5a0c2e9b7d4f1a8c5e2b9f6c49e">sha256:2d57a9e4…c49e</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:46</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="已忽略该提示级命中" data-toast-type="info">忽略</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-05-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[17544].stress_rupture.stress</div><div class="text-[11px] text-muted-foreground">单位残留 · 已换算为 126.9 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">18.4 ksi</td><td class="px-3 py-2 text-right">MPa</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:6c93b0f1d4a7e2c58b9f6d3a0c5e8b2d9f4a7c1e6b3d8f5a0c2e9b7d4f1a8c5a1f7">sha256:6c93b0f1…a1f7</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:46</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="已忽略该提示级命中" data-toast-type="info">忽略</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-06-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[18118].stress_rupture.life_h</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">19.7 h</td><td class="px-3 py-2 text-right tabular-nums">中位数 36.4 h</td><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate text-gray-500" title="sha256:b8e4d7c2a1f5b3d9e7c4a0b6f2d8e5c3a9b1d7f4e0c6a2b8d5f1e3c9a7b4d05f02">sha256:b8e4d7c2…5f02</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">提示</span></td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 08:48</td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="已忽略该提示级命中" data-toast-type="info">忽略</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+                <span>共 52 条</span>
+                <span class="flex-1"></span>
+                <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">10 条/页</span><svg data-icon="chevron-down"></svg></button>
+                <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+                <span class="tabular-nums">第 1 / 6 页</span>
+                <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+              </div>
+            </div>
+
+            <div data-panel="reference" hidden>
+              <div class="px-4 py-2 text-[11px] text-muted-foreground">按同牌号、同热处理状态、同试样取向匹配参考值；相对偏差 =（实测均值 − 参考值）/ 参考值，下限型指标只判“不低于”。</div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">性能指标</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">参考值</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">不确定度</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">来源标准</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">实测均值</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">相对偏差</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">判定</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">室温屈服强度 Rp0.2</div><div class="text-[11px] text-muted-foreground">纵向试样 · 下限型 · n = 86</div></td><td class="px-3 py-2 text-right tabular-nums">≥ 1,030 MPa</td><td class="px-3 py-2 text-right text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap">GB/T 14993-2008</td><td class="px-3 py-2 text-right tabular-nums">1,112 MPa</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+8.0%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">符合</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">室温抗拉强度 Rm</div><div class="text-[11px] text-muted-foreground">纵向试样 · 下限型 · n = 86</div></td><td class="px-3 py-2 text-right tabular-nums">≥ 1,270 MPa</td><td class="px-3 py-2 text-right text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap">GB/T 14993-2008</td><td class="px-3 py-2 text-right tabular-nums">1,386 MPa</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+9.1%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">符合</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命 650℃ / 700 MPa</div><div class="text-[11px] text-muted-foreground">光滑试样 · 下限型 · n = 4,120</div></td><td class="px-3 py-2 text-right tabular-nums">≥ 25 h</td><td class="px-3 py-2 text-right text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap">GB/T 14993-2008</td><td class="px-3 py-2 text-right tabular-nums">41.2 h</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+64.8%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">符合</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命 900℃ / 120 MPa</div><div class="text-[11px] text-muted-foreground">光滑试样 · 统计中位数 · n = 3,860</div></td><td class="px-3 py-2 text-right tabular-nums">38.6 h</td><td class="px-3 py-2 text-right tabular-nums">±2.4 h</td><td class="px-3 py-2 whitespace-nowrap">行业统计基准 2019–2024</td><td class="px-3 py-2 text-right tabular-nums">36.1 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">−6.5%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">在范围内</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25 bg-warn-50/40"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命 980℃ / 120 MPa</div><div class="text-[11px] text-muted-foreground">光滑试样 · 下限型 · n = 640</div></td><td class="px-3 py-2 text-right tabular-nums">≥ 32 h</td><td class="px-3 py-2 text-right tabular-nums">± 2.1 h</td><td class="px-3 py-2 whitespace-nowrap">GB/T 2039-2012</td><td class="px-3 py-2 text-right tabular-nums">29.4 h</td><td class="px-3 py-2 text-right tabular-nums font-medium text-warn-700">−8.1%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">偏低</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-ref-source">来源</button><button class="btn btn-ghost btn-text" data-go="disputes.html">申诉</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命 800℃ / 200 MPa</div><div class="text-[11px] text-muted-foreground">光滑试样 · n = 720</div></td><td class="px-3 py-2 text-right text-muted-foreground">—</td><td class="px-3 py-2 text-right text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">参考值库未收录该条件</td><td class="px-3 py-2 text-right tabular-nums">22.7 h</td><td class="px-3 py-2 text-right text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">不可比</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="config-reference-values.html">补录参考值</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">规则包信息</div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>规则包</dt><dd class="mono break-all">mat.rulepack.superalloy@1.3.0</dd>
+              <dt>规则数</dt><dd class="tabular-nums">46 条 · 6 个校核项</dd>
+              <dt>校核项</dt><dd class="flex flex-wrap gap-1"><span class="pill pill-gray">约束 14</span><span class="pill pill-gray">参考值 9</span><span class="pill pill-gray">一致性 8</span><span class="pill pill-gray">重复测量 5</span><span class="pill pill-gray">离群 6</span><span class="pill pill-gray">单位 4</span></dd>
+              <dt>模板约束</dt><dd><button class="badge badge-outline" data-toast="原型：打开共享模板约束 TPL-REQ-012" data-toast-type="info">TPL-REQ-012</button><span class="ml-2 text-[11px] text-muted-foreground">课题 2 共享 · task2-template-validator@1.4</span></dd>
+              <dt>适用领域</dt><dd>高温合金 · 持久 / 蠕变 / 拉伸</dd>
+              <dt>维护 / 审批</dt><dd>周正 · 赵审批 · 2026-10-28 发布</dd>
+              <dt>数据指纹</dt><dd class="mono flex items-center gap-1">sha256:9f3c1a76…a71e<button class="btn btn-ghost btn-text" data-copy="sha256:9f3c1a76e2b8a71e">复制</button></dd>
+            </dl>
+            <button class="btn btn-outline btn-sm mt-3 w-full" data-go="config-profiles.html"><svg data-icon="blocks"></svg>查看规则包配置</button>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">单位换算记录</span><span class="pill pill-gray ml-auto">3 类 · 11 条</span></div>
+            <div class="space-y-2 text-[13px]">
+              <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="flex items-center justify-between"><span class="font-medium">应力 ksi → MPa</span><span class="tabular-nums text-muted-foreground">9 条</span></div><div class="mono mt-1 text-gray-500">× 6.894 757 · 保留 4 位有效数字</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="flex items-center justify-between"><span class="font-medium">温度 °F → ℃</span><span class="tabular-nums text-muted-foreground">1 条</span></div><div class="mono mt-1 text-gray-500">(°F − 32) × 5 / 9</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="flex items-center justify-between"><span class="font-medium">寿命 min → h</span><span class="tabular-nums text-muted-foreground">1 条</span></div><div class="mono mt-1 text-gray-500">÷ 60</div></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">换算前的原值与单位保留在血缘事件中；发生换算的记录按 R-REL-05-01 标为提示级。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">不可执行规则</span><span class="pill pill-ok ml-auto">0 条</span></div>
+            <div class="space-y-2 text-[13px]">
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">依赖字段缺失</span><span class="tabular-nums">0</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">适用参考值缺失</span><span class="tabular-nums">0</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">算子加载失败</span><span class="tabular-nums">0</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">已执行规则</span><span class="tabular-nums">46 / 46</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">不可执行规则不为 0 时，本次校核判为不可评，REL-01 / REL-02 不计分。</div>
+            <button class="mt-2 flex w-full items-center gap-2 rounded-lg border border-border bg-gray-25 p-2.5 text-left text-[12px] hover:bg-gray-50" data-go="rel-checks.html"><svg data-icon="circle-alert" class="size-3.5 shrink-0 text-warn-700"></svg><span class="min-w-0 flex-1">对照：mev.relcheck.2b8f50a6（TC4 钛合金）有 3 条不可执行规则，已判不可评</span><svg data-icon="chevron-right" class="size-3 shrink-0 text-gray-400"></svg></button>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">动作</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button class="btn btn-primary" data-open="dlg-rerun"><svg data-icon="refresh-cw"></svg>重新校核</button>
+              <button class="btn btn-outline" data-toast="校核报告 PDF 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出报告</button>
+            </div>
+            <div class="mt-2 divide-y divide-border">
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-toast="违规明细 CSV 已开始下载" data-toast-type="success"><svg data-icon="file-spreadsheet" class="size-4 text-gray-500"></svg><span class="flex-1">导出违规明细</span><span class="text-[12px] text-muted-foreground">CSV · 52 条</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="file-text" class="size-4 text-gray-500"></svg><span class="flex-1">评价报告 @v3</span><span class="text-[12px] text-muted-foreground">REL 0.92</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="reviews.html"><svg data-icon="clipboard-check" class="size-4 text-gray-500"></svg><span class="flex-1">复核待办</span><span class="text-[12px] text-muted-foreground">待复核</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="disputes.html"><svg data-icon="gavel" class="size-4 text-gray-500"></svg><span class="flex-1">提出申诉</span><span class="text-[12px] text-muted-foreground">REL-02</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<!-- 弹窗：重新校核 -->
+<div class="dialog" id="dlg-rerun" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-rerun-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-rerun-title">重新校核</div>
+      <div class="dialog-description">沿用当前数据指纹（v4）；规则包或容差配置变更后，结果会作为新一次校核记录留存，旧记录不覆盖。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">规则包</div><button class="select-trigger w-full"><span class="select-value text-[13px]">mat.rulepack.superalloy@1.3.0（46 条 · 当前）</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">校核项</div>
+        <div class="grid grid-cols-3 gap-x-4 gap-y-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />约束</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />参考值</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />内部一致性</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />重复测量</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />离群</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />单位归一</label>
+        </div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">容差配置</div><button class="select-trigger w-full"><span class="select-value text-[13px]">mat.tolerance.mech@1.1（力学 · 相对 ±5%）</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="space-y-1.5"><div class="label text-[13px]">原因</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：参考值库更新后重新比对"></textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已重新提交校核，预计 3 分钟内完成" data-toast-type="success">重新校核</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：查看参考值来源 -->
+<div class="dialog" id="dlg-ref-source" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-ref-source-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-ref-source-title">查看参考值来源</div>
+      <div class="dialog-description">参考值由参考值库统一维护并带版本；比对时按适用条件匹配，条件不一致的记录判为不可比。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">性能指标</div><button class="select-trigger w-full"><span class="select-value text-[13px]">持久寿命 980℃ / 120 MPa · 下限型</span><svg data-icon="chevron-down"></svg></button></div>
+      <dl class="desc-grid">
+        <dt>标准号</dt><dd>GB/T 2039-2012</dd>
+        <dt>条款</dt><dd><button class="badge badge-outline" data-toast="原型：打开标准条款 GB/T 2039-2012 §5.4" data-toast-type="info">§5.4 表 2</button></dd>
+        <dt>适用条件</dt><dd>温度 980℃ · 应力 120 MPa · 光滑棒材试样 · 纵向 · 固溶 960℃ / 双级时效 720℃</dd>
+        <dt>参考值</dt><dd class="tabular-nums">持久断裂时间 ≥ 32 h</dd>
+        <dt>不确定度</dt><dd class="tabular-nums">± 2.1 h（k = 2）<span class="ml-2 font-sans text-[11px] text-muted-foreground">12 台试验机比对后由 ± 2.5 h 收窄</span></dd>
+        <dt>参考值库版本</dt><dd>2026.11.1 · 条目 RV-SUP-0093 · 有效期至 2027-05-01</dd>
+        <dt>模板字段</dt><dd class="mono">stress_rupture.life_h</dd>
+        <dt>录入 / 复核</dt><dd>陈规 · 2026-10-28 录入 / 李清源 · 2026-10-30 复核</dd>
+      </dl>
+      <div class="rounded-lg border border-border bg-gray-25 p-3 text-[12px] leading-5 text-gray-800">条文摘录：在 980℃、120 MPa 条件下，GH4169 光滑棒材试样的持久断裂时间不应低于 32 h；试样取向为纵向，热处理状态按 GB/T 14992-2012 的规定。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-link" data-go="config-reference-values.html">在参考值库中打开</button>
+      <span class="flex-1"></span>
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="disputes.html" data-toast="已创建申诉草稿，对象 R-REL-02-03" data-toast-type="success">对该参考值提出申诉</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：确认违规为已知情况 -->
+<div class="dialog" id="confirm-ack" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-ack-title">
+    <div class="alert-header"><div class="alert-title" id="confirm-ack-title">确认该违规为已知情况？</div><div class="alert-description">确认后该记录仍计入 REL 扣分，但不再进入复核待办；确认人 张晓明 与时间会写入证据包。</div></div>
+    <div class="alert-footer"><button class="btn btn-outline" data-close>取消</button><button class="btn btn-primary" data-close data-toast="已确认为已知情况，证据包已更新" data-toast-type="success">确认</button></div>
+  </div>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

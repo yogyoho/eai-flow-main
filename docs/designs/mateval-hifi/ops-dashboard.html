@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运营看板 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/ops/dashboard">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="activity" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">运营看板</h2>
+          <div class="text-xs text-muted-foreground">运营 / 评价任务、门控命中、算子耗时与告警态势</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已刷新，统计截止 2026-11-27 10:20" data-toast-type="info"><svg data-icon="refresh-cw"></svg>刷新</button>
+          <button class="btn btn-primary btn-sm" data-toast="运营日报（2026-11-27）已生成，开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出日报</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">96.2%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">近 30 天任务成功率</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="timer" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">16:08</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">平均耗时</div></div></div>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-go="reviews.html">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="ban" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.7%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">门控命中率</div></div>
+          </button>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-go="gen-assays.html">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="scan-search" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3.5%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">鉴定误判率</div></div>
+          </button>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="rotate-ccw" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.004</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">复算平均偏差</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <!-- 评价任务趋势 -->
+          <div class="flex min-h-[220px] flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-line" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">评价任务趋势</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">近 30 天 · 1,000 个</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="eval-tasks.html">查看全部</button>
+            </div>
+            <div class="p-3">
+              <svg viewBox="0 0 680 220" class="h-[220px] w-full" role="img" aria-label="评价任务趋势">
+                <g>
+                  <line x1="44" y1="192" x2="668" y2="192" class="stroke-border"></line><text x="38" y="196" text-anchor="end" class="fill-muted-foreground text-[10px]">0</text>
+                  <line x1="44" y1="147.5" x2="668" y2="147.5" class="stroke-border"></line><text x="38" y="151.5" text-anchor="end" class="fill-muted-foreground text-[10px]">10</text>
+                  <line x1="44" y1="103" x2="668" y2="103" class="stroke-border"></line><text x="38" y="107" text-anchor="end" class="fill-muted-foreground text-[10px]">20</text>
+                  <line x1="44" y1="58.5" x2="668" y2="58.5" class="stroke-border"></line><text x="38" y="62.5" text-anchor="end" class="fill-muted-foreground text-[10px]">30</text>
+                  <line x1="44" y1="14" x2="668" y2="14" class="stroke-border"></line><text x="38" y="18" text-anchor="end" class="fill-muted-foreground text-[10px]">40</text>
+                </g>
+                <polyline fill="none" stroke="#dc2626" stroke-width="2" points="44,187.6 113.3,192 182.7,183.1 252,187.6 321.3,183.1 390.7,187.6 460,183.1 529.3,187.6 598.7,165.3 668,187.6"></polyline>
+                <polyline fill="none" stroke="#4f46e5" stroke-width="2" points="44,54 113.3,111.9 182.7,45.2 252,62.9 321.3,31.8 390.7,40.7 460,36.3 529.3,27.3 598.7,49.6 668,76.3"></polyline>
+                <g class="fill-muted-foreground text-[10px]">
+                  <text x="44" y="212" text-anchor="middle">10-29</text><text x="113.3" y="212" text-anchor="middle">11-01</text>
+                  <text x="182.7" y="212" text-anchor="middle">11-04</text><text x="252" y="212" text-anchor="middle">11-07</text>
+                  <text x="321.3" y="212" text-anchor="middle">11-11</text><text x="390.7" y="212" text-anchor="middle">11-14</text>
+                  <text x="460" y="212" text-anchor="middle">11-17</text><text x="529.3" y="212" text-anchor="middle">11-20</text>
+                  <text x="598.7" y="212" text-anchor="middle">11-23</text><text x="668" y="212" text-anchor="middle">11-27</text>
+                </g>
+              </svg>
+              <div class="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#4f46e5"></span>成功 962</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#dc2626"></span>失败 38</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 等级分布 -->
+          <div class="flex min-h-[220px] flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">等级分布</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">共 912 份</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="eval-reports.html">查看全部</button>
+            </div>
+            <div class="space-y-3 p-4">
+              <div class="grid grid-cols-[120px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate">A 级（≥ 0.90）</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:46.5%"></div></div><span class="text-right tabular-nums">187</span></div>
+              <div class="grid grid-cols-[120px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate">B 级（≥ 0.75）</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-right tabular-nums">402</span></div>
+              <div class="grid grid-cols-[120px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate">C 级（≥ 0.60）</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:57.5%"></div></div><span class="text-right tabular-nums">231</span></div>
+              <div class="grid grid-cols-[120px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate">D 级</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:13.4%"></div></div><span class="text-right tabular-nums">54</span></div>
+              <div class="grid grid-cols-[120px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate">受限</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-gray-300" style="width:9.5%"></div></div><span class="text-right tabular-nums">38</span></div>
+            </div>
+          </div>
+
+          <!-- 门控命中分布 -->
+          <div class="flex min-h-[220px] flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="ban" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">门控命中分布</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">近 30 天 · 命中 7 次</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="reviews.html">去复核</button>
+            </div>
+            <div class="space-y-3 p-4">
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate" title="G4 成规模泄漏/污染">G4 成规模泄漏/污染</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:100%"></div></div><span class="text-right tabular-nums">3</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate" title="G2 标识篡改">G2 标识篡改</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:66.7%"></div></div><span class="text-right tabular-nums">2</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate" title="G1 凭证伪造">G1 凭证伪造</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:33.3%"></div></div><span class="text-right tabular-nums">1</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate" title="G3 数据造假">G3 数据造假</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:33.3%"></div></div><span class="text-right tabular-nums">1</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate" title="G5 权属违规">G5 权属违规</span><div class="h-2 overflow-hidden rounded-full bg-muted"></div><span class="text-right tabular-nums text-muted-foreground">0</span></div>
+            </div>
+          </div>
+
+          <!-- 算子耗时 Top 5 -->
+          <div class="flex min-h-[220px] flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="cpu" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">算子耗时 Top 5</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">单位：秒 · 近 30 天平均单次耗时</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="config-operators.html">算子</button>
+            </div>
+            <div class="space-y-3 p-4">
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate"><span class="block">数值检测器</span><span class="block truncate font-mono text-[11px] text-muted-foreground">numeric.tda@2.1.0</span></span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-right tabular-nums">412</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate"><span class="block">OCR 凭证解析</span><span class="block truncate font-mono text-[11px] text-muted-foreground">ocr-parser@2.1.3</span></span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:65%"></div></div><span class="text-right tabular-nums">268</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate"><span class="block">可靠性校核</span><span class="block truncate font-mono text-[11px] text-muted-foreground">rel-rule-violation@2.0.3</span></span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:39.1%"></div></div><span class="text-right tabular-nums">161</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate"><span class="block">复现偏差评定</span><span class="block truncate font-mono text-[11px] text-muted-foreground">repro-deviation@1.6.2</span></span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:23.3%"></div></div><span class="text-right tabular-nums">96</span></div>
+              <div class="grid grid-cols-[176px_1fr_48px] items-center gap-3 text-[13px]"><span class="truncate"><span class="block">血缘齐备度</span><span class="block truncate font-mono text-[11px] text-muted-foreground">tru-lineage-completeness@1.4.0</span></span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:2.9%"></div></div><span class="text-right tabular-nums">12</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="bell-ring" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">告警</span>
+              <span class="pill pill-err">严重 2</span>
+              <span class="pill pill-warn">一般 3</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-open="dlg-alert-cfg">阈值设置</button>
+            </div>
+            <div>
+              <div class="flex items-start gap-2 border-b border-border px-4 py-2.5 hover:bg-gray-25">
+                <span class="pill pill-warn mt-px shrink-0">复算偏差超阈</span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[13px]" title="DP980 双相钢点焊接头剪切强度数据 复算总分偏差 0.021，超过阈值 0.015">DP980 双相钢点焊接头剪切强度数据复算总分偏差 0.021，超过阈值 0.015</div>
+                  <div class="truncate text-[11px] text-muted-foreground">10:16 · mev.evalreport.3b8e21d4@v1</div>
+                </div>
+                <button class="btn btn-ghost btn-text shrink-0" data-open="dlg-alert-1">处理</button>
+              </div>
+              <div class="flex items-start gap-2 border-b border-border px-4 py-2.5 hover:bg-gray-25">
+                <span class="pill pill-err mt-px shrink-0">出箱死信</span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[13px]" title="复现任务 mev.reprotask.8d10e3b5 出箱执行超时，重试 3 次失败，已转入死信队列">复现任务 mev.reprotask.8d10e3b5 出箱执行超时，重试 3 次失败</div>
+                  <div class="truncate text-[11px] text-muted-foreground">10:14 · AZ31B 镁合金高温蠕变试验数据</div>
+                </div>
+                <button class="btn btn-ghost btn-text shrink-0" data-open="dlg-alert-2">处理</button>
+              </div>
+              <div class="flex items-start gap-2 border-b border-border px-4 py-2.5 hover:bg-gray-25">
+                <span class="pill pill-warn mt-px shrink-0">复核超时</span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[13px]" title="碳纤维 T300 复合材料层合板性能 报告 mev.evalreport.a17f60b3@v2 复核已 26 小时未处理，SLA 24 小时">碳纤维 T300 报告复核已 26 小时未处理，超过 SLA 24 小时</div>
+                  <div class="truncate text-[11px] text-muted-foreground">10:13 · mev.evalreport.a17f60b3@v2 · 复核人 李清源</div>
+                </div>
+                <button class="btn btn-ghost btn-text shrink-0" data-open="dlg-alert-3">处理</button>
+              </div>
+              <div class="flex items-start gap-2 border-b border-border px-4 py-2.5 hover:bg-gray-25">
+                <span class="pill pill-err mt-px shrink-0">节点心跳丢失</span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[13px]" title="华东材料节点 node01 心跳中断 22 分钟，超过阈值 15 分钟">华东材料节点 node01 心跳中断 22 分钟，超过阈值 15 分钟</div>
+                  <div class="truncate text-[11px] text-muted-foreground">10:13 · 最后心跳 2026-11-27 09:58</div>
+                </div>
+                <button class="btn btn-ghost btn-text shrink-0" data-open="dlg-alert-4">处理</button>
+              </div>
+              <div class="flex items-start gap-2 border-b border-border px-4 py-2.5 last:border-0 hover:bg-gray-25">
+                <span class="pill pill-info mt-px shrink-0">凭证临期</span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[13px]" title="仪器校准凭证 C-2026-0071 将于 2026-12-05 到期，剩余 8 天">仪器校准凭证 C-2026-0071 将于 2026-12-05 到期</div>
+                  <div class="truncate text-[11px] text-muted-foreground">08:00 · 西部材料节点 · 剩余 8 天</div>
+                </div>
+                <button class="btn btn-ghost btn-text shrink-0" data-open="dlg-alert-5">处理</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-1 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">鉴定误判率</span>
+              <span class="flex-1"></span>
+              <span class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3.5%</span>
+            </div>
+            <div class="mb-3 text-[11px] text-muted-foreground">检测器配置 <span class="mono">mat.detector.general@1.0.0</span> · 基准复测 7,183 例</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="text-[11px] text-muted-foreground">TP · 判生成，实为生成</div><div class="text-base font-semibold tabular-nums">1,204</div></div>
+              <div class="rounded-lg border border-border bg-error-50 p-2.5"><div class="text-[11px] text-error-700">FP · 判生成，实为真实</div><div class="text-base font-semibold tabular-nums text-error-700">44</div></div>
+              <div class="rounded-lg border border-border bg-warn-50 p-2.5"><div class="text-[11px] text-warn-700">FN · 判真实，实为生成</div><div class="text-base font-semibold tabular-nums text-warn-700">23</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="text-[11px] text-muted-foreground">TN · 判真实，实为真实</div><div class="text-base font-semibold tabular-nums">1,210</div></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">误判率 = FP ÷（FP + TN）= 44 ÷ 1,254；漏判率 = FN ÷（TP + FN）= 1.9%。上限 5.0%，当前未超限；各检测器版本的基准指标见鉴定详情。</div>
+            <button class="btn btn-outline btn-sm mt-3 w-full" data-go="gen-assays.html"><svg data-icon="scan-search"></svg>查看鉴定任务</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：告警 1 复算偏差超阈 -->
+<div class="dialog" id="dlg-alert-1" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-alert-1-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-alert-1-title">处理告警：复算偏差超阈</div>
+      <div class="dialog-description">抽检复算结果与已发布报告的总分偏差超过阈值，需人工裁定是否发起全量复算。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>对象</dt><dd>DP980 双相钢点焊接头剪切强度数据</dd>
+        <dt>报告</dt><dd class="mono">mev.evalreport.3b8e21d4@v1</dd>
+        <dt>偏差</dt><dd><span class="text-warn-700">0.021</span><span class="ml-2 text-muted-foreground">阈值 0.015 · 主要来自 REL-01 约束规则违反率 −0.034</span></dd>
+        <dt>触发时间</dt><dd>2026-11-27 10:16</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">处理方式</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="alert-1" class="checkbox size-3.5" checked />发起全量复算（沿用报告锁定的配置版本）</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-1" class="checkbox size-3.5" />确认偏差并记录，不复算</label>
+        </div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">备注</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="处理说明会写入审计日志"></textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>稍后处理</button>
+      <button class="btn btn-primary" data-close data-go="eval-task-detail.html" data-toast="复算任务已创建，告警已关闭" data-toast-type="success">发起复算</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：告警 2 出箱死信 -->
+<div class="dialog" id="dlg-alert-2" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-alert-2-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-alert-2-title">处理告警：出箱死信</div>
+      <div class="dialog-description">出箱执行的子任务超时且重试耗尽，已转入死信队列；重新入队会延长出箱超时并提高优先级。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>复现任务</dt><dd class="mono">mev.reprotask.8d10e3b5</dd>
+        <dt>数据集</dt><dd>AZ31B 镁合金高温蠕变试验数据 <span class="mono text-gray-500">v1</span></dd>
+        <dt>来源</dt><dd>排程「新入库数据集夜间评价」· 评价任务 <span class="mono">mev.evaltask.4c88e1d0</span></dd>
+        <dt>失败原因</dt><dd>出箱执行 30 分钟未回报，重试 3 次均超时</dd>
+        <dt>时间</dt><dd>2026-11-27 02:41 失败 · 10:14 转入死信</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">处理方式</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="alert-2" class="checkbox size-3.5" checked />重新入队（优先级 高，出箱超时延长至 60 分钟）</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-2" class="checkbox size-3.5" />标记失败并通知中南材料节点排查</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-2" class="checkbox size-3.5" />转派复现评测组处理</label>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>稍后处理</button>
+      <button class="btn btn-primary" data-close data-go="repro-task-detail.html" data-toast="任务已重新入队，告警已关闭" data-toast-type="success">重新入队</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：告警 3 复核超时 -->
+<div class="dialog" id="dlg-alert-3" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-alert-3-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-alert-3-title">处理告警：复核超时</div>
+      <div class="dialog-description">报告进入复核已超过 SLA；复核完成前报告保持“复核中”，不参与榜单与贡献计量。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>对象</dt><dd>碳纤维 T300 复合材料层合板性能</dd>
+        <dt>报告</dt><dd class="mono">mev.evalreport.a17f60b3@v2</dd>
+        <dt>复核人</dt><dd>李清源 · 置信度 0.79</dd>
+        <dt>等待时长</dt><dd><span class="text-warn-700">26 小时</span><span class="ml-2 text-muted-foreground">SLA 24 小时 · 已重复提醒 2 次</span></dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">处理方式</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="alert-3" class="checkbox size-3.5" checked />催办复核人 李清源</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-3" class="checkbox size-3.5" />转派给 周正</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-3" class="checkbox size-3.5" />升级为仲裁</label>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>稍后处理</button>
+      <button class="btn btn-primary" data-close data-go="reviews.html" data-toast="已催办复核人，告警已关闭" data-toast-type="success">确认处理</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：告警 4 节点心跳丢失 -->
+<div class="dialog" id="dlg-alert-4" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-alert-4-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-alert-4-title">处理告警：节点心跳丢失</div>
+      <div class="dialog-description">节点代理超过阈值未上报心跳；中断满 60 分钟将自动暂停该节点接入。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>节点</dt><dd>华东材料节点 <span class="mono text-gray-500">node01</span></dd>
+        <dt>代理地址</dt><dd class="mono break-all">https://node01.mat-node.cn/agent/v1</dd>
+        <dt>最后心跳</dt><dd>2026-11-27 09:58 · <span class="text-error-700">已中断 22 分钟</span></dd>
+        <dt>影响</dt><dd>该节点上报与同步暂停中；1 个评价任务等待其数据</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">处理方式</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="alert-4" class="checkbox size-3.5" checked />重新发送心跳探测</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-4" class="checkbox size-3.5" />通知节点联系人 刘节点</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-4" class="checkbox size-3.5" />立即暂停该节点接入</label>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>稍后处理</button>
+      <button class="btn btn-primary" data-close data-go="ops-nodes.html" data-toast="已重新探测：node01 仍无应答，10 分钟后重试" data-toast-type="warning">重新探测</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：告警 5 凭证临期 -->
+<div class="dialog" id="dlg-alert-5" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-alert-5-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-alert-5-title">处理告警：凭证临期</div>
+      <div class="dialog-description">凭证过期后，依赖它的报告在下次复评时 TRU-02 来源凭证有效率将下降。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>凭证</dt><dd><span class="mono">C-2026-0071</span><span class="ml-2">仪器校准</span></dd>
+        <dt>持有人</dt><dd>西部材料节点 · 吴数据</dd>
+        <dt>到期时间</dt><dd>2026-12-05 · <span class="text-warn-700">剩余 8 天</span></dd>
+        <dt>关联</dt><dd>GH4169 高温合金 900℃ 持久性能数据集 · 依赖报告 1 份</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">处理方式</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="alert-5" class="checkbox size-3.5" checked />催办续期（通知持有人）</label>
+          <label class="flex items-center gap-2"><input type="radio" name="alert-5" class="checkbox size-3.5" />忽略，至到期前 3 天再次提醒</label>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>稍后处理</button>
+      <button class="btn btn-primary" data-close data-go="trace-credentials.html" data-toast="已催办续期，告警已关闭" data-toast-type="success">确认处理</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：告警阈值设置 -->
+<div class="dialog" id="dlg-alert-cfg" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-alert-cfg-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-alert-cfg-title">告警阈值设置</div>
+      <div class="dialog-description">保存后立即生效，并作为一次配置变更写入审计日志。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">心跳中断阈值（分钟）</div><input class="input" value="15" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">自动暂停（分钟）</div><input class="input" value="60" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">复算总分偏差阈值</div><input class="input" value="0.015" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">出箱执行超时（分钟）</div><input class="input" value="30" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">凭证临期提醒（天）</div><input class="input" value="8" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">鉴定误判率上限</div><input class="input" value="0.05" /></div>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />严重告警同时通知节点联系人</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="告警阈值已保存" data-toast-type="success">保存</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复评与排程 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/ops/schedules">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="calendar-clock" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">复评与排程</h2>
+          <div class="text-xs text-muted-foreground">运营 / 定期复评策略与批量评价排程</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-go="eval-tasks.html"><svg data-icon="history"></svg>运行记录</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-policy"><svg data-icon="plus"></svg>新增策略</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-go="datasets.html">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="history" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">37</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">待复评数据集</div></div>
+          </button>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="calendar-days" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">126</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">近 7 天计划复评</div></div></div>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-go="ops-dashboard.html">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="timer" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">复评超期</div></div>
+          </button>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="list-checks" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3<span class="text-sm font-medium text-muted-foreground"> / 4</span></div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">启用中的排程</div></div></div>
+        </div>
+      </div>
+
+      <!-- 卡片 1：定期复评策略 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">定期复评策略</div>
+          <span class="text-[12px] text-muted-foreground">共 8 条 · 启用 7 · 停用 1</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">领域覆写优先于通用策略；同一领域同一等级只允许一条</span>
+          <button class="btn btn-primary btn-sm" data-open="dlg-policy"><svg data-icon="plus"></svg>新增策略</button>
+        </div>
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">领域</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">等级</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">周期（月）<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">指纹变更即重评</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">延迟窗口（小时）</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">覆盖数据集</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">启用</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">通用</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">12</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">24</td>
+                <td class="px-3 py-2 text-right tabular-nums">183</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「通用 · A 级」复评策略" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">通用</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">6</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">24</td>
+                <td class="px-3 py-2 text-right tabular-nums">271</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「通用 · B 级」复评策略" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">通用</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">C</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">3</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">12</td>
+                <td class="px-3 py-2 text-right tabular-nums">219</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「通用 · C 级」复评策略" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">通用</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">D</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">1</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">6</td>
+                <td class="px-3 py-2 text-right tabular-nums">54</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「通用 · D 级」复评策略" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">前沿材料</div><div class="text-[11px] text-muted-foreground">覆写通用 A 级 · 12 → 6</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">6</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">72</td>
+                <td class="px-3 py-2 text-right tabular-nums">4</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「前沿材料 · A 级」复评策略，4 个数据集回落到通用 A 级策略" data-toast-type="success">停用</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-policy">删除</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">钢铁</div><div class="text-[11px] text-muted-foreground">覆写通用 B 级 · 6 → 3</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">3</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">24</td>
+                <td class="px-3 py-2 text-right tabular-nums">131</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「钢铁 · B 级」复评策略，131 个数据集回落到通用 B 级策略" data-toast-type="success">停用</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-policy">删除</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">有色金属</div><div class="text-[11px] text-muted-foreground">覆写通用 C 级 · 3 → 1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">C</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">1</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">是</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">12</td>
+                <td class="px-3 py-2 text-right tabular-nums">12</td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用「有色金属 · C 级」复评策略，12 个数据集回落到通用 C 级策略" data-toast-type="success">停用</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-policy">删除</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">无机非金属</div><div class="text-[11px] text-muted-foreground">覆写通用 D 级 · 已停用</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">D</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">1</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">否</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">6</td>
+                <td class="px-3 py-2 text-right whitespace-nowrap"><span class="tabular-nums text-muted-foreground">—</span><div class="text-[11px] text-muted-foreground">回落通用 D 级</div></td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="启用" class="checkbox size-3.5" title="已停用" /></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-policy">编辑</button><button class="btn btn-ghost btn-text" data-toast="已启用「无机非金属 · D 级」复评策略" data-toast-type="success">启用</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-policy">删除</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 8 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 1 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+
+      <!-- 卡片 2：批量评价排程 -->
+      <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">批量评价排程</div>
+          <span class="text-[12px] text-muted-foreground">共 4 条 · 启用 3 · 停用 1</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">排程到点后按筛选条件生成评价任务，与手动发起的任务共用同一队列</span>
+          <button class="btn btn-primary btn-sm" data-open="dlg-schedule"><svg data-icon="plus"></svg>新建排程</button>
+        </div>
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[170px]">名称</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[230px]">筛选条件</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">cron</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[150px]">维度</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">启用</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">上次运行</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">月度复评排程</div><div class="text-[11px] text-muted-foreground">系统预置 · 负责人 张晓明</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">全部节点</td>
+                <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">到期数据集（按复评策略：通用 + 领域覆写）</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">0 9 * * *</span><div class="text-[11px] text-muted-foreground">每日 09:00</div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">TRU</span><span class="pill pill-gray">REL</span><span class="pill pill-gray">AIU</span><span class="pill pill-gray">REP</span><span class="pill pill-gray">GEN</span></div></td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-27 09:00</div><div class="text-[11px] text-success-700">成功 6</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="已手动触发「月度复评排程」，任务已入队" data-toast-type="info">立即运行</button><button class="btn btn-ghost btn-text" data-open="dlg-schedule">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用排程「月度复评排程」" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">新入库数据集夜间评价</div><div class="text-[11px] text-muted-foreground">普通 · 创建人 张晓明</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">全部节点</td>
+                <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">状态 = 未评价 且 更新时间在 1 天内</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">0 2 * * *</span><div class="text-[11px] text-muted-foreground">每日 02:00</div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">TRU</span><span class="pill pill-gray">REL</span><span class="pill pill-gray">AIU</span><span class="pill pill-gray">REP</span><span class="pill pill-gray">GEN</span></div></td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-27 02:00</div><div class="text-[11px] text-muted-foreground">成功 18 · <span class="text-error-700">失败 1</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="已手动触发「新入库数据集夜间评价」，任务已入队" data-toast-type="info">立即运行</button><button class="btn btn-ghost btn-text" data-open="dlg-schedule">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用排程「新入库数据集夜间评价」" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">西部节点周度复评</div><div class="text-[11px] text-muted-foreground">普通 · 创建人 张晓明</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">等级 ≤ B（6 个月复评）</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">0 2 * * 1</span><div class="text-[11px] text-muted-foreground">每周一 02:00</div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">TRU</span><span class="pill pill-gray">REL</span><span class="pill pill-gray">AIU</span><span class="pill pill-gray">GEN</span></div></td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" checked aria-label="启用" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="text-muted-foreground">—</div><div class="text-[11px] text-muted-foreground"><span class="pill pill-info">待生效</span> 2026-12-01 首次运行</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="已手动触发「西部节点周度复评」，预计 128 个数据集" data-toast-type="info">立即运行</button><button class="btn btn-ghost btn-text" data-open="dlg-schedule">编辑</button><button class="btn btn-ghost btn-text" data-toast="已停用排程「西部节点周度复评」，将不会在 2026-12-01 生效" data-toast-type="success">停用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">中南有色复现性回归</div><div class="text-[11px] text-muted-foreground">普通 · 创建人 李清源</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">中南材料节点</td>
+                <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">领域 = 有色金属 且 REP &lt; 0.80</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">30 22 * * 6</span><div class="text-[11px] text-muted-foreground">每周六 22:30</div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">REP</span></div></td>
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="启用" class="checkbox size-3.5" title="已停用" /></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-21 22:30</div><div class="text-[11px] text-warn-700">超时 · 进入死信队列</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="已启用排程「中南有色复现性回归」，下次运行 2026-11-28 22:30" data-toast-type="success">启用</button><button class="btn btn-ghost btn-text" data-open="dlg-schedule">编辑</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-schedule">删除</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 4 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 1 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：编辑策略 -->
+<div class="dialog" id="dlg-policy" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-policy-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-policy-title">编辑复评策略</div>
+      <div class="dialog-description">领域策略只对该领域的指定等级生效，并优先于同等级的通用策略；保存后对之后生成的复评任务生效。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">领域</div><button class="select-trigger w-full"><span class="select-value text-[13px]">前沿材料</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">等级</div><button class="select-trigger w-full"><span class="select-value text-[13px]">A 级</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">周期（月）</div><input class="input" value="6" /><div class="text-[11px] text-muted-foreground">通用 A 级为 12 个月</div></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">延迟窗口（小时）</div><input class="input" value="72" /><div class="text-[11px] text-muted-foreground">到期后允许的延迟，超过即告警；高值数据出域核算慢，窗口放宽</div></div>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />数据指纹变更时立即重评，不等待周期到期</label>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />启用该策略</label>
+      <div class="rounded-lg border border-border bg-gray-25 p-3 text-[13px] text-gray-800"><span class="font-medium">影响预览：</span>覆盖 4 个数据集（西部材料节点 4 个），均为高值数据；替代通用 A 级的 12 个月周期，例如 GH4169 持久性能数据集的下次复评为 2027-05-27。与通用策略及其他领域策略无冲突。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="策略已保存，对之后生成的复评任务生效" data-toast-type="success">保存</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：删除策略 -->
+<div class="dialog" id="confirm-policy" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-policy-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-policy-title">确认删除「前沿材料 · A 级」复评策略？</div>
+      <div class="alert-description">删除后该领域的 A 级数据集立即回落到通用策略（12 个月），不可恢复；已生成的复评任务不受影响。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="策略已删除，4 个数据集回落到通用 A 级策略" data-toast-type="success">删除策略</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：新建排程 -->
+<div class="dialog" id="dlg-schedule" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-schedule-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-schedule-title">新建排程</div>
+      <div class="dialog-description">到点后按筛选条件生成评价任务，并锁定当时的指标字典、权重配置与算子版本；同一数据集在同一排程内只生成一个任务。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">名称</div><input class="input" placeholder="如：前沿材料季度合规复评" /></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">节点</div><button class="select-trigger w-full"><span class="select-value text-[13px]">全部节点</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">优先级</div><button class="select-trigger w-full"><span class="select-value text-[13px]">普通</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">筛选条件</div><textarea class="input h-16 w-full resize-none py-1.5" placeholder="如：领域 = 前沿材料 且 报告年龄 &gt; 180 天"></textarea></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">cron 表达式</div>
+        <input class="input mono" value="0 3 * * 1" />
+        <div class="text-[11px] text-muted-foreground">五段式：分 时 日 月 周 · 预计下次运行 2026-11-30 03:00</div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">评价维度</div>
+        <div class="flex flex-wrap gap-4 text-[13px]">
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />TRU</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />REL</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />AIU</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />REP</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />GEN</label>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">生效日期</div><input class="input tabular-nums" value="2026-11-28" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">并发上限</div><input class="input tabular-nums" value="4" /></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="排程已创建，下次运行 2026-11-30 03:00" data-toast-type="success">创建排程</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：删除排程 -->
+<div class="dialog" id="confirm-schedule" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-schedule-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-schedule-title">确认删除排程「中南有色复现性回归」？</div>
+      <div class="alert-description">删除后不可恢复；该排程已生成的评价任务与死信记录保留，可在评价任务中查看。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="排程已删除" data-toast-type="success">删除排程</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

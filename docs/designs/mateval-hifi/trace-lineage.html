@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>血缘图 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/trace/lineage">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 图页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="git-branch" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">血缘图</h2>
+          <div class="text-xs text-muted-foreground">溯源认证 / 数据集上下游追溯与关键事件齐备度</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="证据包已生成，核验通过" data-toast-type="success"><svg data-icon="package-check"></svg>生成证据包</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-event"><svg data-icon="plus"></svg>上报血缘事件</button>
+        </div>
+      </div>
+
+      <!-- 查询条件 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">数据集：</span>
+          <input class="input w-[340px]" value="GH4169 高温合金 900℃ 持久性能数据集" />
+          <span class="text-[13px] text-muted-foreground">方向：</span>
+          <button class="select-trigger w-[110px]"><span class="select-value text-[13px]">双向</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">深度：</span>
+          <button class="select-trigger w-[90px]"><span class="select-value text-[13px]">3</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <div class="ml-auto flex items-center gap-2">
+            <label class="flex items-center gap-1.5 text-[13px] text-muted-foreground"><input type="checkbox" class="checkbox size-3.5" checked />显示缺失边</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <!-- 图 -->
+        <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+          <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+            <div class="text-[13px] font-semibold">血缘图</div>
+            <span class="text-[12px] text-muted-foreground">节点 10 · 边 10</span>
+            <span class="flex-1"></span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm bg-info-700"></span>采集 / 来源</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm" style="background:#7c3aed"></span>加工 / 转换</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm" style="background:#059669"></span>数据集 / 产出</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm bg-warn-700"></span>人工补录</span>
+          </div>
+          <div class="mev-flow-canvas h-[440px]">
+            <div class="relative h-[420px] w-[1080px]">
+                <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1080 420" aria-hidden="true">
+                  <defs><marker id="lineage-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" class="fill-gray-400"></path></marker></defs>
+                  <line class="mev-flow-edge" x1="200" y1="63" x2="228" y2="139" marker-end="url(#lineage-arrow)"></line>
+                  <line class="mev-flow-edge" x1="200" y1="217" x2="228" y2="139" marker-end="url(#lineage-arrow)"></line>
+                  <line class="mev-flow-edge" x1="200" y1="371" x2="228" y2="139" marker-end="url(#lineage-arrow)"></line>
+                  <line class="mev-flow-edge" x1="408" y1="139" x2="436" y2="63" marker-end="url(#lineage-arrow)"></line>
+                  <line class="mev-flow-edge" x1="408" y1="139" x2="436" y2="259" marker-end="url(#lineage-arrow)"></line>
+                  <path class="mev-flow-edge" data-broken="true" d="M528 90 V150 H396 V259 H436" marker-end="url(#lineage-arrow)"></path>
+                  <line class="mev-flow-edge" x1="616" y1="259" x2="644" y2="139" marker-end="url(#lineage-arrow)"></line>
+                  <line class="mev-flow-edge" x1="824" y1="139" x2="852" y2="63" marker-end="url(#lineage-arrow)"></line>
+                  <path class="mev-flow-edge" d="M824 371 H838 V63 H852" marker-end="url(#lineage-arrow)"></path>
+                  <line class="mev-flow-edge" x1="616" y1="259" x2="852" y2="259" marker-end="url(#lineage-arrow)"></line>
+                </svg>
+
+                <button class="mev-flow-node w-[176px]" style="left:24px;top:36px" data-tone="in" data-go="trace-events.html">
+                  <span class="mev-flow-ico"><svg data-icon="upload"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">试验机 #07 原始采集</span><span class="mev-flow-sub block">collect · 2026-10-18</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:24px;top:190px" data-tone="in" data-go="trace-events.html">
+                  <span class="mev-flow-ico"><svg data-icon="file-text"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">持久试验检测报告</span><span class="mev-flow-sub block">parse · OCR · 2026-10-19</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:24px;top:344px" data-tone="in" data-go="trace-events.html">
+                  <span class="mev-flow-ico"><svg data-icon="book-open"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">GB/T 2039 试验方法</span><span class="mev-flow-sub block">reference · 标准条款</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:232px;top:112px" data-tone="trans" data-go="trace-events.html">
+                  <span class="mev-flow-ico"><svg data-icon="filter"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">清洗与单位归一</span><span class="mev-flow-sub block">transform · data-integrity@2.1.0</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:440px;top:36px" data-tone="warn" data-go="trace-events.html">
+                  <span class="mev-flow-ico"><svg data-icon="tags"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">性能标注</span><span class="mev-flow-sub block">annotate · 人工补录 · 指纹断点</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:440px;top:232px" data-tone="out" data-selected="true" data-go="dataset-detail.html">
+                  <span class="mev-flow-ico"><svg data-icon="database"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">数据集 v4</span><span class="mev-flow-sub block">GH4169 持久性能 · 18,420 条</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:648px;top:112px" data-tone="trans" data-go="eval-task-detail.html">
+                  <span class="mev-flow-ico"><svg data-icon="list-checks"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">评价任务</span><span class="mev-flow-sub block">evaluate · 2026-11-27 09:10</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:648px;top:344px" data-tone="in" data-go="trace-credentials.html">
+                  <span class="mev-flow-ico"><svg data-icon="badge-check"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">节点签名凭证</span><span class="mev-flow-sub block">authorize · C-2026-0093</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:856px;top:36px" data-tone="out" data-go="eval-report-detail.html">
+                  <span class="mev-flow-ico"><svg data-icon="file-check-2"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">评价报告 @v3</span><span class="mev-flow-sub block">publish · A 级 · 已锚定</span></span>
+                </button>
+                <button class="mev-flow-node w-[176px]" style="left:856px;top:232px" data-tone="out" data-go="repro-task-detail.html">
+                  <span class="mev-flow-ico"><svg data-icon="box"></svg></span>
+                  <span class="min-w-0"><span class="mev-flow-name block">复现要素快照</span><span class="mev-flow-sub block">repro · 完备率 0.875</span></span>
+                </button>
+              </div>
+          </div>
+        </div>
+
+        <!-- 右侧详情 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="mev-flow-ico" data-tone="out" style="--tone:#059669;--tone-bg:#ecfdf5"><svg data-icon="database"></svg></span>
+              <div class="min-w-0"><div class="truncate text-[13px] font-semibold">数据集 v4</div><div class="truncate text-[11px] text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集</div></div>
+              <span class="pill pill-ok ml-auto">生效</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>标识</dt><dd class="mono break-all">urn:mat:ds:node03:frontier:000007</dd>
+              <dt>指纹</dt><dd class="mono break-all">sha256:9f3c1a76…a71e</dd>
+              <dt>节点</dt><dd>西部材料节点</dd>
+              <dt>事件数</dt><dd>10（人工补录 1）</dd>
+              <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span></dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">关键事件齐备度</span><span class="pill pill-warn ml-auto">0.82</span></div>
+            <div class="space-y-1.5 text-[13px]">
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="circle-check" class="size-3.5 text-success-700"></svg>collect 采集</span><span class="text-[11px] text-muted-foreground tabular-nums">2026-10-18</span></div>
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="circle-check" class="size-3.5 text-success-700"></svg>parse 解析</span><span class="text-[11px] text-muted-foreground tabular-nums">2026-10-19</span></div>
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="circle-check" class="size-3.5 text-success-700"></svg>transform 转换</span><span class="text-[11px] text-muted-foreground tabular-nums">2026-10-20</span></div>
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="triangle-alert" class="size-3.5 text-warn-700"></svg>annotate 标注</span><span class="pill pill-warn">人工补录</span></div>
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="circle-check" class="size-3.5 text-success-700"></svg>evaluate 评价</span><span class="text-[11px] text-muted-foreground tabular-nums">2026-11-27</span></div>
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="circle-check" class="size-3.5 text-success-700"></svg>authorize 授权</span><span class="text-[11px] text-muted-foreground tabular-nums">2026-11-26</span></div>
+              <div class="flex items-center justify-between"><span class="flex items-center gap-2"><svg data-icon="circle-check" class="size-3.5 text-success-700"></svg>publish 发布</span><span class="text-[11px] text-muted-foreground tabular-nums">2026-11-27</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">人工补录事件权重减半；该事件的输入指纹与上游输出指纹不衔接，计入 TRU-04 扣分。补传参数快照后可恢复。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">影响面</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">上游节点</div><div class="text-lg font-bold tabular-nums">3</div><div class="text-[11px] text-muted-foreground">最深 2 层</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">下游节点</div><div class="text-lg font-bold tabular-nums">4</div><div class="text-[11px] text-muted-foreground">最深 3 层</div></div>
+            </div>
+            <div class="mt-3 flex gap-2">
+              <button class="btn btn-outline btn-sm flex-1" data-go="trace-events.html"><svg data-icon="list"></svg>事件清单</button>
+              <button class="btn btn-outline btn-sm flex-1" data-go="trace-proofs.html"><svg data-icon="shield-check"></svg>存证核验</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：上报血缘事件 -->
+<div class="dialog" id="dlg-event" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-event-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-event-title">上报血缘事件</div>
+      <div class="dialog-description">单批最多 500 条；按事件 ID + 载荷哈希幂等；指纹不衔接的事件会被受理并标记断点。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">数据集</div><input class="input" value="urn:mat:ds:node03:frontier:000007" readonly /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">来源</div><button class="select-trigger w-full"><span class="select-value text-[13px]">人工补录（manual）</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">事件（JSON Lines）</div>
+        <textarea class="input h-40 w-full resize-none py-1.5 font-mono text-[12px] leading-5" spellcheck="false">{"event_id":"evt-2026-11-20-041","event_type":"annotate","from":"dataset:urn:mat:ds:node03:frontier:000007@v3","to":"dataset:urn:mat:ds:node03:frontier:000007@v4","operator":"performance-annotator","operator_ver":"1.6.2","actor":"zhangqm","occurred_at":"2026-11-20T08:12:00Z","input_fingerprint":"sha256:…","output_fingerprint":"sha256:…","params_uri":"mev/params/annotate/2026-11-20-041.yaml"}</textarea>
+        <div class="text-[11px] text-muted-foreground">人工补录需填写操作者并计入完整度折扣。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已受理 1 条；存证链序号 184,242" data-toast-type="success">提交</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

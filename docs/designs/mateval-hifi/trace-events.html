@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>血缘事件 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/trace/events">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="git-commit-horizontal" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">血缘事件</h2>
+          <div class="text-xs text-muted-foreground">溯源认证 / 采集、加工、评价与发布事件的指纹衔接与存证状态</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出当前筛选下的 10 条事件（JSON Lines）" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-report"><svg data-icon="plus"></svg>批量上报</button>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">数据集：</span>
+          <button class="select-trigger w-[260px]"><span class="select-value text-[13px]">全部数据集</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">事件类型：</span>
+          <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">全部类型</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">来源：</span>
+          <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">全部来源</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">存证状态：</span>
+          <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">时间范围：</span>
+          <input class="input w-[136px] tabular-nums" value="2026-10-01" aria-label="开始日期" />
+          <span class="text-[13px] text-muted-foreground">至</span>
+          <input class="input w-[136px] tabular-nums" value="2026-11-27" aria-label="结束日期" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">指纹不衔接的事件会被受理并标记断点，计入 TRU-04 扣分；存证缺失的事件需补传载荷哈希后才能入链。</span>
+        </div>
+      </div>
+
+      <!-- 列表卡：工具条 + 表格 + 分页 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">血缘事件</div>
+          <span class="text-[12px] text-muted-foreground">共 48,246 条</span>
+          <span class="pill pill-warn">人工补录 2</span>
+          <span class="pill pill-err">断点 1</span>
+          <span class="pill pill-err">存证缺失 1</span>
+          <span class="flex-1"></span>
+          <input class="input w-[240px]" placeholder="事件 ID / 数据集 / 指纹前缀" />
+          <button class="btn btn-outline btn-sm" data-toast="已向 1 条存证缺失事件所属节点发起补证" data-toast-type="info"><svg data-icon="upload"></svg>批量补证</button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">事件 ID<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">事件类型</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">来源</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">算子@版本</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">操作者</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">发生时间<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">存证</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">连续性</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">作废</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-27-019</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">7075-T651 铝合金厚板疲劳裂纹扩展数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000057</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">score-aggregator</div><div class="text-[11px] text-muted-foreground">@3.0.2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">system<div class="text-[11px] text-muted-foreground">主平台 · 调度器</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-27 10:15</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">已入链</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,246 · 待锚定</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-1">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-1" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">JSON</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-27-019">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-27-019",
+  "event_type": "evaluate",
+  "dataset": "urn:mat:ds:node02:nonferrous:000057@v1",
+  "task": "mev.evaltask.2d84b6f1",
+  "phase": "started",
+  "operator": "score-aggregator",
+  "operator_ver": "3.0.2",
+  "actor": "system:center",
+  "occurred_at": "2026-11-27T10:15:03+08:00",
+  "input_fingerprint": "sha256:0c07c7d6e8e9cea68706d5ec38f2dd53263bb3cc99bd11d52dcd00aa0f4bf18b",
+  "output_fingerprint": null,
+  "params_uri": "mev/params/evaluate/2d84b6f1.yaml",
+  "chain_seq": 184246,
+  "anchor_batch": null
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-26-093 · validate</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:0c07c7d6…f18b</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:0c07c7d6…f18b</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="text-muted-foreground">任务进行中（指标计算 · 62%），结束时写入</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-main">已入链</span><span class="ml-2 mono text-gray-500">链序号 184,246 · 等待 11:00 批次锚定</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="eval-task-detail.html">查看任务进度</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-27-018</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">publish</span><span class="ml-1.5 text-muted-foreground">发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">report-publisher</div><div class="text-[11px] text-muted-foreground">@2.3.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">system<div class="text-[11px] text-muted-foreground">node03 · 服务账号</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-27 09:42</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,241</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-2">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-2" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">JSON</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-27-018">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-27-018",
+  "event_type": "publish",
+  "dataset": "urn:mat:ds:node03:frontier:000007@v4",
+  "from": "report:mev.evalreport.5b2d8c41@v3",
+  "to": "dataset:urn:mat:ds:node03:frontier:000007@v4",
+  "operator": "report-publisher",
+  "operator_ver": "2.3.1",
+  "actor": "system:node03",
+  "occurred_at": "2026-11-27T09:42:10+08:00",
+  "input_fingerprint": "sha256:41be0c2da5fcda0c2cee9660b7fc29f5649e3c68aad48e20e950137c9891d0f9",
+  "output_fingerprint": "sha256:5412116845d4cdd0a4b9f63c4c9273ee0c2b49b0f8512d65b76a2b1776334aaa",
+  "params_uri": "mev/params/publish/5b2d8c41.yaml",
+  "chain_seq": 184241,
+  "anchor_batch": "B-2026-11-27-03"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-27-011 · evaluate</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:41be0c2d…d0f9</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:41be0c2d…d0f9</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:54121168…4aaa</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 184,241 · B-2026-11-27-03</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-lineage.html">在血缘图中定位</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-27-011</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">evaluate</span><span class="ml-1.5 text-muted-foreground">评价</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">score-aggregator</div><div class="text-[11px] text-muted-foreground">@3.0.2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">system<div class="text-[11px] text-muted-foreground">主平台 · 调度器</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-27 09:24</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,220</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-3">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-3" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">JSON</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-27-011">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-27-011",
+  "event_type": "evaluate",
+  "dataset": "urn:mat:ds:node03:frontier:000007@v4",
+  "task": "mev.evaltask.7c1f9a3e",
+  "phase": "completed",
+  "operator": "score-aggregator",
+  "operator_ver": "3.0.2",
+  "actor": "system:center",
+  "occurred_at": "2026-11-27T09:24:32+08:00",
+  "input_fingerprint": "sha256:9f3c1a76e2b8a71e9a08f1af465f1f07d33d931de8f71af45ecbe957751ca71e",
+  "output_fingerprint": "sha256:41be0c2da5fcda0c2cee9660b7fc29f5649e3c68aad48e20e950137c9891d0f9",
+  "params_uri": "mev/params/evaluate/7c1f9a3e.yaml",
+  "evidence_rows": [184221, 184240],
+  "chain_seq": 184220,
+  "anchor_batch": "B-2026-11-27-03"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-26-077 · authorize</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:9f3c1a76…a71e</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:9f3c1a76…a71e</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:41be0c2d…d0f9</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 184,220–184,240 · B-2026-11-27-03</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="eval-task-detail.html">查看评价任务</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-27-006</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">Q235B 热轧钢板力学性能汇总</div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000318</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">annotate</span><span class="ml-1.5 text-muted-foreground">标注</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">Agent</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">llm-annotator</div><div class="text-[11px] text-muted-foreground">@1.4.0</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">agent-03</div><div class="text-[11px] text-muted-foreground">node01 · 节点 Agent</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-27 08:30</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,212</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-4">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-4" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-info">Agent</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-27-006">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-27-006",
+  "event_type": "annotate",
+  "dataset": "urn:mat:ds:node01:steel:000318@v5",
+  "from": "dataset:urn:mat:ds:node01:steel:000318@v5",
+  "to": "dataset:urn:mat:ds:node01:steel:000318@v5",
+  "operator": "llm-annotator",
+  "operator_ver": "1.4.0",
+  "actor": "agent-03@node01",
+  "model": "qwen3-32b@2026-10",
+  "occurred_at": "2026-11-27T08:30:41+08:00",
+  "input_fingerprint": "sha256:f63398a965556381900514200e7fc3a4ee428916e1f829e03c9e0e9e01f2c666",
+  "output_fingerprint": "sha256:f63398a965556381900514200e7fc3a4ee428916e1f829e03c9e0e9e01f2c666",
+  "params_uri": "mev/params/annotate/agent-03/2026-11-27-006.yaml",
+  "annotated_fields": ["grade_note", "test_standard"],
+  "chain_seq": 184212,
+  "anchor_batch": "B-2026-11-27-02"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-26-130 · validate</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:f63398a9…c666</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:f63398a9…c666</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:f63398a9…c666</span><span class="ml-2 text-muted-foreground">元数据层标注，数据指纹不变</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 184,212 · B-2026-11-27-02</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="gen-assay-detail.html">查看 AI 生成鉴定</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-lineage.html">在血缘图中定位</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-26-077</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">authorize</span><span class="ml-1.5 text-muted-foreground">授权</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">node-signer</div><div class="text-[11px] text-muted-foreground">@1.2.0</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">吴数据<div class="text-[11px] text-muted-foreground">node03 · 节点用户</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-26 17:12</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,190</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-5">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-5" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">JSON</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-26-077">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-26-077",
+  "event_type": "authorize",
+  "dataset": "urn:mat:ds:node03:frontier:000007@v4",
+  "operator": "node-signer",
+  "operator_ver": "1.2.0",
+  "actor": "wusj@node03",
+  "occurred_at": "2026-11-26T17:12:05+08:00",
+  "input_fingerprint": "sha256:9f3c1a76e2b8a71e9a08f1af465f1f07d33d931de8f71af45ecbe957751ca71e",
+  "output_fingerprint": "sha256:9f3c1a76e2b8a71e9a08f1af465f1f07d33d931de8f71af45ecbe957751ca71e",
+  "credential": "urn:mat:cred:node03:C-2026-0093",
+  "signature_digest": "sha256:2853e0f092a0897dbc33b66c85d08c4769403082b3d352d21b6a9af1722890aa",
+  "signature_alg": "Ed25519",
+  "chain_seq": 184190,
+  "anchor_batch": "B-2026-11-26-05"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-20-041 · annotate</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:9f3c1a76…a71e</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:9f3c1a76…a71e</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:9f3c1a76…a71e</span><span class="ml-2 text-muted-foreground">签名后指纹不变</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 184,190 · B-2026-11-26-05</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-credentials.html">查看凭证 C-2026-0093</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-26-093</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">7075-T651 铝合金厚板疲劳裂纹扩展数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000057</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">validate</span><span class="ml-1.5 text-muted-foreground">校验</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">task2-template-validator</div><div class="text-[11px] text-muted-foreground">@1.4.0</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">system<div class="text-[11px] text-muted-foreground">node02 · 服务账号</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-26 16:30</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,188</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-6">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-6" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">JSON</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-26-093">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-26-093",
+  "event_type": "validate",
+  "dataset": "urn:mat:ds:node02:nonferrous:000057@v1",
+  "operator": "task2-template-validator",
+  "operator_ver": "1.4.0",
+  "actor": "system:node02",
+  "template_ref": "mat.aluminum.tpl.fatigue@1.2.0",
+  "occurred_at": "2026-11-26T16:30:18+08:00",
+  "input_fingerprint": "sha256:8f297a34c0a5ef8fdff61b25fbbe0246a4beb3e642d3dbf4eae5b8ddcba75ca6",
+  "output_fingerprint": "sha256:0c07c7d6e8e9cea68706d5ec38f2dd53263bb3cc99bd11d52dcd00aa0f4bf18b",
+  "result": { "passed": 1114, "failed": 6, "rule": "TPL-REQ-012" },
+  "chain_seq": 184188,
+  "anchor_batch": "B-2026-11-26-05"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-26-088 · transform</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:8f297a34…5ca6</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:8f297a34…5ca6</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:0c07c7d6…f18b</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 184,188 · B-2026-11-26-05</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="rel-check-detail.html">校验明细</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-25-058</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TP2 紫铜管材高温蠕变试验数据</div><div class="mono text-gray-500">urn:mat:ds:center:inorganic:000113</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">transform</span><span class="ml-1.5 text-muted-foreground">转换</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">人工补录</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">unit-normalizer</div><div class="text-[11px] text-muted-foreground">@2.0.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">张晓明<div class="text-[11px] text-muted-foreground">材料中心 · 评价运营</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-25 14:20</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">缺失</span><div class="mt-0.5 text-[11px] text-muted-foreground">未入链</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-7">详情</button>
+                    <button class="btn btn-ghost btn-text" data-toast="该事件尚无存证记录，补传载荷哈希后可核验" data-toast-type="warning">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-7" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-warn">人工补录</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-25-058">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-25-058",
+  "event_type": "transform",
+  "dataset": "urn:mat:ds:center:inorganic:000113@v3",
+  "operator": "unit-normalizer",
+  "operator_ver": "2.0.1",
+  "actor": "zhangxm",
+  "occurred_at": "2026-11-25T14:20:57+08:00",
+  "input_fingerprint": "sha256:46751989e25264d775fe4a524b61c5a5bc04abbd3728b5d3dd3456b4fe4a7833",
+  "output_fingerprint": "sha256:5e8615c29455aee8f546e180026988d3a41b4b9ab98aceaec2d567f618114f35",
+  "params_uri": null,
+  "payload_hash": null,
+  "attestation": "missing"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">衔接一致</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-11-24-102 · parse</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:46751989…7833</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:46751989…7833</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:5e8615c2…4f35</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-err">缺失</span><span class="ml-2 mono text-gray-500">payload_hash 为空，未入链</span></dd>
+                      </dl>
+                      <div class="alert-bar alert-bar-err mt-3 mb-0"><svg data-icon="octagon-x" class="size-4"></svg><span>存证缺失：上报时未携带载荷哈希与参数快照，事件无法入链、不可验签，TRU-03 存证覆盖率按未覆盖计。补传载荷后将从当前链尾重新入链。</span></div>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-primary btn-sm" data-toast="补证请求已登记，等待主平台补传载荷" data-toast-type="success"><svg data-icon="upload"></svg>补传载荷</button>
+                        <button class="btn btn-outline btn-sm" data-go="eval-report-detail.html">查看受影响报告</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-25-044</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">Q235B 热轧钢板力学性能汇总</div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000318</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">collect</span><span class="ml-1.5 text-muted-foreground">采集</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">batch-collector</div><div class="text-[11px] text-muted-foreground">@1.8.4</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">system<div class="text-[11px] text-muted-foreground">node01 · 服务账号</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-25 11:35</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 184,077</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-8">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-8" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">JSON</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-25-044">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-25-044",
+  "event_type": "collect",
+  "dataset": "urn:mat:ds:node01:steel:000318@v4",
+  "operator": "batch-collector",
+  "operator_ver": "1.8.4",
+  "actor": "system:node01",
+  "source_uri": "node01://raw/steel/q235b/2026-11-batch/",
+  "source_files": 312,
+  "occurred_at": "2026-11-25T11:35:02+08:00",
+  "input_fingerprint": null,
+  "output_fingerprint": "sha256:86a6893aa6a2693e5d2b72fa71f54fb3c41f6c6e4f4061c886d54f79644c9d44",
+  "records": 2360,
+  "chain_seq": 184077,
+  "anchor_batch": "B-2026-11-25-02"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-ok ml-auto">起点事件</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="text-muted-foreground">无（原始采集，来源为试验机 #11–#14 原始文件）</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="text-muted-foreground">不适用</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:86a6893a…9d44</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 184,077 · B-2026-11-25-02</span></dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-lineage.html">在血缘图中定位</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border bg-warn-50/40 transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-11-20-041</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">annotate</span><span class="ml-1.5 text-muted-foreground">标注</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">人工补录</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">performance-annotator</div><div class="text-[11px] text-muted-foreground">@1.6.2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">吴数据<div class="text-[11px] text-muted-foreground">node03 · 节点用户</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-11-20 08:12</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 183,731</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">断点</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-9">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-9" data-layer>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-warn">人工补录</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-11-20-041">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-11-20-041",
+  "event_type": "annotate",
+  "dataset": "urn:mat:ds:node03:frontier:000007@v4",
+  "from": "dataset:urn:mat:ds:node03:frontier:000007@v3",
+  "to": "dataset:urn:mat:ds:node03:frontier:000007@v4",
+  "operator": "performance-annotator",
+  "operator_ver": "1.6.2",
+  "actor": "wusj@node03",
+  "occurred_at": "2026-11-20T08:12:00+08:00",
+  "input_fingerprint": "sha256:075f3e17d587011f5c06d98be38b013f888b7ce8d71e988f19e0c9ac0ae676f9",
+  "output_fingerprint": "sha256:9f3c1a76e2b8a71e9a08f1af465f1f07d33d931de8f71af45ecbe957751ca71e",
+  "params_uri": null,
+  "annotated_fields": ["performance_class", "spec_note"],
+  "chain_seq": 183731,
+  "anchor_batch": "B-2026-11-20-02"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><button class="badge badge-outline ml-auto">R-TRU-04-01</button><span class="pill pill-err">指纹断点</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-10-20-033 · transform</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:a745c4e3…99fb</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono text-error-700">sha256:075f3e17…76f9</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:9f3c1a76…a71e</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 183,731 · B-2026-11-20-02</span></dd>
+                      </dl>
+                      <div class="alert-bar alert-bar-warn mt-3 mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>输入指纹与上游输出指纹不衔接：补录前曾在本机表格中整理且未登记事件，参数快照缺失。按 R-TRU-04-01 记为断点，该事件完整度权重减半并计入 TRU-04 扣分；补传参数快照后可恢复。</span></div>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-primary btn-sm" data-toast="已向西部材料节点发起补证：补传参数快照" data-toast-type="info"><svg data-icon="upload"></svg>催补参数快照</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-lineage.html">在血缘图中定位</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">存证核验</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">evt-2026-10-19-012</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">parse</span><span class="ml-1.5 text-muted-foreground">解析</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">流水线</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">ocr-parser</div><div class="text-[11px] text-muted-foreground">@2.1.1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">system<div class="text-[11px] text-muted-foreground">node03 · 服务账号</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">2026-10-19 09:30</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已锚定</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">链序号 180,986</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">正常</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已作废</span><div class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">10-19 10:02</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-open="evt-detail-10">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据</button>
+                  </div>
+                </td>
+              </tr>
+              <tr id="evt-detail-10" data-layer hidden>
+                <td colspan="12" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">事件载荷</span><span class="pill pill-gray">已作废</span><button class="btn btn-ghost btn-text ml-auto" data-copy="evt-2026-10-19-012">复制事件 ID</button></div>
+                      <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "event_id": "evt-2026-10-19-012",
+  "event_type": "parse",
+  "dataset": "urn:mat:ds:node03:frontier:000007@v2",
+  "operator": "ocr-parser",
+  "operator_ver": "2.1.1",
+  "actor": "system:node03",
+  "occurred_at": "2026-10-19T09:30:15+08:00",
+  "input_fingerprint": "sha256:ccf586c6e919572e2dd2fca4a57ce93286f11355dbc42b9e8ad55364d324a6a4",
+  "output_fingerprint": "sha256:4a6833592d36796759ada7b5cf8e6e2f896140a423234d78decdb8075ebd68f9",
+  "voided_at": "2026-10-19T10:02:40+08:00",
+  "voided_by": "evt-2026-10-19-014",
+  "void_reason": "ocr-engine-upgrade",
+  "chain_seq": 180986,
+  "anchor_batch": "B-2026-10-19-01"
+}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="mb-1.5 flex items-center gap-2"><span class="text-[13px] font-semibold">指纹衔接核对</span><span class="pill pill-gray ml-auto">已作废 · 不参与计算</span></div>
+                      <dl class="desc-grid grid-cols-[112px_minmax(0,1fr)]">
+                        <dt>上游事件</dt><dd><span class="mono">evt-2026-10-18-004 · collect</span></dd>
+                        <dt>上游输出指纹</dt><dd><span class="mono">sha256:ccf586c6…a6a4</span></dd>
+                        <dt>本事件输入指纹</dt><dd><span class="mono">sha256:ccf586c6…a6a4</span></dd>
+                        <dt>本事件输出指纹</dt><dd><span class="mono">sha256:4a683359…68f9</span></dd>
+                        <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono text-gray-500">链序号 180,986 · B-2026-10-19-01</span></dd>
+                      </dl>
+                      <div class="alert-bar alert-bar-info mt-3 mb-0"><svg data-icon="info" class="size-4"></svg><span>该事件已于 2026-10-19 10:02 作废：OCR 引擎升级至 2.1.3 后重跑，由 evt-2026-10-19-014 替代。作废事件保留在链上以满足前向衔接，不参与血缘与评分计算。</span></div>
+                      <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button class="btn btn-outline btn-sm" data-close>收起</button>
+                        <button class="btn btn-outline btn-sm" data-go="trace-proofs.html">在存证核验中查看</button>
+                        <button class="btn btn-outline btn-sm" data-go="ops-audit.html">查看审计记录</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 48,246 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 3,217 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：批量上报 -->
+<div class="dialog" id="dlg-report" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-report-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-report-title">批量上报血缘事件</div>
+      <div class="dialog-description">JSON Lines，每行一个事件，单批最多 500 条；按事件 ID + 载荷哈希幂等，指纹不衔接的事件会被受理并标记断点。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">来源</div><button class="select-trigger w-full"><span class="select-value text-[13px]">流水线（pipeline）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">默认数据集</div><button class="select-trigger w-full"><span class="select-value text-[13px]">urn:mat:ds:node03:frontier:000007</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2"><div class="label text-[13px]">事件（JSON Lines）</div><span class="ml-auto text-[11px] text-muted-foreground">已粘贴 2 行 · 校验通过</span></div>
+        <textarea class="input h-40 w-full resize-none py-1.5 font-mono text-[12px] leading-5" spellcheck="false">{"event_id":"evt-2026-11-27-021","event_type":"repro","from":"dataset:urn:mat:ds:node03:frontier:000007@v4","to":"repro:mev.reprotask.6f2a9c14","operator":"repro-runner","operator_ver":"1.1.0","actor":"system:node03","occurred_at":"2026-11-27T10:15:00+08:00","input_fingerprint":"sha256:9f3c1a76e2b8a71e9a08f1af465f1f07d33d931de8f71af45ecbe957751ca71e","output_fingerprint":"sha256:5412116845d4cdd0a4b9f63c4c9273ee0c2b49b0f8512d65b76a2b1776334aaa","params_uri":"mev/params/repro/6f2a9c14.yaml"}
+{"event_id":"evt-2026-11-27-022","event_type":"annotate","from":"dataset:urn:mat:ds:node02:nonferrous:000057@v1","to":"dataset:urn:mat:ds:node02:nonferrous:000057@v1","operator":"llm-annotator","operator_ver":"1.4.0","actor":"agent-02@node02","occurred_at":"2026-11-27T10:18:00+08:00","input_fingerprint":"sha256:0c07c7d6e8e9cea68706d5ec38f2dd53263bb3cc99bd11d52dcd00aa0f4bf18b","output_fingerprint":"sha256:0c07c7d6e8e9cea68706d5ec38f2dd53263bb3cc99bd11d52dcd00aa0f4bf18b","params_uri":"mev/params/annotate/agent-02/2026-11-27-022.yaml"}</textarea>
+        <div class="text-[11px] text-muted-foreground">Agent 来源需填写 actor 与 params_uri；人工补录需填写操作者并计入完整度折扣。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-link" data-toast="事件上报模板已下载" data-toast-type="info">下载模板</button>
+      <span class="flex-1"></span>
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已受理 2 条；存证链序号 184,247–184,248，等待批次锚定" data-toast-type="success">提交</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

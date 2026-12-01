@@ -1,0 +1,544 @@
+﻿/**
+ * 运营域查询（工作台 / 侧栏状态卡共用）。
+ *
+ * 浏览器侧路径以 /api/mateval 为前缀（nginx 改写为后端 /api/v1/*）。
+ * 契约见 `backend/app/modules/ops/service.py::ops_dashboard`：
+ * `{datasets:{total,active_tasks}, metrics:{success_rate_30d,...},
+ *   grades:{distribution:{A,B,C,D,...}, total}, gate_hits:{count_30d},
+ *   trend:{labels, series:[{name,data}]}, todos:{open_disputes,pending_reviews,overdue_reviews},
+ *   alerts:[...]}`；字段缺失由调用方兜底显示 "—"。
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { API_BASE, apiDelete, apiGet, apiPost, apiPut, type PageData } from "@/lib/api";
+
+export interface DashboardTrendSeries {
+  name?: string;
+  data?: number[];
+}
+
+export interface DashboardTodoCounts {
+  open_disputes?: number;
+  pending_reviews?: number;
+  overdue_reviews?: number;
+}
+
+export interface DashboardAlert {
+  kind?: string;
+  id?: string;
+  title?: string;
+  detail?: string;
+  at?: string;
+  severity?: string;
+  target_type?: string;
+  target_id?: string;
+}
+
+export interface OpsDashboard {
+  datasets?: { total?: number; active_tasks?: number };
+  metrics?: {
+    window_days?: number;
+    tasks?: { total?: number; succeeded?: number; failed?: number };
+    success_rate?: number;
+    avg_duration_seconds?: number;
+    gate_hit_rate?: number;
+    gate_hits_count?: number;
+    recompute_avg_deviation?: number;
+  };
+  grades?: { distribution?: Record<string, number>; total?: number };
+  gate_hits?: { count_30d?: number };
+  trend?: { labels?: string[]; series?: DashboardTrendSeries[] };
+  todos?: DashboardTodoCounts;
+  alerts?: DashboardAlert[];
+}
+
+export function useOpsDashboard() {
+  return useQuery({
+    queryKey: ["ops-dashboard"],
+    queryFn: () => apiGet<OpsDashboard>(`${API_BASE}/ops/dashboard`),
+    // 工作台统计条与侧栏状态卡共用；失败时整卡降级为 "—"（不重试打扰）。
+    retry: 0,
+    staleTime: 60_000,
+  });
+}
+
+// ── 复核任务 ────────────────────────────────────────────────────────────────
+
+export interface ReviewDecision {
+  action?: "approve" | "reject" | "override";
+  note?: string;
+  overrides?: Record<string, number>;
+}
+
+export interface ReviewTaskItem {
+  review_id: string;
+  kind?: string;
+  target_type?: string;
+  target_id?: string;
+  task_id?: string | null;
+  title?: string;
+  assignee_id?: string | null;
+  assignee_role?: string | null;
+  status?: string;
+  decision?: ReviewDecision | null;
+  decided_by?: string | null;
+  decided_at?: string | null;
+  sla_due_at?: string | null;
+  workflow_instance_id?: string | null;
+  created_at?: string;
+}
+
+export interface ReviewTasksQuery {
+  page: number;
+  pageSize: number;
+  status?: string;
+  kind?: string;
+}
+
+export function useReviewTasks(query: ReviewTasksQuery) {
+  return useQuery({
+    queryKey: ["review-tasks", query],
+    queryFn: () =>
+      apiGet<PageData<ReviewTaskItem>>(`${API_BASE}/ops/review-tasks`, {
+        page: query.page,
+        page_size: query.pageSize,
+        status: query.status,
+        kind: query.kind,
+      }),
+  });
+}
+
+export function useReviewTask(id: string | undefined) {
+  return useQuery({
+    queryKey: ["review-task", id],
+    enabled: Boolean(id),
+    queryFn: () => apiGet<ReviewTaskItem>(`${API_BASE}/ops/review-tasks/${id}`),
+  });
+}
+
+export function useDecideReviewTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reviewId, decision }: { reviewId: string; decision: ReviewDecision }) =>
+      apiPost<ReviewTaskItem>(`${API_BASE}/ops/review-tasks/${reviewId}/decision`, decision),
+    onSuccess: (_data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["review-tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["review-task", vars.reviewId] });
+      void queryClient.invalidateQueries({ queryKey: ["ops-dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-report"] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-reports"] });
+    },
+  });
+}
+
+// ── 节点接入 ────────────────────────────────────────────────────────────────
+
+export interface NodeItem {
+  node_id: string;
+  name?: string;
+  kind?: string;
+  domains?: string[];
+  status?: string;
+  owner_dept_id?: string | null;
+  contact_name?: string | null;
+  contact_email?: string | null;
+  agent_base_url?: string | null;
+  registered_at?: string;
+  updated_at?: string;
+}
+
+export function useNodes(query: { page: number; pageSize: number }) {
+  return useQuery({
+    queryKey: ["ops-nodes", query],
+    queryFn: () => apiGet<PageData<NodeItem>>(`${API_BASE}/ops/nodes`, { page: query.page, page_size: query.pageSize }),
+  });
+}
+
+export function useCreateNode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      node_id: string;
+      name: string;
+      kind: "center" | "node";
+      domains: string[];
+      contact_name?: string;
+      contact_email?: string;
+      agent_base_url?: string;
+    }) => apiPost<{ node?: NodeItem; token?: string; node_token?: string }>(`${API_BASE}/ops/nodes`, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ops-nodes"] });
+      void queryClient.invalidateQueries({ queryKey: ["ops-dashboard"] });
+    },
+  });
+}
+
+export function useRotateNodeToken() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (nodeId: string) => apiPost<{ node_id?: string; token?: string }>(`${API_BASE}/ops/nodes/${nodeId}/token`, {}),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ops-nodes"] });
+    },
+  });
+}
+
+// ── 审计日志 ────────────────────────────────────────────────────────────────
+
+export interface AuditLogItem {
+  log_id: string;
+  actor_id?: string | null;
+  actor_type?: string;
+  actor_name?: string | null;
+  node_id?: string | null;
+  action?: string;
+  target_type?: string | null;
+  target_id?: string | null;
+  detail?: unknown;
+  trace_id?: string | null;
+  ip?: string | null;
+  occurred_at?: string;
+}
+
+export interface AuditLogsQuery {
+  page: number;
+  pageSize: number;
+  action?: string;
+  actorId?: string;
+  targetType?: string;
+  targetId?: string;
+}
+
+export function useAuditLogs(query: AuditLogsQuery) {
+  return useQuery({
+    queryKey: ["audit-logs", query],
+    queryFn: () =>
+      apiGet<PageData<AuditLogItem>>(`${API_BASE}/ops/audit-logs`, {
+        page: query.page,
+        page_size: query.pageSize,
+        action: query.action,
+        actor_id: query.actorId,
+        target_type: query.targetType,
+        target_id: query.targetId,
+      }),
+  });
+}
+
+// ── 指标总览 / 门控命中 ─────────────────────────────────────────────────────
+
+export interface MetricsOverview {
+  window_days?: number;
+  tasks?: number;
+  success_rate?: number;
+  avg_duration_seconds?: number;
+  gate_hit_rate?: number;
+  gate_hits_count?: number;
+  recompute_avg_deviation?: number;
+}
+
+export function useMetricsOverview() {
+  return useQuery({
+    queryKey: ["metrics-overview"],
+    queryFn: () => apiGet<MetricsOverview>(`${API_BASE}/ops/metrics/overview`),
+  });
+}
+
+export interface GateHitStatsItem {
+  gate?: string;
+  name?: string;
+  count?: number;
+  [key: string]: unknown;
+}
+
+export interface GateHitStats {
+  window_days?: number;
+  total?: number;
+  by_gate?: GateHitStatsItem[];
+}
+
+export function useGateHitStats() {
+  return useQuery({
+    queryKey: ["gate-hit-stats"],
+    queryFn: () => apiGet<GateHitStats>(`${API_BASE}/ops/gate-hits/stats`),
+  });
+}
+
+// ── 申诉仲裁 ────────────────────────────────────────────────────────────────
+
+export interface DisputeReviewRecord {
+  log_id?: string;
+  action?: string;
+  actor_id?: string;
+  actor_name?: string;
+  detail?: unknown;
+  occurred_at?: string;
+}
+
+export interface DisputeItem {
+  dispute_id: string;
+  report_id?: string;
+  indicator_id?: string | null;
+  scope?: string;
+  applicant_id?: string;
+  applicant_node_id?: string | null;
+  reason?: string;
+  requested_action?: string;
+  evidence_uris?: string[];
+  status?: string;
+  arbitration_result?: { upheld?: boolean; recompute_indicators?: string[]; note?: string } | null;
+  arbitrator_id?: string | null;
+  arbitrated_at?: string | null;
+  recompute_task_id?: string | null;
+  sla_hours?: number;
+  sla_due_at?: string;
+  workflow_instance_id?: string | null;
+  temporal_workflow_id?: string | null;
+  resolved_at?: string | null;
+  created_at?: string;
+  review_records?: DisputeReviewRecord[];
+}
+
+export function useDisputes(query: { page: number; pageSize: number; status?: string }) {
+  return useQuery({
+    queryKey: ["disputes", query],
+    queryFn: () =>
+      apiGet<PageData<DisputeItem>>(`${API_BASE}/ops/disputes`, {
+        page: query.page,
+        page_size: query.pageSize,
+        status: query.status,
+      }),
+  });
+}
+
+export function useDispute(id: string | undefined) {
+  return useQuery({
+    queryKey: ["dispute", id],
+    enabled: Boolean(id),
+    queryFn: () => apiGet<DisputeItem>(`${API_BASE}/ops/disputes/${id}`),
+  });
+}
+
+export function useCreateDispute() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      report_id: string;
+      scope: "report" | "indicator";
+      indicator_id?: string;
+      reason: string;
+      requested_action: "recompute" | "rule_review" | "withdraw";
+      evidence_uris?: string[];
+    }) => apiPost<DisputeItem>(`${API_BASE}/ops/disputes`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["disputes"] });
+      void qc.invalidateQueries({ queryKey: ["ops-dashboard"] });
+    },
+  });
+}
+
+export function useEvidenceReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      disputeId,
+      conclusion,
+      opinion,
+    }: {
+      disputeId: string;
+      conclusion: "upheld" | "rejected";
+      opinion: string;
+    }) => apiPost<DisputeItem>(`${API_BASE}/ops/disputes/${disputeId}/evidence-review`, { conclusion, opinion }),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ["disputes"] });
+      void qc.invalidateQueries({ queryKey: ["dispute", vars.disputeId] });
+    },
+  });
+}
+
+export function useArbitrateDispute() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      disputeId,
+      upheld,
+      recomputeIndicators,
+      note,
+    }: {
+      disputeId: string;
+      upheld: boolean;
+      recomputeIndicators: string[];
+      note: string;
+    }) =>
+      apiPost<DisputeItem>(`${API_BASE}/ops/disputes/${disputeId}/arbitrate`, {
+        upheld,
+        recompute_indicators: recomputeIndicators,
+        note,
+      }),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ["disputes"] });
+      void qc.invalidateQueries({ queryKey: ["dispute", vars.disputeId] });
+      void qc.invalidateQueries({ queryKey: ["ops-dashboard"] });
+    },
+  });
+}
+
+export function useWithdrawDispute() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (disputeId: string) => apiPost<DisputeItem>(`${API_BASE}/ops/disputes/${disputeId}/withdraw`, {}),
+    onSuccess: (_data, disputeId) => {
+      void qc.invalidateQueries({ queryKey: ["disputes"] });
+      void qc.invalidateQueries({ queryKey: ["dispute", disputeId] });
+    },
+  });
+}
+
+// ── 贡献计量 ────────────────────────────────────────────────────────────────
+
+export interface ContributionItem {
+  node_id: string;
+  dataset_id: string;
+  period?: string;
+  reuse_cnt?: number;
+  cite_cnt?: number;
+  download_cnt?: number;
+  model_gain?: number | null;
+  quality_grade?: string | null;
+  quality_factor?: number | null;
+  score?: number;
+  computed_at?: string;
+}
+
+export function useContributions(query: { page: number; pageSize: number; nodeId?: string; period?: string }) {
+  return useQuery({
+    queryKey: ["contributions", query],
+    queryFn: () =>
+      apiGet<PageData<ContributionItem>>(`${API_BASE}/ops/contributions`, {
+        page: query.page,
+        page_size: query.pageSize,
+        node_id: query.nodeId,
+        period: query.period,
+      }),
+  });
+}
+
+export function useRecomputeContributions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (period: string) => apiPost<unknown>(`${API_BASE}/ops/contributions/recompute`, { period }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["contributions"] });
+    },
+  });
+}
+
+// ── 复评策略与批量排程 ──────────────────────────────────────────────────────
+
+export interface ReevalPolicyItem {
+  id: number;
+  domain?: string | null;
+  grade: string;
+  interval_months: number;
+  fingerprint_change_reval?: boolean;
+  reval_delay_hours?: number;
+  enabled?: boolean;
+  created_by?: string;
+  created_at?: string;
+}
+
+export function useReevalPolicies() {
+  return useQuery({
+    queryKey: ["reeval-policies"],
+    queryFn: () => apiGet<ReevalPolicyItem[]>(`${API_BASE}/ops/reeval-policies`),
+  });
+}
+
+export function useUpsertReevalPolicy() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      domain: string | null;
+      grade: "A" | "B" | "C" | "D";
+      interval_months: number;
+      fingerprint_change_reval: boolean;
+      reval_delay_hours: number;
+      enabled: boolean;
+    }) => apiPut<ReevalPolicyItem>(`${API_BASE}/ops/reeval-policies`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["reeval-policies"] });
+    },
+  });
+}
+
+export interface BatchScheduleItem {
+  id: number;
+  name: string;
+  node_id?: string | null;
+  filter?: Record<string, unknown>;
+  cron: string;
+  scope?: string[];
+  enabled?: boolean;
+  last_run_at?: string | null;
+  created_by?: string;
+  created_at?: string;
+}
+
+export function useBatchSchedules(query: { page: number; pageSize: number }) {
+  return useQuery({
+    queryKey: ["batch-schedules", query],
+    queryFn: () =>
+      apiGet<PageData<BatchScheduleItem>>(`${API_BASE}/ops/batch-schedules`, {
+        page: query.page,
+        page_size: query.pageSize,
+      }),
+  });
+}
+
+export function useCreateBatchSchedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      node_id?: string;
+      filter?: Record<string, unknown>;
+      cron: string;
+      scope?: string[];
+      enabled?: boolean;
+    }) => apiPost<BatchScheduleItem>(`${API_BASE}/ops/batch-schedules`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["batch-schedules"] });
+    },
+  });
+}
+
+export function useUpdateBatchSchedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Partial<BatchScheduleItem> }) =>
+      apiPut<BatchScheduleItem>(`${API_BASE}/ops/batch-schedules/${id}`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["batch-schedules"] });
+    },
+  });
+}
+
+export function useDeleteBatchSchedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => apiDelete<unknown>(`${API_BASE}/ops/batch-schedules/${id}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["batch-schedules"] });
+    },
+  });
+}
+
+export function useRunBatchSchedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => apiPost<unknown>(`${API_BASE}/ops/batch-schedules/${id}/run`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["batch-schedules"] });
+      void qc.invalidateQueries({ queryKey: ["eval-tasks"] });
+    },
+  });
+}

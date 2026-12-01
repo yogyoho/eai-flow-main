@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复现任务详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/repro/tasks" data-crumb="复现任务详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头：返回 + 标题 + 状态 + 动作 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="repro-tasks.html" aria-label="返回复现任务列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="repeat" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">复现任务</h2>
+            <span class="pill pill-ok">成功</span><span class="pill pill-warn">3/17 超差</span><span class="pill pill-gray">REP</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · mev.reprotask.6f2a9c14 · 2026-11-26 17:02–17:48 · 发起人 张晓明</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-open="dlg-export"><svg data-icon="file-archive"></svg>导出任务包</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-import"><svg data-icon="upload"></svg>导入结果</button>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon-sm" data-menu="menu-repro" aria-label="更多操作"><svg data-icon="more-horizontal"></svg></button>
+            <div id="menu-repro" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+              <div class="menu-item" data-go="eval-report-detail.html">在评价报告中查看</div>
+              <div class="menu-item" data-go="trace-lineage.html">在血缘图中定位</div>
+              <div class="menu-item" data-copy="mev.reprotask.6f2a9c14">复制任务号</div>
+              <div class="menu-separator"></div>
+              <div class="menu-item" data-open="dlg-rerun">重新复现</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">成功</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">状态</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.82</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">成功率 · 14 / 17</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="percent" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3.1%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">平均偏差</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">超差样本</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="timer" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">46:12</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">耗时</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 执行进度 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="route" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">执行进度</span>
+              <span class="text-[12px] text-muted-foreground">样本 17 · 心跳 89 次 · 最后心跳 17:47:31</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">离线包</span><span class="pill pill-gray">repro-runner@1.1.0</span>
+            </div>
+            <div class="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_240px]">
+              <ol class="relative ml-3 border-l border-border">
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">下发</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">2026-11-26 17:02:14 · 3 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">离线包 <span class="mono">mev.repro.offline@2.3.0</span> 已下发至西部材料节点；运行器 repro-runner@1.1.0，参数 <span class="mono">mev/params/repro/6f2a9c14.yaml</span></div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">环境预检</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">17:02:17 · 42 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">镜像摘要一致；<span class="mono">environment.lock</span> 37 项依赖校验通过；数据快照指纹 <span class="mono">sha256:9f3c1a76…a71e</span> 校验通过；<span class="text-warn-700">随机种子未提供</span>，按确定性串行调度执行</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">执行</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">17:02:59 · 44 分 38 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">17 个样本串行执行；心跳 89 次，平均间隔 30 秒，最长间隔 48 秒（17:31:02–17:31:50）；无重试</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">结果回收</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">17:47:37 · 18 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">回收 17 份结果包，校验和全部通过；结果指纹 <span class="mono">sha256:54121168…4aaa</span>，存证链序号 183,904</div></li>
+                <li class="relative ml-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">偏差评定</span><span class="pill pill-warn ml-2">完成 · 3 超差</span><span class="ml-2 text-muted-foreground">17:47:55 · 31 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">容差 <span class="mono">mat.tolerance.mech@1.1</span>：14 个在容差内，3 个超差；成功率 0.82，平均偏差 3.1%</div></li>
+              </ol>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="mb-2 flex items-center justify-between text-[13px]"><span class="font-semibold">心跳</span><span class="text-[11px] text-muted-foreground tabular-nums">89 次</span></div>
+                <svg viewBox="0 0 120 32" class="h-8 w-[120px]" role="img" aria-label="心跳间隔趋势"><polyline stroke="#4f46e5" stroke-width="2" fill="none" points="2,24.4 13,22.2 24,25.6 35,23.3 46,24.4 57,4.2 68,24.4 79,26.7 90,23.3 101,24.4 112,25.6 118,24.4"></polyline></svg>
+                <div class="mt-1 text-[10.5px] text-muted-foreground">心跳间隔（秒）· 中位 30</div>
+                <dl class="mt-3 space-y-1.5 text-[12px]">
+                  <div class="flex items-center justify-between"><dt class="text-muted-foreground">平均间隔</dt><dd class="tabular-nums">30 秒</dd></div>
+                  <div class="flex items-center justify-between"><dt class="text-muted-foreground">最长间隔</dt><dd class="tabular-nums">48 秒</dd></div>
+                  <div class="flex items-center justify-between"><dt class="text-muted-foreground">丢拍</dt><dd class="tabular-nums text-success-700">0 次</dd></div>
+                  <div class="flex items-center justify-between"><dt class="text-muted-foreground">最后心跳</dt><dd class="tabular-nums">17:47:31</dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-compare-arrows" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">偏差明细</span>
+              <span class="text-[12px] text-muted-foreground">容差 ±5%（mat.tolerance.mech@1.1）</span>
+              <span class="flex-1"></span>
+              <div class="flex rounded-md border border-border p-0.5">
+                <button class="btn btn-primary btn-xs h-6 px-2 text-[12px]">全部 17</button>
+                <button class="btn btn-ghost btn-xs h-6 px-2 text-[12px]" data-toast="原型：仅显示 3 个超差样本" data-toast-type="info">仅看超差 3</button>
+              </div>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">样本指纹</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">指标</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">原始值</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">复现值</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">容差</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">偏差<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">是否在容差内</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:1a9c4be0d2f7a3c58e91b4d60a7f2c3e0b9d8a71e2f4c6d0e3a5b7c9d1f2e07e2">sha256:1a9c4be0…07e2</div><div class="text-[11px] text-muted-foreground">样本 S-02 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">40.6 h</td><td class="px-3 py-2 text-right tabular-nums">41.9 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">+3.2%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:7b3e6a8c0d1f4e7a9b2c5d8e0f3a6b9c1d4e7f0a2b5c8d1e4f7a0b3c6d9e2d411">sha256:7b3e6a8c…d411</div><div class="text-[11px] text-muted-foreground">样本 S-05 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">39.8 h</td><td class="px-3 py-2 text-right tabular-nums">39.1 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">−1.8%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25 bg-warn-50/40"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:c52f9d31e8a4b6f0d1c3e5a7b9d2f4e6a8c0b1d3f5a7e9c2b4d6f8a0b1c39a06">sha256:c52f9d31…9a06</div><div class="text-[11px] text-warn-700">样本 S-08 · 试验机 #07</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">700℃ / 450 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">96.2 h</td><td class="px-3 py-2 text-right tabular-nums">104.1 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right font-medium tabular-nums text-warn-700">+8.2%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">超差</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:0d84f2b57c9e1a3d6b8f0c2e4a7d9b1c3f5e8a0d2b4c6f8e1a3b5d7c9f0b7c3">sha256:0d84f2b5…b7c3</div><div class="text-[11px] text-muted-foreground">样本 S-01 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">42.3 h</td><td class="px-3 py-2 text-right tabular-nums">43.0 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">+1.7%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:9e6a1c7d3b5f8e2a4c6d8f0b1a3c5e7d9f2b4a6c8e0d1f3a5b7c9eb1c3d512fd">sha256:9e6a1c7d…12fd</div><div class="text-[11px] text-muted-foreground">样本 S-04 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">室温屈服强度 Rp0.2</div><div class="text-[11px] text-muted-foreground">20℃ · 纵向试样</div></td><td class="px-3 py-2 text-right tabular-nums">1,108 MPa</td><td class="px-3 py-2 text-right tabular-nums">1,121 MPa</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">+1.2%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25 bg-warn-50/40"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:4b1de90a6c2d7f4b8e1a5c9d3b7f0e2a4c6d8b1f3e5a7c9d2b4f6a8e0b1d3e850">sha256:4b1de90a…e850</div><div class="text-[11px] text-warn-700">样本 S-11 · 试验机 #07</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">900℃ / 120 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">37.4 h</td><td class="px-3 py-2 text-right tabular-nums">35.5 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right font-medium tabular-nums text-warn-700">−5.1%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">超差</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:f80c3b62a9d4e6f8c0b2a4d6e8f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9eb1d363ba">sha256:f80c3b62…63ba</div><div class="text-[11px] text-muted-foreground">样本 S-03 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">41.0 h</td><td class="px-3 py-2 text-right tabular-nums">40.7 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">−0.7%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:2d57a9e4c8b1f6d3a0c5e8b2d9f4a7c1e6b3d8f5a0c2e9b7d4f1a8c5e2b9f6c49e">sha256:2d57a9e4…c49e</div><div class="text-[11px] text-muted-foreground">样本 S-06 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">断后伸长率 A</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">15.2%</td><td class="px-3 py-2 text-right tabular-nums">15.9%</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">+4.6%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25 bg-warn-50/40"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:6c93b0f1d4a7e2c58b9f6d3a0c5e8b2d9f4a7c1e6b3d8f5a0c2e9b7d4f1a8c5a1f7">sha256:6c93b0f1…a1f7</div><div class="text-[11px] text-warn-700">样本 S-09 · 试验机 #07</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">持久寿命</div><div class="text-[11px] text-muted-foreground">650℃ / 700 MPa</div></td><td class="px-3 py-2 text-right tabular-nums">38.9 h</td><td class="px-3 py-2 text-right tabular-nums">36.4 h</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right font-medium tabular-nums text-warn-700">−6.4%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">超差</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="mono max-w-[136px] truncate" title="sha256:b8e4d7c2a1f5b3d9e7c4a0b6f2d8e5c3a9b1d7f4e0c6a2b8d5f1e3c9a7b4d05f02">sha256:b8e4d7c2…5f02</div><div class="text-[11px] text-muted-foreground">样本 S-07 · 试验机 #09</div></td><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">室温抗拉强度 Rm</div><div class="text-[11px] text-muted-foreground">20℃ · 纵向试样</div></td><td class="px-3 py-2 text-right tabular-nums">1,379 MPa</td><td class="px-3 py-2 text-right tabular-nums">1,386 MPa</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">±5%</td><td class="px-3 py-2 text-right tabular-nums">+0.5%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">容差内</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 17 条 · 容差内 14 · 超差 3</span>
+              <span class="flex-1"></span>
+              <span class="tabular-nums">第 1 / 2 页</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+            </div>
+          </div>
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-search" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">失败归因</span>
+              <span class="text-[12px] text-muted-foreground">3 个超差样本</span>
+            </div>
+            <div class="space-y-3 p-4">
+              <div class="flex flex-wrap items-center gap-1.5 text-[13px]"><span class="text-muted-foreground">归因：</span><span class="pill pill-warn">结果超差</span><span class="pill pill-gray">环境一致</span><span class="pill pill-gray">输入一致</span><span class="pill pill-gray">未超时</span></div>
+              <div class="text-[13px] leading-relaxed text-gray-800">3 个超差样本均为持久寿命（偏差 +8.2% / −5.1% / −6.4%），全部来自试验机 #07 的 650–900℃ 区间：该机载荷控制记录漂移 ±1.8%，校准凭证 C-2026-0071 将于 2026-12-05 到期。环境预检、输入指纹与执行时长均正常，判定为“结果超差”，不计入环境或输入异常。</div>
+              <div class="divide-y divide-border rounded-lg border border-border">
+                <div class="flex items-start gap-3 px-3 py-2.5"><span class="pill pill-warn mt-0.5">REP</span><div class="min-w-0 flex-1 text-[13px]"><div class="font-medium">复核试验机 #07 校准凭证与载荷控制记录，对 3 个超差样本重做复现</div><div class="text-[11px] text-muted-foreground">责任方：西部材料节点 · 期限 2026-12-11</div></div><button class="btn btn-ghost btn-text shrink-0" data-open="dlg-rerun">重做复现</button></div>
+                <div class="flex items-start gap-3 px-3 py-2.5"><span class="pill pill-warn mt-0.5">REP</span><div class="min-w-0 flex-1 text-[13px]"><div class="font-medium">补录随机种子与软件版本锁定文件</div><div class="text-[11px] text-muted-foreground">责任方：西部材料节点 · 期限 2026-12-04</div></div><button class="btn btn-ghost btn-text shrink-0" data-go="repro-tasks.html">去补录</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">执行环境</div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>执行器</dt><dd class="flex items-center gap-2"><span class="pill pill-gray">离线包</span><span class="text-[11px] text-muted-foreground">节点侧执行</span></dd>
+              <dt>运行节点</dt><dd>西部材料节点 <span class="mono text-gray-500">node03</span></dd>
+              <dt>镜像 digest</dt><dd class="mono flex items-center gap-1">sha256:8be4c1d2…c91d<button class="btn btn-ghost btn-text" data-copy="sha256:8be4c1d2a7f04e6b9d3c5a8e1f7b2d4c6e9a0b3d5f7c9e1a4b6d8c0f2a91d">复制</button></dd>
+              <dt>随机种子</dt><dd><span class="text-warn-700">未提供</span><span class="ml-2 text-[11px] text-muted-foreground">确定性串行调度</span></dd>
+              <dt>锁定文件</dt><dd class="mono break-all">environment.lock@v4</dd>
+              <dt>锁定文件指纹</dt><dd class="mono">sha256:d02a9e6b…7b31</dd>
+              <dt>运行器</dt><dd class="mono">repro-runner@1.1.0</dd>
+              <dt>参数文件</dt><dd class="mono break-all">mev/params/repro/6f2a9c14.yaml</dd>
+              <dt>结果指纹</dt><dd class="mono flex items-center gap-1">sha256:54121168…4aaa<button class="btn btn-ghost btn-text" data-copy="sha256:5412116845d4cdd0a4b9f63c4c9273ee0c2b49b0f8512d65b76a2b1776334aaa">复制</button></dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">容差配置</span><span class="pill pill-gray ml-auto">生效</span></div>
+            <div class="mb-3 font-mono text-[12px] tabular-nums break-all">mat.tolerance.mech@1.1</div>
+            <dl class="space-y-2 text-[13px]">
+              <div><dt class="text-[11px] text-muted-foreground">力学性能</dt><dd class="tabular-nums">相对误差 ±5%</dd></div>
+              <div><dt class="text-[11px] text-muted-foreground">化学成分</dt><dd>取绝对 / 相对较大者（≤ 0.02 wt% 或 ≤ 2%）</dd></div>
+              <div><dt class="text-[11px] text-muted-foreground">图像</dt><dd>专家一致性（≥ 2 / 3 专家一致）</dd></div>
+            </dl>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">发布：李清源 · 审批：赵审批 · 2026-09-15</div>
+            <button class="btn btn-outline btn-sm mt-3 w-full" data-go="config-profiles.html"><svg data-icon="sliders-horizontal"></svg>查看配置集</button>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">快照指纹</div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>快照号</dt><dd class="mono break-all">mev.reprosnap.3d81c2f9</dd>
+              <dt>数据集</dt><dd>GH4169 高温合金 900℃ 持久性能数据集 <span class="mono text-gray-500">v4</span></dd>
+              <dt>数据指纹</dt><dd class="mono flex items-center gap-1">sha256:9f3c1a76…a71e<button class="btn btn-ghost btn-text" data-copy="sha256:9f3c1a76e2b8a71e">复制</button></dd>
+              <dt>生成时间</dt><dd class="tabular-nums">2026-11-26 16:40</dd>
+              <dt>八要素</dt><dd class="tabular-nums">7 / 8 · 完备率 0.875</dd>
+            </dl>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:87.5%"></div></div>
+            <div class="mt-3 flex flex-wrap gap-1.5"><span class="pill pill-warn">缺失 随机种子</span><span class="pill pill-ok">其余 7 项已具备</span></div>
+            <button class="btn btn-ghost btn-text mt-1" data-go="repro-tasks.html">查看八要素明细</button>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">动作</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button class="btn btn-primary" data-open="dlg-export"><svg data-icon="file-archive"></svg>导出任务包</button>
+              <button class="btn btn-outline" data-open="dlg-import"><svg data-icon="upload"></svg>导入结果</button>
+            </div>
+            <div class="mt-2 divide-y divide-border">
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-open="dlg-rerun"><svg data-icon="repeat" class="size-4 text-gray-500"></svg><span class="flex-1">重新复现</span><span class="text-[12px] text-muted-foreground">3 个超差样本</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="file-text" class="size-4 text-gray-500"></svg><span class="flex-1">评价报告 @v3</span><span class="text-[12px] text-muted-foreground">REP 0.84</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="trace-events.html"><svg data-icon="git-commit-horizontal" class="size-4 text-gray-500"></svg><span class="flex-1">血缘事件</span><span class="text-[12px] text-muted-foreground">evt-2026-11-27-021</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<!-- 弹窗：导出任务包 -->
+<div class="dialog" id="dlg-export" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-export-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-export-title">导出任务包</div>
+      <div class="dialog-description"><span class="mono">mev.reprotask.6f2a9c14</span> · 打包为可在节点侧离线重放的 ZIP；高值数据只含指纹清单，不含明细。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">打包内容</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox size-3.5" checked disabled /><span class="flex-1"><span class="font-medium">任务描述</span><span class="text-[11px] text-muted-foreground">task.json · 执行器、抽样、超时、参数摘要</span></span><span class="pill pill-gray">必选</span></label>
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox size-3.5" checked /><span class="flex-1"><span class="font-medium">数据快照指纹清单</span><span class="text-[11px] text-muted-foreground">17 个样本 + 全量 18,420 条的指纹索引</span></span><span class="text-[11px] text-muted-foreground tabular-nums">1.2 MB</span></label>
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox size-3.5" checked /><span class="flex-1"><span class="font-medium">脚本与代码</span><span class="text-[11px] text-muted-foreground">fit-larson-miller@1.4.2 · repro-runner@1.1.0</span></span><span class="text-[11px] text-muted-foreground tabular-nums">4.8 MB</span></label>
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox size-3.5" checked /><span class="flex-1"><span class="font-medium">软件版本锁定文件</span><span class="text-[11px] text-muted-foreground">environment.lock@v4 · 37 项依赖 · sha256:d02a9e6b…7b31</span></span><span class="text-[11px] text-muted-foreground tabular-nums">18 KB</span></label>
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox size-3.5" checked /><span class="flex-1"><span class="font-medium">容差配置</span><span class="text-[11px] text-muted-foreground">mat.tolerance.mech@1.1</span></span><span class="text-[11px] text-muted-foreground tabular-nums">3 KB</span></label>
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox size-3.5" /><span class="flex-1"><span class="font-medium">结果包</span><span class="text-[11px] text-muted-foreground">17 份已回收结果 · sha256:54121168…4aaa</span></span><span class="text-[11px] text-muted-foreground tabular-nums">12.1 MB</span></label>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">格式</div><button class="select-trigger w-full"><span class="select-value text-[13px]">ZIP（含 manifest.json）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">加密</div><button class="select-trigger w-full"><span class="select-value text-[13px]">节点公钥加密</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="任务包已生成：6f2a9c14.bundle.zip（18.4 MB）" data-toast-type="success">导出</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：导入结果 -->
+<div class="dialog" id="dlg-import" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-import-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-import-title">导入结果</div>
+      <div class="dialog-description">导入离线包回传的结果包；按 任务号 + 样本指纹 + 结果指纹 幂等。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-8 text-center hover:border-main-400">
+        <svg data-icon="upload" class="size-6 text-gray-500"></svg>
+        <span class="text-[13px] text-muted-foreground">点击选择结果包，或拖拽到此处</span>
+        <span class="text-[11px] text-gray-500">支持 .zip / .jsonl，单文件不超过 200MB</span>
+      </label>
+      <div class="rounded-lg border border-border bg-gray-25 p-3 text-[12px] leading-5 text-gray-800">幂等说明：同一结果包重复导入时，已存在的样本按结果指纹跳过，并返回“新增 0 · 跳过 17 · 冲突 0”；结果指纹不一致的样本计为冲突，需人工裁定后才覆盖。</div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">来源</div><button class="select-trigger w-full"><span class="select-value text-[13px]">西部材料节点（离线包回传）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">结果包</div><input class="input mono" value="6f2a9c14.results.zip" readonly /></div>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />导入后自动重新评定偏差</label>
+      <div class="space-y-1.5"><div class="label text-[13px]">说明</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：试验机 #07 重做后的 3 个样本结果"></textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="导入完成：新增 3 · 跳过 14 · 冲突 0，已触发重新评定" data-toast-type="success">导入</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：重新复现 -->
+<div class="dialog" id="dlg-rerun" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-rerun-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-rerun-title">重新复现</div>
+      <div class="dialog-description">沿用同一快照与容差配置；只重做 3 个超差样本，其余 14 个结果携带自本任务。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>范围</dt><dd class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="rerun-scope" class="checkbox size-3.5" checked />仅 3 个超差样本（S-08 / S-11 / S-09）</label>
+          <label class="flex items-center gap-2"><input type="radio" name="rerun-scope" class="checkbox size-3.5" />全部 17 个样本</label>
+        </dd>
+        <dt>执行器</dt><dd><button class="select-trigger w-[220px]"><span class="select-value text-[13px]">离线包（节点侧执行）</span><svg data-icon="chevron-down"></svg></button></dd>
+        <dt>超时</dt><dd><input class="input w-[120px]" value="60 分钟" /></dd>
+        <dt>原因</dt><dd><textarea class="input h-20 w-full resize-none py-1.5">试验机 #07 校准凭证与载荷控制记录已复核，重做 3 个超差样本。</textarea></dd>
+      </dl>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="复现任务已创建，沿用快照 mev.reprosnap.3d81c2f9" data-toast-type="success">创建任务</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

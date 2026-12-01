@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算子 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/config/operators">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="blocks" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">算子</h2>
+          <div class="text-xs text-muted-foreground">规则治理 / 评价算子的注册、灰度发布与契约</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-go="config-indicators.html"><svg data-icon="book-marked"></svg>指标卡</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-operator-new"><svg data-icon="plus"></svg>注册算子</button>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">维度：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部维度</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">资源：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部资源</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[220px]" placeholder="算子标识 / 名称 / 入口" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">算子以镜像 digest 锁定；同一标识可多版本并存，灰度按评价任务 ID 哈希分流，命中灰度的任务使用新版本并留存证。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <label class="flex items-center gap-1.5 text-[13px] text-muted-foreground"><input type="checkbox" class="checkbox size-3.5" checked />含已退役</label>
+            <button class="btn btn-outline btn-sm" data-toast="已导出算子清单，共 27 个版本" data-toast-type="success"><svg data-icon="download"></svg>导出清单</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表卡 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">算子</div>
+          <span class="text-[12px] text-muted-foreground">共 27 个版本 · 本页 10 条 · 启用 7 · 灰度 1 · 草稿 1 · 已退役 1</span>
+          <span class="flex-1"></span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="pill pill-gray">cpu</span><span class="pill pill-warn">gpu</span><span class="pill pill-info">memory</span><span class="pill pill-main">io</span></span>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">算子<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">名称</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">适用维度</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">资源</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">入口</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">镜像 digest</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">灰度比例</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">tru-lineage-completeness</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.4.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">血缘完整率计算</div><div class="text-[11px] text-muted-foreground">齐备率 + 指纹衔接</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">cpu</span><div class="mt-0.5 text-[11px] text-muted-foreground">2c / 4g</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.tru.lineage:run</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:9e9f552a…50c6</span><button class="btn btn-ghost btn-text" data-copy="sha256:9e9f552a8c60b808e4078c34da31bd7b17f594927068e362b5cfe039fa6550c6">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">100%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">num-detector</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">2.1.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">数值检测器</div><div class="text-[11px] text-muted-foreground">校核算子 · 不绑定指标卡</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">cpu</span><div class="mt-0.5 text-[11px] text-muted-foreground">4c / 8g</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.rel.numdetect:run</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:fb70ea15…5f4c</span><button class="btn btn-ghost btn-text" data-copy="sha256:fb70ea1506987f8de2d574314681a95326e87c5cfe6a2bc690e42591dc375f4c">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">100%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">rel-reference-deviation</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">2.1.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">参考值偏差与离群</div><div class="text-[11px] text-muted-foreground">比对参考值库</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">cpu</span><div class="mt-0.5 text-[11px] text-muted-foreground">4c / 8g</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.rel.reference:deviate</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:2d31dcbe…f55e</span><button class="btn btn-ghost btn-text" data-copy="sha256:2d31dcbe77b163b8e4b4f46072ab8de62ab7f6034d31e00093ae4e302615f55e">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">100%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">task2-template-validator</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.4</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">模板校验</div><div class="text-[11px] text-muted-foreground">外部算子 · 课题 2 提供</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex gap-1"><span class="pill pill-gray">REL</span><span class="pill pill-gray">AIU</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">io</span><div class="mt-0.5 text-[11px] text-muted-foreground">外部接口</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">task2.validator.template:validate</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:0f13566e…5e82</span><button class="btn btn-ghost btn-text" data-copy="sha256:0f13566e303284b9e181c89aa1b08d0d2ee949720ea351e8da2327e50a3f5e82">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">100%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">repro-deviation</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.6.1</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">复现成功率与偏差</div><div class="text-[11px] text-muted-foreground">按快照重跑 + 容差判定</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REP</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">memory</span><div class="mt-0.5 text-[11px] text-muted-foreground">8c / 16g</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.rep.deviation:run</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:3e9e29ea…f518</span><button class="btn btn-ghost btn-text" data-copy="sha256:3e9e29ea5e3aa217351571f8cb8b824e918400d1e3bafc385eb57a79a0e5f518">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:80%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">80%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract-diff">对比契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">repro-deviation</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.6.2</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">复现成功率与偏差</div><div class="text-[11px] text-muted-foreground">单样本超时 1800 秒 · 新增相对偏差</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REP</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">memory</span><div class="mt-0.5 text-[11px] text-muted-foreground">8c / 16g</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.rep.deviation:run</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:9865d1d6…b5bf</span><button class="btn btn-ghost btn-text" data-copy="sha256:9865d1d612a1249afcc8c1ece56a0a236db084dea157a15f63f36722c0f4b5bf">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">灰度</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:20%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">20%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="repro-deviation@1.6.2 已全量启用，灰度比例 100%" data-toast-type="success">启用</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract-diff">对比契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">aiu-trainability</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.5</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">可训练性与模态对齐</div><div class="text-[11px] text-muted-foreground">试训 + 对齐评分</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">gpu</span><div class="mt-0.5 text-[11px] text-muted-foreground">1×A10</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.aiu.trainability:score</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:1420f414…a67b</span><button class="btn btn-ghost btn-text" data-copy="sha256:1420f414b98bb2e04915929b50613fcb83023da2e01255863f6f8efbf13ba67b">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">100%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">aiu-leakage-detector</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">2.2.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">泄漏与污染检测</div><div class="text-[11px] text-muted-foreground">近似重复 + 基准集比对</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">gpu</span><div class="mt-0.5 text-[11px] text-muted-foreground">1×A10</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.aiu.leakage:detect</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:b9a1893c…291e</span><button class="btn btn-ghost btn-text" data-copy="sha256:b9a1893c68c791490b9e02e9ee0be44cc7d1c5942d6602b812edee0d2e7b291e">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">启用</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:100%"></div></div><span class="text-[12px] tabular-nums text-muted-foreground">100%</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-retire-operator">退役</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium">gen-synthesis-transparency</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.1.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">合成占比透明度</div><div class="text-[11px] text-muted-foreground">新增水印核验 · 1.0.2 已启用</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">GEN</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">gpu</span><div class="mt-0.5 text-[11px] text-muted-foreground">1×A10</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.gen.transparency:report</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:4c7342bc…e8cc</span><button class="btn btn-ghost btn-text" data-copy="sha256:4c7342bc6fcfcd661e02a0c61267c3294e75cb63d1dcc824b34dbc289212e8cc">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">草稿</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><span class="text-[12px] text-muted-foreground">—</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="gen-synthesis-transparency@1.1.0 为草稿，请先设置灰度比例" data-toast-type="warning">启用</button><button class="btn btn-ghost btn-text" data-open="dlg-gray">灰度</button><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono font-medium text-muted-foreground">tru-log-retention</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.2</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium text-muted-foreground">采集日志留存率</div><div class="text-[11px] text-muted-foreground">2026-11-02 退役 · 由 tru-credential-coverage 替代</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">io</span><div class="mt-0.5 text-[11px] text-muted-foreground">1c / 2g</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">mevops.tru.logretention:run</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono text-gray-500">sha256:19013df2…510d</span><button class="btn btn-ghost btn-text" data-copy="sha256:19013df286716cb8b9c7219f9e4c589b47a95b12af26073593758577dea2510d">复制</button></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已退役</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><span class="text-[12px] tabular-nums text-muted-foreground">0%</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-contract">查看契约</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 27 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">10 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 3 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：注册算子 -->
+<div class="dialog" id="dlg-operator-new" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-operator-new-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-operator-new-title">注册算子</div>
+      <div class="dialog-description">镜像按 digest 锁定；输入输出契约按 JSON Schema 登记，缺少 evidence 段的契约不予登记。注册后为草稿，灰度验证通过后可启用。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">标识</div><input class="input mono" placeholder="rel-reference-deviation" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">版本</div><input class="input mono" placeholder="2.2.0" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">名称</div><input class="input" placeholder="算子名称" /></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">适用维度</div>
+        <div class="flex flex-wrap gap-4 text-[13px]">
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />TRU 溯源可信</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />REL 可靠性</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />REP 复现性</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />AIU 可用性</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />GEN 生成合规</label>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">资源</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">gpu</span><svg data-icon="chevron-down"></svg></button>
+          <div class="text-[11px] text-muted-foreground">gpu 任务按节点配额排队，沙箱内运行，明细不出域。</div>
+        </div>
+        <div class="space-y-1.5"><div class="label text-[13px]">入口</div><input class="input mono" placeholder="mevops.rel.reference:deviate" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">镜像</div><input class="input mono" placeholder="registry.example/matops/rel-reference-deviation@sha256:…" /></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">输入契约</div>
+        <textarea class="input h-32 w-full resize-none py-1.5 font-mono text-[12px] leading-5" spellcheck="false">{
+  "schema": "mev.operator.input/v1",
+  "dataset": {"urn": "string", "version": "string", "fingerprint": "sha256:…"},
+  "records_uri": "string",
+  "reference_set": "string",
+  "rule_set": "string",
+  "conditions": ["string"]
+}</textarea>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">输出契约</div>
+        <textarea class="input h-32 w-full resize-none py-1.5 font-mono text-[12px] leading-5" spellcheck="false">{
+  "schema": "mev.operator.output/v1",
+  "operator": "string",
+  "version": "string",
+  "score": "number",
+  "details_uri": "string",
+  "evidence": {"uri": "string", "sha256": "string"}
+}</textarea>
+        <div class="text-[11px] text-muted-foreground">evidence 段必填：每条指标结果必须可回溯为 指标 → 算子 → 输入指纹 → 规则 → 证据对象。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="算子已注册，状态：草稿；镜像 digest 校验通过后可设置灰度" data-toast-type="success">注册</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：算子契约 -->
+<div class="dialog" id="dlg-contract" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-contract-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-contract-title">算子契约</div>
+      <div class="dialog-description">契约随镜像 digest 一并锁定；契约变更必须发布新版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="select-trigger w-[300px]"><span class="select-value text-[13px]">rel-reference-deviation@2.1.0</span><svg data-icon="chevron-down"></svg></button>
+        <span class="pill pill-ok">启用</span>
+        <span class="mono text-gray-500">sha256:2d31dcbe…f55e</span>
+        <button class="btn btn-ghost btn-text" data-copy="sha256:2d31dcbe77b163b8e4b4f46072ab8de62ab7f6034d31e00093ae4e302615f55e">复制 digest</button>
+      </div>
+      <dl class="desc-grid">
+        <dt>入口</dt><dd class="mono">mevops.rel.reference:deviate</dd>
+        <dt>资源</dt><dd><span class="pill pill-gray">cpu</span><span class="ml-2 text-muted-foreground">4 核 · 8 GiB · 超时 15 分钟</span></dd>
+        <dt>绑定指标卡</dt><dd><span class="mono">REL-02@1.0.0</span><span class="mono ml-2">REL-04@1.0.0</span><span class="ml-2 text-muted-foreground">参考值偏差 · 离群率</span></dd>
+      </dl>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">输入契约</div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "schema": "mev.operator.input/v1",
+  "dataset": {
+    "urn": "string",
+    "version": "string",
+    "fingerprint": "sha256:…"
+  },
+  "records_uri": "string",
+  "reference_set": "string",
+  "rule_set": "string",
+  "conditions": ["string"]
+}</div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">输出契约</div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "schema": "mev.operator.output/v1",
+  "operator": "string",
+  "version": "string",
+  "score": "number",
+  "details_uri": "string",
+  "evidence": {
+    "uri": "string",
+    "sha256": "string"
+  }
+}</div>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">最近一次输出样例</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "schema": "mev.operator.output/v1",
+  "operator": "rel-reference-deviation",
+  "version": "2.1.0",
+  "score": 0.880,
+  "checked": 18420,
+  "violations": 14,
+  "max_relative_deviation": 0.162,
+  "details_uri": "mev/evidence/7c1f9a3e/REL-02/result.json",
+  "evidence": {"uri": "mev/evidence/7c1f9a3e/REL-02/result.json", "sha256": "sha256:41be0c2d…"}
+}</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-open="dlg-contract-diff"><svg data-icon="git-compare-arrows"></svg>对比版本</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：契约对比 -->
+<div class="dialog" id="dlg-contract-diff" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-3xl" role="dialog" aria-modal="true" aria-labelledby="dlg-contract-diff-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-contract-diff-title">契约对比</div>
+      <div class="dialog-description"><span class="mono">repro-deviation</span> 输出契约 1.6.1 → 1.6.2 · 灰度期间两版本结果并留存证。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span class="inline-flex items-center gap-1"><span class="inline-block size-2 rounded-sm bg-success-500"></span>新增</span>
+        <span class="inline-flex items-center gap-1"><span class="inline-block size-2 rounded-sm bg-error-500"></span>删除</span>
+        <span class="ml-auto text-muted-foreground">输入契约无变化（mev.operator.input/v1）</span>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="min-w-0 space-y-1.5">
+          <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">1.6.1</span><span class="pill pill-ok">启用</span><span class="text-[11px] text-muted-foreground">当前 80%</span></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+<span class="text-error-700">  "schema": "mev.operator.output/v1",</span>
+  "operator": "repro-deviation",
+  "version": "1.6.1",
+  "metrics": {
+    "success_rate": "number",
+    "mean_abs_deviation": "number",
+    "n_samples": "integer",
+<span class="text-error-700">    "timeout_sec": 900</span>
+  },
+<span class="text-error-700">  "samples": [{"id": "string", "status": "string", "deviation": "number"}],</span>
+  "evidence": {
+    "uri": "string",
+    "sha256": "string"
+  }
+}</div>
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">1.6.2</span><span class="pill pill-main">灰度</span><span class="text-[11px] text-muted-foreground">当前 20%</span></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+<span class="text-success-700">  "schema": "mev.operator.output/v2",</span>
+  "operator": "repro-deviation",
+  "version": "1.6.2",
+  "metrics": {
+    "success_rate": "number",
+    "mean_abs_deviation": "number",
+<span class="text-success-700">    "relative_deviation": "number",</span>
+    "n_samples": "integer",
+<span class="text-success-700">    "timeout_sec": 1800,</span>
+<span class="text-success-700">    "retries": "integer"</span>
+  },
+<span class="text-success-700">  "samples": [{"id": "string", "status": "string", "deviation": "number", "attempts": "integer"}],</span>
+  "evidence": {
+    "uri": "string",
+    "sha256": "string",
+<span class="text-success-700">    "tolerance_ref": "string"</span>
+  }
+}</div>
+        </div>
+      </div>
+      <dl class="desc-grid">
+        <dt>变更摘要</dt><dd>新增 2 个输出字段（relative_deviation、retries）与 1 个证据字段（tolerance_ref）；samples 新增 attempts；单样本超时由 900 秒调整为 1800 秒；输出 schema 升级为 v2。</dd>
+        <dt>兼容性</dt><dd>不向后兼容。绑定 1.6.1 的指标卡 REP-02 复现成功率、REP-03 复现偏差需新建版本绑定 1.6.2 并发布后，1.6.1 方可退役。</dd>
+        <dt>灰度观察</dt><dd>2026-11-20 10:00 起 · 命中 6 个评价任务（含 mev.evaltask.7c1f9a3e）· 失败 0 · 重试 1（样本 #11 超时后成功）· 得分最大差异 0.012</dd>
+      </dl>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="对比结果已导出为 PDF" data-toast-type="success"><svg data-icon="download"></svg>导出对比</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：调整灰度比例 -->
+<div class="dialog" id="dlg-gray" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-gray-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-gray-title">调整灰度比例</div>
+      <div class="dialog-description">按评价任务 ID 哈希分流：命中比例的任务使用该版本，其余沿用指标卡绑定的启用版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>算子</dt><dd class="mono">repro-deviation@1.6.2</dd>
+        <dt>当前比例</dt><dd class="tabular-nums">20%<span class="ml-2 text-muted-foreground">自 2026-11-20 10:00</span></dd>
+        <dt>灰度观察</dt><dd class="tabular-nums">命中 6 个评价任务 · 失败 0 · 重试 1 · 得分最大差异 0.012</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">目标比例</div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">50%</span><svg data-icon="chevron-down"></svg></button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">放量步骤</div>
+        <div class="grid grid-cols-4 gap-3">
+          <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">11-20</div><div class="text-base font-semibold tabular-nums">20%</div></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">11-28</div><div class="text-base font-semibold tabular-nums">50%</div></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">12-02</div><div class="text-base font-semibold tabular-nums">80%</div></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">12-05</div><div class="text-base font-semibold tabular-nums">100%</div></div>
+        </div>
+        <div class="text-[11px] text-muted-foreground">灰度满 7 天且失败率为 0 时可全量启用。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="repro-deviation@1.6.2 灰度比例已调整为 50%" data-toast-type="success">保存</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：退役算子 -->
+<div class="dialog" id="confirm-retire-operator" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-retire-operator-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-retire-operator-title">确认退役算子 repro-deviation@1.6.1？</div>
+      <div class="alert-description">已发布指标卡若绑定该版本将不可评：当前绑定 REP-02 复现成功率、REP-03 复现偏差。退役不可恢复，进行中的灰度任务将被取消。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="算子已退役；绑定该版本的指标卡标记为不可评" data-toast-type="warning">确认退役</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

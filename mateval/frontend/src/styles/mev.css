@@ -1,0 +1,183 @@
+@layer components {
+  /* ── 按钮：展开自平台 components/ui/button.tsx 的 buttonVariants ── */
+  .btn {
+    @apply inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 h-8 gap-1.5 px-2.5;
+  }
+  .btn > svg { pointer-events: none; flex-shrink: 0; }
+  .btn > svg:not([class*='size-']) { @apply size-4; }
+  .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary/80; }
+  .btn-outline { @apply border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50; }
+  .btn-secondary { @apply bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]; }
+  .btn-ghost { @apply hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50; }
+  .btn-destructive { @apply bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40; }
+  .btn-link { @apply text-primary underline-offset-4 hover:underline; }
+
+  .btn-sm { @apply h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem]; }
+  .btn-sm > svg:not([class*='size-']) { @apply size-3.5; }
+  .btn-xs { @apply h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs; }
+  .btn-xs > svg:not([class*='size-']) { @apply size-3; }
+  .btn-icon { @apply size-8 px-0; }
+  .btn-icon-sm { @apply size-7 rounded-[min(var(--radius-md),12px)] px-0; }
+  .btn-icon-xs { @apply size-6 rounded-[min(var(--radius-md),10px)] px-0; }
+  .btn-icon-xs > svg:not([class*='size-']) { @apply size-3; }
+  /* 表格行内的文字操作（平台页面里的 textBtn） */
+  .btn-text { @apply h-6 px-1.5 text-[13px] font-normal text-main-600 hover:bg-main-50 hover:text-main-700 dark:hover:bg-main-50; }
+  .btn-text-danger { @apply h-6 px-1.5 text-[13px] font-normal text-error-700 hover:bg-error-50 hover:text-error-700 dark:hover:bg-error-50; }
+  /* 顶栏图标按钮（平台 app-shell.tsx 的 ShellHeader） */
+  .icon-btn { @apply grid size-8 place-items-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-main-600; }
+  .icon-btn > svg { @apply size-4; }
+
+  /* ── 输入框、下拉触发器：展开自 ui/input.tsx 与 ui/select.tsx ── */
+  .input {
+    @apply h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-[13px] transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 dark:bg-input/30 dark:disabled:bg-input/80;
+  }
+  .select-trigger {
+    @apply flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 h-8;
+  }
+  .select-value { @apply line-clamp-1 flex items-center gap-1.5; }
+  .select-trigger > svg { @apply pointer-events-none size-4 shrink-0 text-muted-foreground; }
+  /* 下拉面板与选项 */
+  .select-content { @apply relative z-50 min-w-36 overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10; }
+  .select-item { @apply relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-[13px] outline-hidden select-none hover:bg-accent hover:text-accent-foreground; }
+  .select-item > svg { @apply pointer-events-none size-4 shrink-0; }
+  .checkbox { @apply accent-main-600; }
+
+  /* ── 标签胶囊：展开自 components/eai/pill.tsx ── */
+  .pill { @apply inline-flex h-5 items-center rounded-full px-2 text-[11px] font-medium whitespace-nowrap; }
+  .pill-gray { @apply bg-gray-100 text-gray-600; }
+  .pill-main { @apply bg-main-50 text-main-600; }
+  .pill-ok { @apply bg-success-50 text-success-700; }
+  .pill-warn { @apply bg-warn-50 text-warn-700; }
+  .pill-err { @apply bg-error-50 text-error-700; }
+  .pill-info { @apply bg-info-50 text-info-700; }
+
+  /* ── 徽标：展开自 ui/badge.tsx ── */
+  .badge { @apply inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+  .badge-default { @apply bg-primary text-primary-foreground; }
+  .badge-secondary { @apply bg-secondary text-secondary-foreground; }
+  .badge-outline { @apply border-border text-foreground; }
+  .badge-destructive { @apply bg-destructive/10 text-destructive dark:bg-destructive/20; }
+
+  /* ── 卡片：展开自 ui/card.tsx ── */
+  .card { @apply flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)]; }
+  .card-header { @apply grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing); }
+  .card-title { @apply font-heading text-base leading-snug font-medium; }
+  .card-description { @apply text-sm text-muted-foreground; }
+  .card-content { @apply px-(--card-spacing); }
+  .card-footer { @apply flex items-center rounded-b-xl border-t bg-muted/50 p-(--card-spacing); }
+
+  /* ── 页签（shadcn 风格）：展开自 ui/tabs.tsx ── */
+  .tabs-list { @apply inline-flex h-8 w-fit items-center justify-center rounded-lg bg-muted p-[3px] text-muted-foreground; }
+  .tab { @apply relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground; }
+  .tab[data-active='true'] { @apply bg-background text-foreground shadow-sm dark:border-input dark:bg-input/30; }
+
+  /* ── 表单标签：展开自 ui/label.tsx ── */
+  .label { @apply flex items-center gap-2 text-sm leading-none font-medium select-none; }
+
+  /* ── 弹窗：展开自 ui/dialog.tsx 与 ui/alert-dialog.tsx ── */
+  .dialog-overlay { @apply fixed inset-0 isolate z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs; }
+  .dialog-content { @apply fixed top-1/2 left-1/2 z-50 flex max-h-[86vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-xl bg-popover p-0 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm; }
+  .dialog-header { @apply flex shrink-0 flex-col gap-2 border-b border-border px-5 py-4 pr-12; }
+  .dialog-title { @apply font-heading text-base leading-none font-medium; }
+  .dialog-description { @apply text-sm text-muted-foreground; }
+  .dialog-body { @apply min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4; }
+  .dialog-footer { @apply flex shrink-0 flex-col-reverse gap-2 rounded-none border-t bg-muted/50 px-5 py-3 sm:flex-row sm:justify-end; }
+  .alert-content { @apply fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm; }
+  .alert-header { @apply grid place-items-center gap-1.5 text-center sm:place-items-start sm:text-left; }
+  .alert-title { @apply font-heading text-base font-medium; }
+  .alert-description { @apply text-sm text-balance text-muted-foreground; }
+  .alert-footer { @apply -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end; }
+
+  /* ── 下拉菜单与浮层（平台 components/eai/action-menu.tsx、overflow-actions.tsx） ── */
+  .menu-content { @apply z-50 max-h-[min(70vh,420px)] min-w-[132px] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg; }
+  .menu-item { @apply flex h-7 cursor-pointer select-none items-center rounded px-3 text-[13px] outline-none hover:bg-gray-25 hover:text-main-700; }
+  .menu-item-danger { @apply text-error-700 hover:bg-error-50 hover:text-error-700; }
+  .menu-separator { @apply my-1 h-px bg-border; }
+  .popover-content { @apply z-50 flex min-w-36 flex-col gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg; }
+
+  /* ── 提示条（平台页面的 warn/error 提示条写法） ── */
+  .alert-bar { @apply mb-4 flex items-center gap-2 rounded-lg border px-4 py-3 text-[12px]; }
+  .alert-bar-warn { @apply border-warn-700/30 bg-warn-50 text-warn-700; }
+  .alert-bar-err { @apply border-error-500/30 bg-error-50 text-error-700; }
+  .alert-bar-info { @apply border-info-700/30 bg-info-50 text-info-700; }
+  .alert-bar-ok { @apply border-success-700/30 bg-success-50 text-success-700; }
+}
+
+/* ═══ MatEval 原型专用（平台没有对应件的极少量样式） ═══ */
+@layer components {
+
+/* 复选与单选的原生控件尺寸（平台 DataTable 用 accent-main-600 的原生 checkbox） */
+.mev-check { width: 14px; height: 14px; }
+
+/* 文本按钮之间的分隔点 */
+.dot-sep { @apply mx-0.5 text-gray-300; }
+
+/* 描述网格：标签 11px 灰、值 13px（详情页通用） */
+.desc-grid { @apply grid grid-cols-[120px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-[13px]; }
+.desc-grid > dt { @apply text-[11px] leading-5 text-muted-foreground; }
+.desc-grid > dd { @apply min-w-0 break-words text-gray-800 dark:text-gray-200; }
+
+/* 等宽标识与指纹 */
+.mono { @apply font-mono text-[12px] tabular-nums; }
+
+/* 血缘有向图的节点卡片：沿用平台设计器图标徽章卡（index.css .eai-node-b）的视觉，
+   这里不依赖 React Flow，用绝对定位的 HTML 节点 + SVG 连线表达。 */
+.mev-flow-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #e6eaf2;
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 12px 26px -20px rgb(15 23 42 / 50%);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  --tone: #4f46e5;
+  --tone-bg: #eef2ff;
+}
+.dark .mev-flow-node { border-color: var(--border); }
+.mev-flow-node:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--tone) 38%, #e2e8f0); }
+.mev-flow-node[data-selected='true'] { border-color: #a5b4fc; box-shadow: 0 0 0 3px rgb(99 102 241 / 20%); }
+.mev-flow-node[data-tone='in'] { --tone: #2563eb; --tone-bg: #eff6ff; }
+.mev-flow-node[data-tone='trans'] { --tone: #7c3aed; --tone-bg: #f5f3ff; }
+.mev-flow-node[data-tone='out'] { --tone: #059669; --tone-bg: #ecfdf5; }
+.mev-flow-node[data-tone='warn'] { --tone: #d48806; --tone-bg: #fffbe6; }
+.mev-flow-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--tone-bg); color: var(--tone); }
+.mev-flow-ico svg { width: 16px; height: 16px; }
+.mev-flow-name { overflow: hidden; color: var(--foreground); font-size: 12.5px; font-weight: 600; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.mev-flow-sub { margin-top: 2px; overflow: hidden; color: var(--muted-foreground); font-size: 10.5px; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.mev-flow-canvas { position: relative; overflow: auto; background-image: radial-gradient(circle, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+.mev-flow-edge { stroke: var(--eai-gray-300); stroke-width: 1.5; fill: none; }
+.dark .mev-flow-edge { stroke: var(--eai-gray-600); }
+.mev-flow-edge[data-broken='true'] { stroke: var(--eai-error-500); stroke-dasharray: 4 3; }
+
+/* 评分雷达：自绘 SVG，线与点用主色 */
+.mev-radar { fill: color-mix(in srgb, var(--eai-main-600) 14%, transparent); stroke: var(--eai-main-600); stroke-width: 2; }
+.mev-radar-grid { stroke: var(--border); fill: none; }
+.mev-radar-dot { fill: var(--eai-main-600); }
+.mev-radar-label { fill: var(--muted-foreground); font-size: 11px; }
+
+/* 雷达、折线等图例色点 */
+.legend-dot { @apply inline-block h-1 w-4 rounded-full; }
+
+/* toast（sonner 顶部居中）：与 ui/sonner.tsx 的变量映射一致 */
+.mev-toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 100;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+  padding: 8px 16px;
+  font-size: 13px;
+}
+}

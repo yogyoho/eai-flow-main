@@ -1,0 +1,55 @@
+"""复现模块请求模型（pydantic v2）。"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class SnapshotElement(BaseModel):
+    present: bool = False
+    uri: str | None = None
+    fingerprint: str | None = None
+    note: str | None = None
+
+
+class SnapshotCreate(BaseModel):
+    dataset_id: str
+    elements: dict[str, SnapshotElement] = Field(min_length=1, description="八要素登记，键见 service.EIGHT_ELEMENTS")
+    image_ref: str | None = None
+    script_uri: str | None = None
+    random_seed: str | None = None
+    env_uri: str | None = None
+
+
+class ReproTaskCreate(BaseModel):
+    snapshot_id: str
+    tolerance_profile_id: str
+    tolerance_profile_version: str
+    executor: Literal["sandbox", "node", "offline"]
+    node_id: str | None = None
+    sample_ratio: float = Field(default=0.2, ge=0.05, le=1)
+    timeout_minutes: int = Field(default=120, gt=0)
+    eval_task_id: str | None = None
+
+
+class DeviationItem(BaseModel):
+    record_fingerprint: str
+    metric: str
+    original_value: float | None = None
+    reproduced_value: float | None = None
+    tolerance: float | None = None
+    within_tolerance: bool | None = None
+
+
+class ReproTaskReport(BaseModel):
+    """执行器回传（服务/节点通道）。deviations 非空 → 成功回传；否则按失败归因处理。"""
+
+    success: bool | None = None
+    success_rate: float | None = Field(default=None, ge=0, le=1)
+    deviations: list[DeviationItem] = Field(default_factory=list)
+    failure_taxonomy: list[str] = Field(default_factory=list)
+    result_uri: str | None = None
+    result_fingerprint: str | None = None
+    failure_reason: str | None = None

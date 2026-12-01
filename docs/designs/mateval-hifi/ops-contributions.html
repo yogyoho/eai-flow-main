@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>贡献计量 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/ops/contributions">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="chart-column" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">贡献计量</h2>
+          <div class="text-xs text-muted-foreground">运营 / 各节点数据集的复用、引用、下载与模型增益贡献计量</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-go="ops-nodes.html"><svg data-icon="server"></svg>节点接入</button>
+          <button class="btn btn-primary btn-sm" data-toast="已导出 2026-10 期贡献明细（864 条）" data-toast-type="success"><svg data-icon="download"></svg>导出本期</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="coins" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4,216</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">本期总贡献分</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="server" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">参与节点</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="award" class="size-3.5"></svg></span><div class="min-w-0"><div class="truncate text-lg font-bold leading-[1.15] text-gray-800">西部材料节点</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">Top 节点 · node03</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="trending-up" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">+8.4%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">较上期（3,889）</div></div></div>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">周期：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">2026-10</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">节点：</span>
+          <button class="select-trigger w-[160px]"><span class="select-value text-[13px]">全部节点</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">贡献分按自然月结算；2026-11 期尚未结算，当前展示最近一个已结算周期。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <span class="pill pill-ok">已结算</span>
+            <span class="text-[11px] text-muted-foreground">结算于 2026-11-02 02:14</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表卡 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">贡献明细</div>
+          <span class="text-[12px] text-muted-foreground">共 864 条 · 按贡献分降序</span>
+          <span class="flex-1"></span>
+        </div>
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">周期</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">复用<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">引用<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">下载<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">模型增益<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">质量等级</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">贡献分<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">西部材料节点</div><div class="mono text-gray-500">node03</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">GH4169 高温合金 900℃ 持久性能数据集</a></div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">38</td>
+                <td class="px-3 py-2 text-right tabular-nums">19</td>
+                <td class="px-3 py-2 text-right tabular-nums">412</td>
+                <td class="px-3 py-2 text-right tabular-nums">+5.8%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">90.6</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">主平台</div><div class="mono text-gray-500">center</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">锂离子电池三元正极材料循环寿命数据</a></div><div class="mono text-gray-500">urn:mat:ds:center:electronic:000012</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">29</td>
+                <td class="px-3 py-2 text-right tabular-nums">17</td>
+                <td class="px-3 py-2 text-right tabular-nums">305</td>
+                <td class="px-3 py-2 text-right tabular-nums">+4.2%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">84.8</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 bg-warn-50/40 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">华东材料节点</div><div class="mono text-gray-500">node01</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="eval-report-detail.html" data-go="eval-report-detail.html">Q235B 热轧钢板力学性能汇总</a></div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000318</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">64</td>
+                <td class="px-3 py-2 text-right tabular-nums">35</td>
+                <td class="px-3 py-2 text-right tabular-nums">1,286</td>
+                <td class="px-3 py-2 text-right tabular-nums">+1.1%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">D</span><span class="ml-1.5 text-[11px] text-muted-foreground">门控 G4</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums text-muted-foreground" title="门控命中 G4：贡献分记 0，不计入结算">0.0</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">西部材料节点</div><div class="mono text-gray-500">node03</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">DD6 单晶高温合金蠕变持久性能数据</a></div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000012</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">22</td>
+                <td class="px-3 py-2 text-right tabular-nums">14</td>
+                <td class="px-3 py-2 text-right tabular-nums">188</td>
+                <td class="px-3 py-2 text-right tabular-nums">+3.5%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">79.4</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">中南材料节点</div><div class="mono text-gray-500">node02</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">6061-T6 铝合金薄板拉伸试验数据</a></div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000042</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">41</td>
+                <td class="px-3 py-2 text-right tabular-nums">12</td>
+                <td class="px-3 py-2 text-right tabular-nums">236</td>
+                <td class="px-3 py-2 text-right tabular-nums">+2.4%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">78.7</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">华东材料节点</div><div class="mono text-gray-500">node01</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">DP980 双相钢点焊接头剪切强度数据</a></div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000301</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">19</td>
+                <td class="px-3 py-2 text-right tabular-nums">9</td>
+                <td class="px-3 py-2 text-right tabular-nums">154</td>
+                <td class="px-3 py-2 text-right tabular-nums">+3.9%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">76.2</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">中南材料节点</div><div class="mono text-gray-500">node02</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">2024-T351 铝合金板材疲劳寿命数据</a></div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000038</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">17</td>
+                <td class="px-3 py-2 text-right tabular-nums">11</td>
+                <td class="px-3 py-2 text-right tabular-nums">142</td>
+                <td class="px-3 py-2 text-right tabular-nums">+3.1%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">74.8</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">华东材料节点</div><div class="mono text-gray-500">node01</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">碳纤维 T300 复合材料层合板性能</a></div><div class="mono text-gray-500">urn:mat:ds:node01:fiber_composite:000021</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">16</td>
+                <td class="px-3 py-2 text-right tabular-nums">9</td>
+                <td class="px-3 py-2 text-right tabular-nums">121</td>
+                <td class="px-3 py-2 text-right tabular-nums">+2.6%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">C</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">67.7</td>
+              </tr>
+              <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">主平台</div><div class="mono text-gray-500">center</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">TP2 紫铜管材高温蠕变试验数据</a></div><div class="mono text-gray-500">urn:mat:ds:center:inorganic:000113</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10</td>
+                <td class="px-3 py-2 text-right tabular-nums">15</td>
+                <td class="px-3 py-2 text-right tabular-nums">8</td>
+                <td class="px-3 py-2 text-right tabular-nums">97</td>
+                <td class="px-3 py-2 text-right tabular-nums">+1.8%</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">65.9</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 864 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 58 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+
+      <!-- 下方：Top 10 与节点汇总 / 计算口径 -->
+      <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div class="min-w-0 space-y-4">
+          <div class="flex min-h-[220px] flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">贡献分 Top 10</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">2026-10 期 · 单数据集</span>
+            </div>
+            <div class="space-y-3 p-4">
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="GH4169 高温合金 900℃ 持久性能数据集 · 西部材料节点">GH4169 持久性能数据集</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:100%"></div></div><span class="text-right tabular-nums">90.6</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="锂离子电池三元正极材料循环寿命数据 · 主平台">三元正极循环寿命数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:93.6%"></div></div><span class="text-right tabular-nums">84.8</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="7075-T651 铝合金厚板疲劳裂纹扩展数据 · 中南材料节点">7075 疲劳裂纹扩展</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:67.8%"></div></div><span class="text-right tabular-nums">61.4</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="DD6 单晶高温合金蠕变持久性能数据 · 西部材料节点">DD6 蠕变持久性能数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:87.7%"></div></div><span class="text-right tabular-nums">79.4</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="6061-T6 铝合金薄板拉伸试验数据 · 中南材料节点">6061-T6 拉伸试验数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:86.8%"></div></div><span class="text-right tabular-nums">78.7</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="DP980 双相钢点焊接头剪切强度数据 · 华东材料节点">DP980 点焊接头强度数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:84.1%"></div></div><span class="text-right tabular-nums">76.2</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="2024-T351 铝合金板材疲劳寿命数据 · 中南材料节点">2024-T351 疲劳寿命数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:82.5%"></div></div><span class="text-right tabular-nums">74.8</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="碳纤维 T300 复合材料层合板性能 · 华东材料节点">T300 层合板性能</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:74.8%"></div></div><span class="text-right tabular-nums">67.7</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="TP2 紫铜管材高温蠕变试验数据 · 主平台">TP2 蠕变试验数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:72.7%"></div></div><span class="text-right tabular-nums">65.9</span></div>
+              <div class="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13px]"><span class="truncate" title="T700 碳纤维单向层合板拉伸性能 · 华东材料节点">T700 层合板拉伸性能</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:71.7%"></div></div><span class="text-right tabular-nums">64.9</span></div>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="server" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">节点贡献汇总</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">2026-10 期</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-4 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">生效报告</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">贡献分</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">占比</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">上期</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">环比</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-4 py-2 whitespace-nowrap"><div class="font-medium">西部材料节点</div><div class="mono text-gray-500">node03</div></td><td class="px-3 py-2 text-right tabular-nums">147</td><td class="px-3 py-2 text-right tabular-nums">108</td><td class="px-3 py-2 text-right font-semibold tabular-nums">1,386</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] shrink-0 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:100%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">32.9%</span></div></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">1,244</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+11.4%</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-4 py-2 whitespace-nowrap"><div class="font-medium">华东材料节点</div><div class="mono text-gray-500">node01</div></td><td class="px-3 py-2 text-right tabular-nums">512</td><td class="px-3 py-2 text-right tabular-nums">371</td><td class="px-3 py-2 text-right font-semibold tabular-nums">1,120</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] shrink-0 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:80.9%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">26.6%</span></div></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">1,058</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+5.9%</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-4 py-2 whitespace-nowrap"><div class="font-medium">主平台</div><div class="mono text-gray-500">center</div></td><td class="px-3 py-2 text-right tabular-nums">386</td><td class="px-3 py-2 text-right tabular-nums">268</td><td class="px-3 py-2 text-right font-semibold tabular-nums">948</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] shrink-0 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:68.4%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">22.5%</span></div></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">872</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+8.7%</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-4 py-2 whitespace-nowrap"><div class="font-medium">中南材料节点</div><div class="mono text-gray-500">node02</div></td><td class="px-3 py-2 text-right tabular-nums">241</td><td class="px-3 py-2 text-right tabular-nums">165</td><td class="px-3 py-2 text-right font-semibold tabular-nums">762</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] shrink-0 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-second-500" style="width:55%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">18.1%</span></div></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">715</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+6.6%</td></tr>
+                  <tr class="bg-gray-25"><td class="px-4 py-2 whitespace-nowrap font-semibold">合计</td><td class="px-3 py-2 text-right font-semibold tabular-nums">1,286</td><td class="px-3 py-2 text-right font-semibold tabular-nums">912</td><td class="px-3 py-2 text-right font-semibold tabular-nums">4,216</td><td class="px-3 py-2 text-[11px] tabular-nums text-muted-foreground">4 个节点参与</td><td class="px-3 py-2 text-right font-semibold tabular-nums">3,889</td><td class="px-3 py-2 text-right font-semibold tabular-nums text-success-700">+8.4%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <svg data-icon="calculator" class="size-4 text-main-600"></svg>
+              <span class="text-[13px] font-semibold">计算口径</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-main">v1.0.0</span>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 break-all text-gray-800">贡献分 = 100 × [0.30·n(复用) + 0.25·n(引用) + 0.10·n(下载) + 0.20·n(模型增益) + 0.15·q]</div>
+            <dl class="desc-grid mt-3 grid-cols-[88px_minmax(0,1fr)]">
+              <dt>系数来源</dt><dd class="mono break-all">mev.weight.contribution@1.0.0</dd>
+              <dt>n(·)</dt><dd>对数归一：ln(1 + x) ÷ ln(1 + 本期最大值)</dd>
+              <dt>本期最大值</dt><dd class="tabular-nums">复用 64 · 引用 35 · 下载 1,286 · 模型增益 5.8%</dd>
+              <dt>q</dt><dd>质量系数，按生效报告等级取 A 1 / B 0.9 / C 0.75 / D 0.5；受限或未评价的数据集不计入本期</dd>
+              <dt>审批</dt><dd>系数变更须经配置审批后生效，变更记录见配置集</dd>
+            </dl>
+            <div class="mt-4 flex gap-2">
+              <button class="btn btn-primary flex-1" data-open="confirm-recalc"><svg data-icon="refresh-cw"></svg>重算本期</button>
+              <button class="btn btn-outline flex-1" data-go="config-profiles.html"><svg data-icon="sliders-horizontal"></svg>查看配置</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-2 text-[13px] font-semibold">历史周期</div>
+            <div class="divide-y divide-border">
+              <div class="flex items-center gap-3 py-2"><span class="w-[64px] font-medium tabular-nums">2026-10</span><span class="pill pill-ok">已结算</span><span class="flex-1"></span><span class="font-semibold tabular-nums">4,216</span><span class="w-[52px] text-right text-[12px] tabular-nums text-success-700">+8.4%</span></div>
+              <button class="flex w-full items-center gap-3 py-2 text-left hover:text-main-600" data-toast="原型：切换到 2026-09 期" data-toast-type="info"><span class="w-[64px] font-medium tabular-nums">2026-09</span><span class="pill pill-ok">已结算</span><span class="flex-1"></span><span class="font-medium tabular-nums">3,889</span><span class="w-[52px] text-right text-[12px] tabular-nums text-success-700">+7.7%</span></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left hover:text-main-600" data-toast="原型：切换到 2026-08 期" data-toast-type="info"><span class="w-[64px] font-medium tabular-nums">2026-08</span><span class="pill pill-ok">已结算</span><span class="flex-1"></span><span class="font-medium tabular-nums">3,612</span><span class="w-[52px] text-right text-[12px] tabular-nums text-success-700">+2.0%</span></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left hover:text-main-600" data-toast="原型：切换到 2026-07 期" data-toast-type="info"><span class="w-[64px] font-medium tabular-nums">2026-07</span><span class="pill pill-ok">已结算</span><span class="flex-1"></span><span class="font-medium tabular-nums">3,540</span><span class="w-[52px] text-right text-[12px] tabular-nums text-success-700">+7.0%</span></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left hover:text-main-600" data-toast="原型：切换到 2026-06 期" data-toast-type="info"><span class="w-[64px] font-medium tabular-nums">2026-06</span><span class="pill pill-gray">基期</span><span class="flex-1"></span><span class="font-medium tabular-nums">3,307</span><span class="w-[52px] text-right text-[12px] tabular-nums text-muted-foreground">—</span></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 确认框：重算本期 -->
+<div class="dialog" id="confirm-recalc" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-recalc-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-recalc-title">确认重算 2026-10 期贡献分？</div>
+      <div class="alert-description">将按 mev.weight.contribution@1.0.0 重新计算 864 条明细并覆盖已结算结果；已导出或已发放的榜单不会被追溯修改。重算过程会写入审计日志。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已提交重算，预计 2 分钟后生效" data-toast-type="success">确认重算</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

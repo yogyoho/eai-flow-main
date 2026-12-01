@@ -1,0 +1,71 @@
+# MatEval Subsystem Agent Guide
+
+本目录是 EAI 应用中心的独立数据可信评价子系统（MatEval）：FastAPI +
+SQLAlchemy async + Alembic 后端（`backend/`），静态单页前端（`frontend/`，
+由前端任务提供）。公共入口为 nginx `/mateval`，API 前缀 `/api/mateval`
+（nginx 改写为后端 `/api/v1/*`）。覆盖范围：认证与网关委托、数据集溯源、
+可信度评价、评价报告。
+
+## Commands
+
+```powershell
+# backend
+cd mateval/backend
+uv sync
+uv run pytest tests -q
+uv run ruff check app tests
+alembic upgrade head
+uv run uvicorn app.main:app --reload --port 8040
+
+# frontend
+cd mateval/frontend
+pnpm typecheck
+pnpm build
+
+# infra（仓库 backend 测试里的 nginx/compose 契约用例）
+cd backend && python -m pytest tests -q -k "nginx or compose"
+```
+
+## Boundaries
+
+- 网关委托鉴权必须透传 Cookie 头（HttpOnly access_token），不能改用
+  Bearer 头（F-02）；nginx 侧 `/api/mateval/` 已带 `proxy_set_header Cookie
+  $http_cookie`，改动路由时不得丢。
+- 分区父表不能用 IDENTITY 主键（分区列参与主键）；事实表只追加，不
+  UPDATE/DELETE，更正走补偿行。
+- 会话验签密钥与 gateway 同源：`MATEVAL_JWT_SECRET` 缺省回退
+  `AUTH_JWT_SECRET`，部署上 `JWT_SECRET_KEY` 与 `AUTH_JWT_SECRET` 同值；
+  两者皆缺或短于 32 字节时鉴权层 503（fail-closed，不要放宽）。
+- 改 `docker/nginx/nginx.conf` 的 mateval 路由后必须跑 nginx/compose 契约
+  测试，并重启 nginx 容器才生效。
+- 应用中心入口由 `backend/app/extensions/database.py` 的 seed、
+  `config/permissions.yaml`、`deploy/offline/config/permissions.yaml` 和
+  `config/roles_custom.yaml` 共同定义；新增权限点时保持四处同步。
+- 容器编排在 `docker/docker-compose.mateval.yaml`，由
+  `docker-compose.business.yaml` include；前端容器内 ：3040、base=/mateval/，
+  不发布宿主端口。
+
+## Decisions
+
+- 设计决策 D-01～D-14 见 MatEval 详细设计文档，不在此复制；文档入库后在此
+  补充路径。
+- Temporal 缺省关闭（`TEMPORAL_ENABLED=0`），争议仲裁走内置状态机
+  （`MATEVAL_DISPUTE_FLOW_MODE=builtin`）；工作流编排骨架已具备，切
+  `workflow` 模式需底座 temporal:7233 可达。
+- **OCR 复用平台服务**：`eai-flow-ocr:8010`（eai-docker 组，同网络直连，无鉴权、
+  仅 PDF、串行 → 客户端限流 2 并发、超时 300s）。客户端在
+  `app/common/ocr.py`，对外端点 `POST /api/v1/files/ocr`；不可用抛
+  `OcrUnavailable`，调用方按 §12.2 降级（凭证转人工录入），不得中断业务。
+- **LLM 复用平台推理端点**：平台网内无独立 LLM 容器（gateway 进程内
+  LangChain 直连外部端点），MatEval 以 OpenAI 兼容 `/chat/completions` 直连
+  同一端点（`MATEVAL_LLM_BASE_URL/_API_KEY/_MODEL`，Bearer 仅在有 key 时带）。
+  客户端在 `app/common/llm.py`；`MATEVAL_LLM_MODE` 缺省 `direct`，
+  `gateway`（Agent 通道，解释生成优先通道）二期接入。不可用抛 `LlmUnavailable`。
+- **GEN 检测器一期口径**：数值三探针（分布异常/仿真特征/复现一致性，纯统计）
+  样本源为复现回传偏差 `MevReproDeviation`（注意 Numeric 列返回 Decimal，须转
+  float）；文本两探针走 LLM 直连、样本面随数据快照二期接入；融合 weighted_logit
+  按 `mat.detector.general` 配置集。全部不可评才 failed（MEV-GEN-50301）。
+- **SQLite 测试/本地的并发写**：引擎统一 WAL + busy_timeout=30s
+  （`app/db/engine.py` 连接事件）；血缘批量上报对 `database is locked` 的
+  被拒行整批幂等重放（≤3 轮，edge_id+payload_hash 幂等）；审计取号
+  MAX+1 竞态用保存点重试。PG 部署不受影响。

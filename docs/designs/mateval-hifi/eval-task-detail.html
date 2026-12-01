@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/eval/tasks" data-crumb="任务详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="eval-tasks.html" aria-label="返回任务列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="list-checks" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">评价任务</h2>
+            <span class="pill pill-ok">成功</span><span class="pill pill-ok">A</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · mev.evaltask.7c1f9a3e · 2026-11-27 09:10 – 09:24 · 定期复评</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="任务日志已开始下载" data-toast-type="success"><svg data-icon="download"></svg>下载日志</button>
+          <button class="btn btn-outline btn-sm" data-open="dlg-recompute"><svg data-icon="refresh-cw"></svg>发起复算</button>
+          <button class="btn btn-primary btn-sm" data-go="eval-report-detail.html"><svg data-icon="file-text"></svg>查看报告</button>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon-sm" data-menu="menu-task" aria-label="更多操作"><svg data-icon="more-horizontal"></svg></button>
+            <div id="menu-task" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+              <div class="menu-item" data-go="dataset-detail.html">查看数据集</div>
+              <div class="menu-item" data-go="trace-lineage.html">在血缘图中定位</div>
+              <div class="menu-item" data-toast="证据包已生成，核验通过：22 个证据对象" data-toast-type="success">下载证据包</div>
+              <div class="menu-separator"></div>
+              <div class="menu-item menu-item-danger" data-open="confirm-cancel">取消任务</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">成功</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">状态</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.913</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">总分</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="award" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">A</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">等级</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.95</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">置信度</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="timer" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">14:22</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">耗时</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 阶段时间线 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-fork" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">阶段时间线</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">计算 14:22 · 复核等待 10:46 · 端到端 32:05</span>
+            </div>
+            <div class="p-4">
+              <ol class="relative ml-3 border-l border-border">
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">准备</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">09:10:02 · 12 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">锁定数据集 v4 指纹 sha256:9f3c1a76…a71e、字典 2026.11.1、权重 mev.weight.general@1.0.0、规则包 mat.rulepack.superalloy@1.3.0；分配 node03 沙箱</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">证据采集</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">09:10:14 · 1 分 36 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">血缘事件 10 条、来源凭证 3 条、存证 22 条；拉取可靠性校核 mev.relcheck.b4e2f7a0、复现评测 mev.reprotask.6f2a9c14、AI 生成鉴定 mev.genassay.31c8d0a6</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">指标计算</span><span class="pill pill-ok ml-2">完成</span><span class="pill pill-warn ml-1">重试 1</span><span class="pill pill-gray ml-1">不可评 1</span><span class="ml-2 text-muted-foreground">09:11:50 · 10 分 44 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">14 个算子，并行度 4；输出 21 项指标，AIU-03 标注质量因抽检未上报不可评；repro-deviation@1.6.2 重试 1 次后成功</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">门控判定</span><span class="pill pill-ok ml-2">完成</span><span class="pill pill-gray ml-1">G1–G5 未命中</span><span class="ml-2 text-muted-foreground">09:22:34 · 18 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">AIU-05 与基准集近似比例 0.4%，低于阈值 20%；GEN 合成占比 0.4%，未见生成迹象</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">聚合</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">09:22:52 · 3 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">N/A 指标不计权、按维度重归一化：总分 0.913；置信度 0.95 = 权重覆盖率 95% × 证据链完整度 1.00</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">解释生成</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">09:22:55 · 1 分 29 秒</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">生成扣分归因、4 条整改建议与预期提分；引用 3 条，全部可回溯到指标与证据对象</div></li>
+                <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">人工复核</span><span class="pill pill-ok ml-2">通过</span><span class="ml-2 text-muted-foreground">09:35:10 · 等待 10 分 46 秒 · 未改分</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">抽样命中：TRU-04 指纹断点触发定向复核；复核人 李清源，09:37:15 通过</div></li>
+                <li class="relative ml-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">发布</span><span class="pill pill-ok ml-2">已发布</span><span class="ml-2 text-muted-foreground">09:42:07 · 张晓明 签署</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">mev.evalreport.5b2d8c41@v3 · 存证锚定链序号 184,220–184,241 · 替代 @v2</div></li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- 维度与算子 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="blocks" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">维度与算子</span>
+              <span class="text-[12px] text-muted-foreground">14 个算子 · 输出 21 项指标 · 1 项不可评</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-go="config-operators.html">算子目录</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">维度</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">算子@版本</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">资源</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">耗时</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">输出指标数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">tru-lineage-completeness@1.4.0</div><div class="text-[11px] text-muted-foreground">TRU-01 血缘完整率 · TRU-04 指纹连续性</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 2c/4g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">21 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">tru-credential-coverage@1.2.1</div><div class="text-[11px] text-muted-foreground">TRU-02 来源凭证有效率 · TRU-03 存证覆盖与可验签率</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 1c/2g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">9 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">rel-rule-violation@2.0.3</div><div class="text-[11px] text-muted-foreground">REL-01 约束规则违反率 · REL-05 单位与术语规范性</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 4c/8g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">74 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 bg-warn-50/40 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">rel-reference-deviation@2.1.0</div><div class="text-[11px] text-muted-foreground">REL-02 参考值偏差 · REL-04 离群率</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 4c/8g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">38 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span><span class="pill pill-warn ml-1">命中 R-REL-02-03</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">rel-consistency@1.1.4</div><div class="text-[11px] text-muted-foreground">REL-03 重复测量一致性</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 4c/16g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">46 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">1</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">task2-template-validator@1.4</div><div class="text-[11px] text-muted-foreground">REL-06 模板校验通过率</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="text-[12px] text-muted-foreground">外部 · 课题 2</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">63 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">外部算子</span></td><td class="px-3 py-2 text-right tabular-nums">1</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REP</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">repro-element-coverage@1.3.0</div><div class="text-[11px] text-muted-foreground">REP-01 复现要素完备率</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 1c/2g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">8 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">1</td></tr>
+                  <tr class="border-b border-border last:border-0 bg-warn-50/40 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REP</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">repro-deviation@1.6.2</div><div class="text-[11px] text-muted-foreground">REP-02 复现成功率 · REP-03 复现偏差</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 8c/16g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">126 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span><span class="pill pill-warn ml-1">重试 1 次</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">aiu-template-fit@1.2.0</div><div class="text-[11px] text-muted-foreground">AIU-01 模板符合度 · AIU-02 结构化率</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 2c/4g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">17 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 bg-warn-50/40 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">aiu-annotation-quality@0.9.4</div><div class="text-[11px] text-muted-foreground">AIU-03 标注质量</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 1c/2g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">1 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">跳过</span><span class="ml-1.5 text-[11px] text-muted-foreground">输入缺失</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">aiu-trainability@1.0.5</div><div class="text-[11px] text-muted-foreground">AIU-04 可训练性 · AIU-06 模态对齐度</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono flex items-center gap-1"><svg data-icon="cpu" class="size-3 text-gray-400"></svg>gpu 1×A10</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">88 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">aiu-leakage-detector@2.2.0</div><div class="text-[11px] text-muted-foreground">AIU-05 泄漏与污染风险</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono flex items-center gap-1"><svg data-icon="cpu" class="size-3 text-gray-400"></svg>gpu 1×A10</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">312 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">1</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">GEN</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">gen-identifier-compliance@1.1.0</div><div class="text-[11px] text-muted-foreground">GEN-01 标识合规度</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono">cpu 1c/2g</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">4 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">1</td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">GEN</span></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">gen-synthesis-transparency@1.0.2</div><div class="text-[11px] text-muted-foreground">GEN-02 合成占比透明度</div></td><td class="px-3 py-2 whitespace-nowrap"><span class="mono flex items-center gap-1"><svg data-icon="cpu" class="size-3 text-gray-400"></svg>gpu 1×A10</span></td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">296 秒</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">成功</span></td><td class="px-3 py-2 text-right tabular-nums">1</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">算子在 node03 沙箱内执行，高值数据明细不出域；外部算子通过课题 2 接口调用，结果以证据对象形式回传。</div>
+          </div>
+
+          <!-- 任务日志 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="scroll-text" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">任务日志</span>
+              <span class="text-[12px] text-muted-foreground">节点本地时区 · 已脱敏</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-copy="workflow=wf.mev.eval.7c1f9a3e.20261127 run=e4a1c9f2-3b7d-4e08-9c5a-1d2f6b8a4e73">复制工作流 ID</button>
+              <button class="btn btn-ghost btn-text" data-toast="任务日志已开始下载" data-toast-type="success">下载</button>
+            </div>
+            <div class="p-4">
+              <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">09:10:02.113  INFO   task.start        id=mev.evaltask.7c1f9a3e fp=sha256:9f3c1a76e2b8a71e dict=2026.11.1 weights=mev.weight.general@1.0.0
+09:10:02.120  INFO   lock.acquire      dataset=urn:mat:ds:node03:frontier:000007@v4 result=acquired
+09:10:14.006  INFO   evidence.collect  lineage=10 credentials=3 proofs=22 relcheck=b4e2f7a0 repro=6f2a9c14 assay=31c8d0a6
+09:11:50.412  INFO   compute.start     operators=14 parallelism=4 queue=node03-gpu
+09:21:36.220  INFO   op.done           op=rel-reference-deviation@2.1.0 took=38s checked=18420 violations=14
+09:21:58.004  WARN   op.retry         op=repro-deviation@1.6.2 attempt=1 reason=sample#11_timeout
+09:22:34.531  INFO   gate.evaluate     G1..G5=pass aiu05_similarity=0.004 threshold=0.20
+09:24:24.331  INFO   explain.done      model=explainer-llm@1.2.0 tokens=1841 refs=3
+09:24:24.390  INFO   task.pause       reason=manual_review assignee=liqy trigger=TRU-04_breakpoint
+09:35:10.774  INFO   review.approved   reviewer=liqy changed=false
+09:42:07.021  INFO   report.published  id=mev.evalreport.5b2d8c41@v3 anchor=184220-184241 signer=zhangxm
+09:42:07.030  INFO   task.end         status=success compute=14m22s review_wait=10m46s e2e=32m05s</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">任务信息</span><span class="mono ml-auto">v4</span></div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>触发方式</dt><dd class="flex items-center gap-2"><span class="pill pill-gray">定期</span><a class="text-main-600 hover:underline" href="ops-schedules.html" data-go="ops-schedules.html">月度复评排程</a></dd>
+              <dt>请求人</dt><dd>张晓明（评价运营）</dd>
+              <dt>数据集</dt><dd><a class="text-main-600 hover:underline" href="dataset-detail.html" data-go="dataset-detail.html">GH4169 高温合金 900℃ 持久性能数据集</a></dd>
+              <dt>数据指纹</dt><dd class="mono flex items-center gap-1">sha256:9f3c1a76…a71e<button class="btn btn-ghost btn-text" data-copy="sha256:9f3c1a76e2b8a71e">复制</button></dd>
+              <dt>锁定版本</dt><dd>v4 · 字典 2026.11.1<span class="mt-0.5 block mono break-all">mev.weight.general@1.0.0</span></dd>
+              <dt>规则包</dt><dd class="mono break-all">mat.rulepack.superalloy@1.3.0</dd>
+              <dt>Temporal 工作流</dt><dd class="mono break-all">wf.mev.eval.7c1f9a3e.20261127<span class="mt-0.5 block text-gray-500">Run e4a1c9f2-3b7d-4e08-9c5a-1d2f6b8a4e73</span></dd>
+              <dt>回调地址</dt><dd class="mono break-all">http://node03-gw.internal:8001/api/v1/eval/callback</dd>
+              <dt>幂等键</dt><dd class="mono flex items-center gap-1 break-all">idem:eval:node03:frontier:000007:v4:2026-11-27<button class="btn btn-ghost btn-text" data-copy="idem:eval:node03:frontier:000007:v4:2026-11-27">复制</button></dd>
+              <dt>优先级</dt><dd>普通 · 队列 node03-gpu</dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">失败与补偿</span><span class="pill pill-ok ml-auto">无</span></div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">算子失败</div><div class="text-lg font-bold tabular-nums">0</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">自动重试</div><div class="text-lg font-bold tabular-nums">1</div></div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">补偿打标</div><div class="text-lg font-bold tabular-nums">0</div></div>
+            </div>
+            <div class="mt-3 rounded-lg border border-border bg-gray-25 p-3 text-[11px] leading-relaxed text-muted-foreground">repro-deviation@1.6.2 第 1 次执行时样本 #11 超时，自动重试后成功；没有需要打标作废的指标结果或证据对象。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">动作</div>
+            <div class="space-y-2">
+              <button class="btn btn-primary w-full" data-go="eval-report-detail.html"><svg data-icon="file-text"></svg>查看报告 mev.evalreport.5b2d8c41@v3</button>
+              <button class="btn btn-outline w-full" data-open="dlg-recompute"><svg data-icon="refresh-cw"></svg>发起复算</button>
+              <button class="btn btn-outline w-full" data-go="trace-proofs.html"><svg data-icon="package-check"></svg>核验证据包</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：发起复算 -->
+<div class="dialog" id="dlg-recompute" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-recompute-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-recompute-title">发起复算</div>
+      <div class="dialog-description">沿用本任务锁定的字典、权重配置与算子版本；新报告发布后替代当前生效版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">复算范围</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="recompute-scope" class="checkbox accent-main-600" checked />全量复算（21 项指标，用于审计抽检）</label>
+          <label class="flex items-center gap-2"><input type="radio" name="recompute-scope" class="checkbox accent-main-600" />定向复算（仅重算受影响指标，其余结果携带自本次任务）</label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">定向指标</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="btn btn-outline btn-xs">REP-02</button><button class="btn btn-outline btn-xs">REL-02</button><button class="btn btn-outline btn-xs">TRU-04</button><button class="btn btn-outline btn-xs">AIU-03</button>
+        </div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">原因</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：参考值库更新后重新比对">AIU-03 标注抽检结果已上报，重算后解除不可评状态。</textarea></div>
+      <div class="text-[11px] text-muted-foreground">复算任务沿用原幂等键加后缀，不会与本次任务重复入账。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="eval-tasks.html" data-toast="复算任务已创建" data-toast-type="success">创建复算任务</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：取消任务 -->
+<div class="dialog" id="confirm-cancel" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-cancel-title">
+    <div class="alert-header"><div class="alert-title" id="confirm-cancel-title">确认取消任务？</div><div class="alert-description">取消后正在执行的算子会被终止。补偿只对已产生的指标结果与证据对象打标作废，不删除任何存证记录；已发布的报告不受影响。</div></div>
+    <div class="alert-footer"><button class="btn btn-outline" data-close>返回</button><button class="btn btn-destructive" data-close data-toast="任务已取消，补偿完成：打标 0 个证据对象" data-toast-type="success">确认取消</button></div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

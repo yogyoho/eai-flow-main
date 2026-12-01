@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>价值评估 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/value/assessments">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="gauge" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">价值评估</h2>
+          <div class="text-xs text-muted-foreground">专项评估 / 数据集价值评分、同类对标与赋能成效</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出 37 条价值评估清单" data-toast-type="success"><svg data-icon="download"></svg>导出清单</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-create"><svg data-icon="plus"></svg>创建评估</button>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">场景：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部场景</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">数据集：</span>
+          <button class="select-trigger w-[260px]"><span class="select-value text-[13px]">全部数据集</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[200px]" placeholder="评估号 / 引用报告" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">价值分为参考值，不作为唯一交易定价依据；只能引用已发布且等级为 A–C 的报告，统计窗口内无复用事件的评估标记为低置信。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <span class="text-[11px] text-muted-foreground tabular-nums">最近计算 2026-11-27 10:02</span>
+            <button class="btn btn-outline btn-sm" data-toast="已将 2 条待复核评估加入重算队列" data-toast-type="info"><svg data-icon="refresh-cw"></svg>批量重算</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表卡：工具条 + 状态页签 + 表格 + 分页 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">价值评估</div>
+          <span class="text-[12px] text-muted-foreground">共 37 条</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">场景权重 mev.value_weight.*@1.0.0 · 指标字典 2026.11.1</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">37</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">已生效<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">31</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">计算中<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">2</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">待复核<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">3</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">已锁定<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">1</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">评估号</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">数据集<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">引用报告</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">场景</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">价值分<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">置信度</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">同类排名</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">置信判定</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.6c1d94b2</div><div class="mt-1"><span class="pill pill-ok">已生效</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">DD6 单晶合金 1100℃ 蠕变性能数据集</div><div class="text-[11px] text-muted-foreground">西部材料节点 · 前沿材料 · 高值</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.f03b8d27@v2</div><div class="text-[11px] text-muted-foreground">A · 0.936 · 已发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">训练用</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">86.1</td>
+                <td class="px-3 py-2 text-right"><div class="tabular-nums">0.88</div><div class="text-[11px] text-muted-foreground">高</div></td>
+                <td class="px-3 py-2 text-right tabular-nums">1<span class="text-muted-foreground">/23</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正常</span><div class="mt-1 text-[11px] text-muted-foreground">窗口内复用 14 次</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：打开上报赋能成效" data-toast-type="info">上报成效</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-va-1" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-va-1" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+                        <div class="menu-item" data-go="leaderboard.html">在榜单中查看</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-toast="已加入重算队列" data-toast-type="success">重新计算</div>
+                        <div class="menu-item menu-item-danger" data-toast="原型：标记失效需二次确认" data-toast-type="warning">标记失效</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.e2f8a6d4</div><div class="mt-1"><span class="pill pill-ok">已生效</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="text-[11px] text-muted-foreground">西部材料节点 · 前沿材料 · 高值</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.5b2d8c41@v3</div><div class="text-[11px] text-muted-foreground">A · 0.913 · 已发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">训练用</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">78.6</td>
+                <td class="px-3 py-2 text-right"><div class="tabular-nums">0.72</div><div class="text-[11px] text-muted-foreground">中</div></td>
+                <td class="px-3 py-2 text-right tabular-nums">4<span class="text-muted-foreground">/23</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正常</span><div class="mt-1 text-[11px] text-muted-foreground">窗口内复用 5 次</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：打开上报赋能成效" data-toast-type="info">上报成效</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-va-2" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-va-2" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+                        <div class="menu-item" data-go="leaderboard.html">在榜单中查看</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-toast="已加入重算队列" data-toast-type="success">重新计算</div>
+                        <div class="menu-item menu-item-danger" data-toast="原型：标记失效需二次确认" data-toast-type="warning">标记失效</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.b8e42a07</div><div class="mt-1"><span class="pill pill-ok">已生效</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH3536 合金板材高温拉伸数据</div><div class="text-[11px] text-muted-foreground">西部材料节点 · 前沿材料 · 内部</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.1d9a6f53@v1</div><div class="text-[11px] text-muted-foreground">A · 0.905 · 已发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">训练用</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">75.9</td>
+                <td class="px-3 py-2 text-right"><div class="tabular-nums">0.38</div><div class="text-[11px] text-muted-foreground">低</div></td>
+                <td class="px-3 py-2 text-right tabular-nums">5<span class="text-muted-foreground">/23</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">低置信</span><div class="mt-1 text-[11px] text-warn-700">统计窗口内无复用</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：打开上报赋能成效" data-toast-type="info">上报成效</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-va-3" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-va-3" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+                        <div class="menu-item" data-go="leaderboard.html">在榜单中查看</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-toast="已加入重算队列" data-toast-type="success">重新计算</div>
+                        <div class="menu-item menu-item-danger" data-toast="原型：标记失效需二次确认" data-toast-type="warning">标记失效</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.9b3c71e8</div><div class="mt-1"><span class="pill pill-ok">已生效</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">6061-T6 铝合金薄板拉伸试验数据</div><div class="text-[11px] text-muted-foreground">中南材料节点 · 有色金属 · 内部</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.d40a9c16@v2</div><div class="text-[11px] text-muted-foreground">B · 0.831 · 已发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline"><span class="inline-block size-1.5 rounded-full bg-second-500"></span>交易用</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">71.4</td>
+                <td class="px-3 py-2 text-right"><div class="tabular-nums">0.86</div><div class="text-[11px] text-muted-foreground">高</div></td>
+                <td class="px-3 py-2 text-right tabular-nums">7<span class="text-muted-foreground">/41</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正常</span><div class="mt-1 text-[11px] text-muted-foreground">窗口内复用 11 次</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：打开上报赋能成效" data-toast-type="info">上报成效</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-va-4" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-va-4" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+                        <div class="menu-item" data-go="leaderboard.html">在榜单中查看</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-toast="已加入重算队列" data-toast-type="success">重新计算</div>
+                        <div class="menu-item menu-item-danger" data-toast="原型：标记失效需二次确认" data-toast-type="warning">标记失效</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.c58d2f90</div><div class="mt-1"><span class="pill pill-err">已锁定</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TP2 紫铜管材高温蠕变试验数据</div><div class="text-[11px] text-muted-foreground">主平台 · 无机非金属 · 内部</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.7e52b0a9@v1</div><div class="text-[11px] text-warn-700">B · 0.821 · 暂停发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">监管用</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">64.2</td>
+                <td class="px-3 py-2 text-right"><div class="tabular-nums">0.68</div><div class="text-[11px] text-muted-foreground">中</div></td>
+                <td class="px-3 py-2 text-right tabular-nums">12<span class="text-muted-foreground">/18</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正常</span><div class="mt-1 text-[11px] text-muted-foreground">窗口内复用 2 次</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="dispute-detail.html">申诉</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-va-5" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-va-5" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+                        <div class="menu-item" data-go="dispute-detail.html">查看申诉 D-2026-1108</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-toast="仲裁中的评估不可重算" data-toast-type="warning">重新计算</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.4a7e1b6c</div><div class="mt-1"><span class="pill pill-warn">待复核</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">碳纤维 T300 复合材料层合板性能</div><div class="text-[11px] text-muted-foreground">华东材料节点 · 纤维复合材料 · 内部</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.a17f60b3@v1</div><div class="text-[11px] text-muted-foreground">C · 0.684 · 已被替代</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">训练用</span></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums">58.9</td>
+                <td class="px-3 py-2 text-right"><div class="tabular-nums">0.41</div><div class="text-[11px] text-muted-foreground">低</div></td>
+                <td class="px-3 py-2 text-right tabular-nums">9<span class="text-muted-foreground">/12</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">低置信</span><div class="mt-1 text-[11px] text-warn-700">统计窗口内无复用</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-go="reviews.html">复核</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-va-6" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-va-6" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="eval-report-detail.html">查看引用报告</div>
+                        <div class="menu-item" data-go="leaderboard.html">在榜单中查看</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-toast="已加入重算队列" data-toast-type="success">重新计算</div>
+                        <div class="menu-item menu-item-danger" data-toast="原型：标记失效需二次确认" data-toast-type="warning">标记失效</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.valueassess.f1c60a82</div><div class="mt-1"><span class="pill pill-main">计算中</span></div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="text-[11px] text-muted-foreground">西部材料节点 · 前沿材料 · 高值</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.5b2d8c41@v3</div><div class="text-[11px] text-muted-foreground">A · 0.913 · 已发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">监管用</span></td>
+                <td class="px-3 py-2 text-right text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right text-muted-foreground">—</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="text-[11px] text-muted-foreground tabular-nums">已运行 0:41 · 预计 2 分钟</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="value-assessment-detail.html">详情</button>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：已取消计算任务" data-toast-type="warning">取消</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 37 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 3 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：创建评估 -->
+<div class="dialog" id="dlg-create" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-create-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-create-title">创建价值评估</div>
+      <div class="dialog-description">价值分 = 七个维度得分按场景权重加权；仅可引用已发布且等级为 A–C 的报告。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">数据集</div><button class="select-trigger w-full"><span class="select-value text-[13px]">GH4169 高温合金 900℃ 持久性能数据集</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">场景</div><button class="select-trigger w-full"><span class="select-value text-[13px]">监管用</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">引用报告</div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">mev.evalreport.5b2d8c41@v3 · GH4169 · A · 已发布</span><svg data-icon="chevron-down"></svg></button>
+        <div class="select-content w-full">
+          <button class="select-item"><span class="mono">mev.evalreport.5b2d8c41@v3</span><span class="ml-auto text-[11px] text-muted-foreground">GH4169 · A · 已发布</span><svg data-icon="check"></svg></button>
+          <button class="select-item"><span class="mono">mev.evalreport.d40a9c16@v2</span><span class="ml-auto text-[11px] text-muted-foreground">6061-T6 · B · 已发布</span></button>
+          <button class="select-item"><span class="mono">mev.evalreport.7e52b0a9@v1</span><span class="ml-auto text-[11px] text-muted-foreground">TP2 · B · 已发布</span><span class="pill pill-warn">申诉锁定</span></button>
+          <button class="select-item pointer-events-none opacity-50" disabled aria-disabled="true" data-disabled="true"><span class="mono">mev.evalreport.c83d1e92@v1</span><span class="pill pill-err ml-auto">D 级不可引用</span></button>
+        </div>
+        <div class="text-[11px] text-muted-foreground">D 级与门控命中的报告不可引用；申诉中的报告创建后立即进入锁定，仲裁结论回写后恢复计算。</div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">统计窗口（月）</div><input class="input tabular-nums" value="6" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">场景权重配置</div><button class="select-trigger w-full"><span class="select-value text-[13px] mono">mev.value_weight.regulation@1.0.0</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="text-[11px] text-muted-foreground">统计窗口内无复用事件时评估标记为低置信；窗口越长置信度越稳定，建议 6 个月。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="value-assessment-detail.html" data-toast="价值评估已创建，预计 2 分钟内完成计算" data-toast-type="success">创建评估</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

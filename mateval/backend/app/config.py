@@ -1,0 +1,89 @@
+"""MatEval 后端配置（env 前缀 MATEVAL_；与平台共享的变量保持平台原名）。
+
+环境变量清单见详细设计附录 C。要点：
+- 会话验签密钥：MATEVAL_JWT_SECRET → 回退网关同名 AUTH_JWT_SECRET（与 OntoStudio 同约定），
+  未配置或不足 32 字节时鉴权层返回 503（fail-closed）。
+- 委托鉴权地址：EAI_BASE_URL（容器内默认 http://gateway:8001）。
+- 数据库：MATEVAL_DATABASE_URL，compose 指向 business-db 上的 mateval 库；
+  测试用 sqlite+aiosqlite。
+"""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MATEVAL_", env_file=".env", extra="ignore")
+
+    # ── 应用 ──
+    app_name: str = "MatEval 可信评价"
+    docs_enabled: bool = False
+    log_level: str = "INFO"
+
+    # ── 数据库 ──
+    database_url: str = "sqlite+aiosqlite:///./mateval.db"
+    auto_create_schema: bool = True
+    db_connect_timeout: int = 5
+
+    # ── 认证（与网关同源） ──
+    jwt_secret: str = Field(default="", validation_alias="MATEVAL_JWT_SECRET")
+    jwt_algorithm: str = Field(default="HS256", validation_alias="JWT_ALGORITHM")
+    access_token_cookie: str = Field(default="access_token", validation_alias="ACCESS_TOKEN_COOKIE")
+    eai_base_url: str = Field(default="http://gateway:8001", validation_alias="EAI_BASE_URL")
+    eai_timeout_seconds: float = Field(default=4.0, validation_alias="EAI_TIMEOUT_SECONDS")
+    permission_cache_ttl_seconds: int = Field(default=60, validation_alias="PERMISSION_CACHE_TTL_SECONDS")
+    internal_token: str = Field(default="", validation_alias="MATEVAL_INTERNAL_TOKEN")
+    csrf_enforce: bool = True
+
+    # ── Temporal ──
+    temporal_enabled: bool = False
+    temporal_url: str = Field(default="temporal:7233", validation_alias="TEMPORAL_URL")
+    temporal_namespace: str = Field(default="default", validation_alias="TEMPORAL_NAMESPACE")
+    temporal_task_queue: str = Field(default="mateval-orchestration", validation_alias="MATEVAL_TEMPORAL_TASK_QUEUE")
+    worker_queues: str = Field(
+        default="mateval-orchestration,mateval-calc,mateval-gpu,mateval-repro,mateval-ops",
+        validation_alias="MATEVAL_WORKER_QUEUES",
+    )
+
+    # ── 评价引擎默认 ──
+    dispute_flow_mode: str = "builtin"  # builtin | workflow
+    repro_allow_local: bool = False
+    evidence_dir: str = "./data/evidence"
+
+    # ── 对象存储（一期本地卷；s3 为二期） ──
+    object_store_type: str = "local"  # local | s3
+    data_dir: str = "./data"
+    presign_ttl_seconds: int = 900
+
+    # ── 外部能力（可选；不可用即降级） ──
+    ragflow_base_url: str = Field(default="", validation_alias="RAGFLOW_BASE_URL")
+    ragflow_api_key: str = Field(default="", validation_alias="RAGFLOW_API_KEY")
+    ragflow_dataset_id: str = Field(default="", validation_alias="MATEVAL_RAGFLOW_DATASET_ID")
+    llm_mode: str = "direct"  # gateway | direct
+    llm_base_url: str = Field(default="", validation_alias="MATEVAL_LLM_BASE_URL")
+    llm_api_key: str = Field(default="", validation_alias="MATEVAL_LLM_API_KEY")
+    llm_model: str = Field(default="", validation_alias="MATEVAL_LLM_MODEL")
+    deerflow_internal_token: str = Field(default="", validation_alias="DEER_FLOW_INTERNAL_AUTH_TOKEN")
+    workflow_base_url: str = Field(
+        default="http://workflow-backend:8020/api/workflow", validation_alias="WORKFLOW_BASE_URL"
+    )
+    workflow_internal_token: str = Field(default="", validation_alias="WORKFLOW_INTERNAL_TOKEN")
+    ontostudio_base_url: str = Field(default="", validation_alias="ONTOSTUDIO_BASE_URL")
+    ontostudio_internal_token: str = Field(default="", validation_alias="ONTOSTUDIO_INTERNAL_AUTH_TOKEN")
+    ocr_base_url: str = Field(default="http://eai-flow-ocr:8010", validation_alias="OCR_BASE_URL")
+    signing_key_file: str = Field(default="", validation_alias="MATEVAL_SIGNING_KEY_FILE")
+
+    @property
+    def effective_jwt_secret(self) -> str:
+        """MATEVAL_JWT_SECRET → 网关同名 AUTH_JWT_SECRET；两者皆空返回空串（鉴权层 503）。"""
+        return self.jwt_secret or os.environ.get("AUTH_JWT_SECRET", "")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

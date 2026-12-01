@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配置集 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/config/profiles">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="sliders-horizontal" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">配置集</h2>
+          <div class="text-xs text-muted-foreground">规则治理 / 权重、阈值、容差、规则集等配置的起草与审批</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出配置集清单，共 14 个版本" data-toast-type="success"><svg data-icon="download"></svg>导出清单</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-profile-new"><svg data-icon="plus"></svg>新建配置集</button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-info"><svg data-icon="info" class="size-4"></svg><span>配置集提交后冻结，报告始终锁定其引用的版本；起草人与审批人不得为同一人。</span></div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">类型：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部类型</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">领域：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部领域</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[220px]" placeholder="标识 / 起草人" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">审批通过后即时生效：新发起的评价任务引用各类型最新的已发布版本，进行中的任务不受影响。</span>
+        </div>
+      </div>
+
+      <!-- 列表卡：工具条 + 类型页签 + 表格 + 分页 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">配置集</div>
+          <span class="text-[12px] text-muted-foreground">共 14 个版本 · 已发布 9 · 待审批 1 · 草稿 2 · 已驳回 1 · 已弃用 1</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">当前登录：张晓明（评价运营）· 默认审批人：赵审批</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">14</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看权重类型的配置集" data-toast-type="info">权重<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">3</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看阈值类型的配置集" data-toast-type="info">阈值<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">1</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看容差类型的配置集" data-toast-type="info">容差<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">2</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看规则集类型的配置集" data-toast-type="info">规则集<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">4</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看检测器类型的配置集" data-toast-type="info">检测器<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">2</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看价值权重类型的配置集" data-toast-type="info">价值权重<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">1</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-toast="原型：仅看门控类型的配置集" data-toast-type="info">门控<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">1</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">标识<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">类型</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">领域</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">起草人</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">审批人</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">生效时间</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mev.weight.general</div><div class="text-[11px] text-muted-foreground">通用权重（五维度）</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">权重</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">通用</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-01 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text" data-open="dlg-compare">版本对比</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25 bg-warn-50/40">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mev.weight.general</div><div class="text-[11px] text-muted-foreground">通用权重（REL 上调、REP 下调）</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">权重</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.1.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">通用</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">待审批</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div>赵审批</div><div class="text-[11px] text-muted-foreground">待处理</div></td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums"><span class="text-muted-foreground">—</span><div class="text-[11px] text-muted-foreground">提交于 2026-11-26 16:20</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text" data-open="confirm-approve">批准</button><button class="btn btn-ghost btn-text-danger" data-open="dlg-reject">驳回</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mev.weight.steel</div><div class="text-[11px] text-muted-foreground">钢铁领域权重</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">权重</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">钢铁</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-20 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.rulepack.superalloy</div><div class="text-[11px] text-muted-foreground">高温合金规则包 · 含 R-REL-02-03</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">规则集</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.3.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">高温合金</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">周正</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-28 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.rulepack.steel</div><div class="text-[11px] text-muted-foreground">钢铁规则包 · 新增屈服强度下限条款</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">规则集</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.4.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">钢铁</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">已驳回</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums"><span class="text-muted-foreground">—</span><div class="text-[11px] text-muted-foreground">驳回于 2026-11-18 14:05</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.rulepack.steel</div><div class="text-[11px] text-muted-foreground">钢铁规则包（现行）· 含 R-REL-01-07</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">规则集</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.3.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">钢铁</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-09-20 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text" data-open="dlg-compare">版本对比</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.rulepack.copper</div><div class="text-[11px] text-muted-foreground">铜合金蠕变规则包 · TP2 数据集复评引用</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">规则集</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">铜合金</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">周正</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-30 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.tolerance.mech</div><div class="text-[11px] text-muted-foreground">力学性能复现容差（相对 ±5%）</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">容差</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.1</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">力学性能</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">李清源</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-09-15 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.detector.general</div><div class="text-[11px] text-muted-foreground">泄漏与合成检测器通用配置</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">检测器</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">通用</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-10 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mev.value_weight.training</div><div class="text-[11px] text-muted-foreground">训练用场景价值权重</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">价值权重</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">训练用场景</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-12 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mat.gate.general</div><div class="text-[11px] text-muted-foreground">门控规则 G1–G5</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">门控</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">通用</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">周正</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-09-01 00:00</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mev.weight.contribution</div><div class="text-[11px] text-muted-foreground">贡献计量权重</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">权重</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.0.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">贡献计量</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-10-01<div class="text-[11px] text-muted-foreground">创建于 2026-09-18 14:20</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text" data-open="dlg-profile-diff">版本对比</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">mev.threshold.grade</div><div class="text-[11px] text-muted-foreground">等级与复核阈值（A 0.90 / B 0.75 / C 0.60）</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">阈值</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@1.1.0</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">通用</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">草稿</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="text-muted-foreground">—</span></td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums"><span class="text-muted-foreground">—</span><div class="text-[11px] text-muted-foreground">创建于 2026-11-26 10:08</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button><button class="btn btn-ghost btn-text" data-toast="mev.threshold.grade@1.1.0 已提交审批，载荷已冻结，等待 赵审批 处理" data-toast-type="success">提交审批</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-profile">弃用</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium text-muted-foreground">mat.detector.general</div><div class="text-[11px] text-muted-foreground">生成内容检测器旧版配置 · 由 1.0.0 替代</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">检测器</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">@0.9.2</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">通用</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已弃用</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">陈规</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">赵审批</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-08-01 00:00<div class="text-[11px] text-muted-foreground">弃用于 2026-10-10</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-profile-view">查看</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 14 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 1 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：配置集详情 -->
+<div class="dialog" id="dlg-profile-view" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-profile-view-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-profile-view-title">配置集详情</div>
+      <div class="dialog-description"><span class="mono">mev.weight.general@1.1.0</span> · 提交后载荷已冻结，审批通过前不可修改。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>标识</dt><dd class="mono">mev.weight.general@1.1.0</dd>
+        <dt>类型</dt><dd><span class="pill pill-gray">权重</span><span class="ml-2 text-muted-foreground">通用权重（REL 上调、REP 下调）</span></dd>
+        <dt>领域</dt><dd>通用</dd>
+        <dt>状态</dt><dd><span class="pill pill-warn">待审批</span><span class="ml-2 text-muted-foreground">提交于 2026-11-26 16:20</span></dd>
+        <dt>起草人</dt><dd>陈规<span class="ml-2 text-muted-foreground">规则管理员</span></dd>
+        <dt>审批人</dt><dd>赵审批<span class="ml-2 text-muted-foreground">待处理 · 时限 48 小时</span></dd>
+        <dt>生效时间</dt><dd><span class="text-muted-foreground">—</span><span class="ml-2 text-muted-foreground">批准后即时生效</span></dd>
+        <dt>引用关系</dt><dd>生效后新评价任务默认引用；已发布报告仍锁定 <span class="mono">mev.weight.general@1.0.0</span></dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">变更说明</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 text-[13px] leading-relaxed text-gray-800">REL 权重由 0.25 上调至 0.30，REP 权重由 0.15 下调至 0.10。依据：近 6 个月复现成功率受样本量影响波动较大（标准差 0.09），可靠性维度得分更稳定；申诉 D-2026-1096、D-2026-1121 均集中在 REL-02，需提高其权重以体现数据质量差异。</div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">载荷</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "profile": "mev.weight.general",
+  "version": "1.1.0",
+  "dimensions": {
+    "TRU": 0.25,
+    "REL": 0.30,
+    "AIU": 0.20,
+    "REP": 0.10,
+    "GEN": 0.15
+  },
+  "na_policy": "renormalize_within_dimension",
+  "grade_thresholds": {"A": 0.90, "B": 0.75, "C": 0.60},
+  "evidence": {"payload_sha256": "sha256:8c1d…", "frozen_at": "2026-11-26T16:20:00+08:00"}
+}</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-outline" data-close data-open="dlg-compare"><svg data-icon="git-compare-arrows"></svg>版本对比</button>
+      <button class="btn btn-primary" data-close data-open="confirm-approve">审批</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：审批 -->
+<div class="dialog" id="confirm-approve" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content sm:max-w-lg" role="alertdialog" aria-modal="true" aria-labelledby="confirm-approve-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-approve-title">批准 mev.weight.general@1.1.0？</div>
+      <div class="alert-description">批准后即时生效：新发起的评价任务使用该版本，进行中的任务与已发布报告不受影响。起草人 陈规，审批人 赵审批，符合不得为同一人的要求。</div>
+    </div>
+    <div class="flex flex-wrap gap-1.5 text-[11px]">
+      <span class="text-muted-foreground">变更：</span><span class="pill pill-ok">REL 0.25 → 0.30</span><span class="pill pill-err">REP 0.15 → 0.10</span><span class="pill pill-gray">TRU / AIU / GEN 不变</span>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-outline" data-close data-open="dlg-reject">驳回</button>
+      <button class="btn btn-primary" data-close data-toast="mev.weight.general@1.1.0 已批准，即时生效" data-toast-type="success">批准</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：驳回 -->
+<div class="dialog" id="dlg-reject" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-reject-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-reject-title">驳回 mev.weight.general@1.1.0</div>
+      <div class="dialog-description">驳回后配置集回到草稿，可修改后重新提交；理由会通知起草人 陈规。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">驳回理由（必填）</div>
+        <textarea class="input h-24 w-full resize-none py-1.5" placeholder="说明驳回原因，至少 10 个字">REP 权重下调 0.05 缺少论证：需附近 6 个月各领域复现成功率的稳定性分析，并说明对历史报告等级分布的影响。</textarea>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">常用理由</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="badge badge-outline" data-toast="已填入：缺少变更论证" data-toast-type="info">缺少变更论证</button>
+          <button class="badge badge-outline" data-toast="已填入：引用了未发布的依赖" data-toast-type="info">引用了未发布的依赖</button>
+          <button class="badge badge-outline" data-toast="已填入：阈值与标准不一致" data-toast-type="info">阈值与标准不一致</button>
+          <button class="badge badge-outline" data-toast="已填入：与已发布配置集冲突" data-toast-type="info">与已发布配置集冲突</button>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="mev.weight.general@1.1.0 已驳回，已通知起草人 陈规" data-toast-type="success">确认驳回</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：版本对比 -->
+<div class="dialog" id="dlg-compare" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-3xl" role="dialog" aria-modal="true" aria-labelledby="dlg-compare-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-compare-title">版本对比</div>
+      <div class="dialog-description"><span class="mono">mev.weight.general</span> 载荷差异 1.0.0 → 1.1.0 · 仅展示权重与阈值段。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span class="inline-flex items-center gap-1"><span class="inline-block size-2 rounded-sm bg-success-500"></span>上调</span>
+        <span class="inline-flex items-center gap-1"><span class="inline-block size-2 rounded-sm bg-error-500"></span>下调</span>
+        <span class="ml-auto text-muted-foreground">各维度权重之和须为 1.00</span>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="min-w-0 space-y-1.5">
+          <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">1.0.0</span><span class="pill pill-ok">已发布</span><span class="text-[11px] text-muted-foreground">2026-10-01 生效</span></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "profile": "mev.weight.general",
+  "version": "1.0.0",
+  "dimensions": {
+    "TRU": 0.25,
+<span class="text-error-700">    "REL": 0.25,</span>
+    "AIU": 0.20,
+<span class="text-success-700">    "REP": 0.15,</span>
+    "GEN": 0.15
+  },
+  "na_policy": "renormalize_within_dimension",
+  "grade_thresholds": {"A": 0.90, "B": 0.75, "C": 0.60}
+}</div>
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <div class="flex items-center gap-2"><span class="text-[13px] font-semibold">1.1.0</span><span class="pill pill-warn">待审批</span><span class="text-[11px] text-muted-foreground">2026-11-26 提交</span></div>
+          <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "profile": "mev.weight.general",
+  "version": "1.1.0",
+  "dimensions": {
+    "TRU": 0.25,
+<span class="text-success-700">    "REL": 0.30,</span>
+    "AIU": 0.20,
+<span class="text-error-700">    "REP": 0.10,</span>
+    "GEN": 0.15
+  },
+  "na_policy": "renormalize_within_dimension",
+  "grade_thresholds": {"A": 0.90, "B": 0.75, "C": 0.60}
+}</div>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-lg border border-border">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-gray-25">
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">维度</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">1.0.0</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">1.1.0</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">变化</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span><span class="ml-2">溯源可信</span></td><td class="px-3 py-2 text-right tabular-nums">0.25</td><td class="px-3 py-2 text-right tabular-nums">0.25</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span><span class="ml-2">可靠性</span></td><td class="px-3 py-2 text-right tabular-nums">0.25</td><td class="px-3 py-2 text-right font-medium tabular-nums">0.30</td><td class="px-3 py-2 text-right tabular-nums text-success-700">+0.05</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span><span class="ml-2">可用性</span></td><td class="px-3 py-2 text-right tabular-nums">0.20</td><td class="px-3 py-2 text-right tabular-nums">0.20</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REP</span><span class="ml-2">复现性</span></td><td class="px-3 py-2 text-right tabular-nums">0.15</td><td class="px-3 py-2 text-right font-medium tabular-nums">0.10</td><td class="px-3 py-2 text-right tabular-nums text-error-700">-0.05</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">GEN</span><span class="ml-2">生成合规</span></td><td class="px-3 py-2 text-right tabular-nums">0.15</td><td class="px-3 py-2 text-right tabular-nums">0.15</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-2 font-medium whitespace-nowrap">合计</td><td class="px-3 py-2 text-right tabular-nums">1.00</td><td class="px-3 py-2 text-right tabular-nums">1.00</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-[11px] text-muted-foreground">影响预估：按 1.1.0 重算近 30 天 912 份已发布报告，等级变化 37 份（B→A 21 份、A→B 16 份），仅作预估，不触发复评。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-open="confirm-approve">去审批</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：新建配置集 -->
+<div class="dialog" id="dlg-profile-new" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-profile-new-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-profile-new-title">新建配置集</div>
+      <div class="dialog-description">标识一经使用不可更改，新版本沿用同一标识；提交后冻结，起草人与审批人不得为同一人。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">类型</div><button class="select-trigger w-full"><span class="select-value text-[13px]">权重</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">领域</div><button class="select-trigger w-full"><span class="select-value text-[13px]">通用</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">标识</div><input class="input mono" value="mev.weight.nonferrous" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">版本</div><input class="input mono" value="1.0.0" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">变更说明</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="说明与上一版本的差异及依据">新增有色金属领域权重：TRU 0.25 · REL 0.30 · AIU 0.20 · REP 0.10 · GEN 0.15。</textarea></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">载荷</div>
+        <textarea class="input h-36 w-full resize-none py-1.5 font-mono text-[12px] leading-5" spellcheck="false">{
+  "profile": "mev.weight.nonferrous",
+  "version": "1.0.0",
+  "dimensions": {
+    "TRU": 0.25,
+    "REL": 0.30,
+    "AIU": 0.20,
+    "REP": 0.10,
+    "GEN": 0.15
+  },
+  "na_policy": "renormalize_within_dimension",
+  "grade_thresholds": {"A": 0.90, "B": 0.75, "C": 0.60}
+}</textarea>
+        <div class="text-[11px] text-muted-foreground">起草人：张晓明（当前登录，评价运营）· 审批人：赵审批。各维度权重之和须为 1.00。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-outline" data-close data-toast="草稿已保存，可继续编辑后再提交" data-toast-type="info">保存草稿</button>
+      <button class="btn btn-primary" data-close data-toast="配置集已提交审批，载荷已冻结，等待 赵审批 处理" data-toast-type="success">保存并提交审批</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：弃用配置集 -->
+<div class="dialog" id="confirm-deprecate-profile" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-deprecate-profile-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-deprecate-profile-title">确认弃用该配置集？</div>
+      <div class="alert-description">弃用后新任务不再可选；已发布报告仍锁定其引用的版本，可按原版本复算。弃用不可恢复。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="配置集已弃用" data-toast-type="success">确认弃用</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

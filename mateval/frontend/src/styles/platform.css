@@ -1,0 +1,468 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ═══ 设计令牌：与 design/etl-ui-prototype.html 完全一致（:root 亮色 / .dark 暗色）═══ */
+:root {
+  --eai-main-1000: #1e1b4b; --eai-main-900: #312e81; --eai-main-800: #3730a3; --eai-main-700: #4338ca;
+  --eai-main-600: #4f46e5; --eai-main-500: #6366f1; --eai-main-400: #818cf8; --eai-main-300: #a5b4fc;
+  --eai-main-200: #c7d2fe; --eai-main-100: #e0e7ff; --eai-main-50: #eef2ff; --eai-main-30: #f7f7fe; --eai-main-10: #fbfaff;
+  --eai-second-700: #c2410c; --eai-second-600: #ea580c; --eai-second-500: #f97316;
+  --eai-second-100: #ffedd5; --eai-second-50: #fff7ed;
+  --eai-gray-1000: #18181b; --eai-gray-900: #27272a; --eai-gray-800: #3f3f46; --eai-gray-700: #52525b;
+  --eai-gray-600: #71717a; --eai-gray-500: #a1a1aa; --eai-gray-400: #c4c4cb; --eai-gray-300: #d4d4d8;
+  --eai-gray-200: #e4e4e7; --eai-gray-150: #ececee; --eai-gray-100: #f4f4f5; --eai-gray-50: #fafafa;
+  --eai-gray-25: #fbfbfc; --eai-gray-10: #fdfdfd; --eai-gray-0: #ffffff;
+  --eai-success-50: #e6f7e6; --eai-success-700: #389e0d; --eai-success-500: #52c41a;
+  --eai-error-50: #fff2f0; --eai-error-700: #cf1322; --eai-error-500: #ff4d4f;
+  --eai-warn-50: #fffbe6; --eai-warn-700: #d48806; --eai-warn-900: #614700;
+  --eai-info-50: #e6f4ff; --eai-info-700: #0958d9;
+}
+
+.dark {
+  --eai-main-1000: #eef2ff; --eai-main-900: #c7d2fe; --eai-main-800: #a5b4fc; --eai-main-700: #a5b4fc;
+  --eai-main-600: #818cf8; --eai-main-500: #7279f5; --eai-main-400: #7279f5; --eai-main-300: #6366f1;
+  --eai-main-200: #4338ca; --eai-main-100: #3730a3; --eai-main-50: #312e81; --eai-main-30: #28245c; --eai-main-10: #07071b;
+  --eai-second-700: #fdba74; --eai-second-600: #fb923c; --eai-second-500: #f97316;
+  --eai-second-100: #431407; --eai-second-50: #2a1206;
+  --eai-gray-1000: #fafafa; --eai-gray-900: #e4e4e7; --eai-gray-800: #d4d4d8; --eai-gray-700: #a1a1aa;
+  --eai-gray-600: #8b8b93; --eai-gray-500: #71717a; --eai-gray-400: #52525b; --eai-gray-300: #3f3f46;
+  --eai-gray-200: #27272a; --eai-gray-150: #232326; --eai-gray-100: #1e1e20; --eai-gray-50: #171717;
+  --eai-gray-25: #121214; --eai-gray-10: #0e0e10; --eai-gray-0: #0a0a0a;
+  --eai-success-50: #0d2410; --eai-success-700: #7dd87d;
+  --eai-error-50: #2c1210; --eai-error-700: #ff7875;
+  --eai-warn-50: #2a2205; --eai-warn-700: #f5c542; --eai-warn-900: #d4a017;
+  --eai-info-50: #0c2238; --eai-info-700: #69b1ff;
+}
+
+@theme inline {
+  --font-sans: -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-sans);
+
+  /* 原型色板 → Tailwind 工具类（bg-main-600 / text-gray-500 …），暗色随 .dark 自动翻转 */
+  --color-main-1000: var(--eai-main-1000);
+  --color-main-900: var(--eai-main-900);
+  --color-main-800: var(--eai-main-800);
+  --color-main-700: var(--eai-main-700);
+  --color-main-600: var(--eai-main-600);
+  --color-main-500: var(--eai-main-500);
+  --color-main-400: var(--eai-main-400);
+  --color-main-300: var(--eai-main-300);
+  --color-main-200: var(--eai-main-200);
+  --color-main-100: var(--eai-main-100);
+  --color-main-50: var(--eai-main-50);
+  --color-main-30: var(--eai-main-30);
+  --color-main-10: var(--eai-main-10);
+  --color-second-700: var(--eai-second-700);
+  --color-second-600: var(--eai-second-600);
+  --color-second-500: var(--eai-second-500);
+  --color-second-100: var(--eai-second-100);
+  --color-second-50: var(--eai-second-50);
+  --color-gray-1000: var(--eai-gray-1000);
+  --color-gray-900: var(--eai-gray-900);
+  --color-gray-800: var(--eai-gray-800);
+  --color-gray-700: var(--eai-gray-700);
+  --color-gray-600: var(--eai-gray-600);
+  --color-gray-500: var(--eai-gray-500);
+  --color-gray-400: var(--eai-gray-400);
+  --color-gray-300: var(--eai-gray-300);
+  --color-gray-200: var(--eai-gray-200);
+  --color-gray-150: var(--eai-gray-150);
+  --color-gray-100: var(--eai-gray-100);
+  --color-gray-50: var(--eai-gray-50);
+  --color-gray-25: var(--eai-gray-25);
+  --color-gray-10: var(--eai-gray-10);
+  --color-gray-0: var(--eai-gray-0);
+  --color-success-50: var(--eai-success-50);
+  --color-success-700: var(--eai-success-700);
+  --color-success-500: var(--eai-success-500);
+  --color-error-50: var(--eai-error-50);
+  --color-error-700: var(--eai-error-700);
+  --color-error-500: var(--eai-error-500);
+  --color-warn-50: var(--eai-warn-50);
+  --color-warn-700: var(--eai-warn-700);
+  --color-warn-900: var(--eai-warn-900);
+  --color-info-50: var(--eai-info-50);
+  --color-info-700: var(--eai-info-700);
+
+  /* shadcn 语义令牌 → 工具类 */
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* shadcn 语义变量取值：映射到原型色板 */
+:root {
+  --background: var(--eai-gray-25);
+  --foreground: var(--eai-gray-900);
+  --card: var(--eai-gray-0);
+  --card-foreground: var(--eai-gray-900);
+  --popover: var(--eai-gray-0);
+  --popover-foreground: var(--eai-gray-900);
+  --primary: var(--eai-main-600);
+  --primary-foreground: #ffffff;
+  --secondary: var(--eai-gray-100);
+  --secondary-foreground: var(--eai-gray-800);
+  --muted: var(--eai-gray-100);
+  --muted-foreground: var(--eai-gray-600);
+  --accent: var(--eai-gray-100);
+  --accent-foreground: var(--eai-gray-800);
+  --destructive: var(--eai-error-500);
+  --border: var(--eai-gray-200);
+  --input: var(--eai-gray-300);
+  --ring: var(--eai-main-500);
+  --chart-1: var(--eai-main-600);
+  --chart-2: var(--eai-second-500);
+  --chart-3: var(--eai-info-700);
+  --chart-4: var(--eai-success-500);
+  --chart-5: var(--eai-warn-700);
+  --radius: 0.5rem;
+  --sidebar: var(--eai-gray-0);
+  --sidebar-foreground: var(--eai-gray-900);
+  --sidebar-primary: var(--eai-main-600);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--eai-gray-100);
+  --sidebar-accent-foreground: var(--eai-gray-800);
+  --sidebar-border: var(--eai-gray-200);
+  --sidebar-ring: var(--eai-main-300);
+}
+
+.dark {
+  --background: var(--eai-gray-25);
+  --foreground: var(--eai-gray-900);
+  --card: var(--eai-gray-50);
+  --card-foreground: var(--eai-gray-900);
+  --popover: var(--eai-gray-100);
+  --popover-foreground: var(--eai-gray-900);
+  --primary: var(--eai-main-600);
+  --primary-foreground: #ffffff;
+  --secondary: var(--eai-gray-100);
+  --secondary-foreground: var(--eai-gray-800);
+  --muted: var(--eai-gray-100);
+  --muted-foreground: var(--eai-gray-600);
+  --accent: var(--eai-gray-150);
+  --accent-foreground: var(--eai-gray-800);
+  --destructive: var(--eai-error-700);
+  --border: var(--eai-gray-200);
+  --input: var(--eai-gray-300);
+  --ring: var(--eai-main-400);
+  --chart-1: var(--eai-main-600);
+  --chart-2: var(--eai-second-500);
+  --chart-3: var(--eai-info-700);
+  --chart-4: var(--eai-success-700);
+  --chart-5: var(--eai-warn-700);
+  --sidebar: var(--eai-gray-50);
+  --sidebar-foreground: var(--eai-gray-900);
+  --sidebar-primary: var(--eai-main-600);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--eai-gray-100);
+  --sidebar-accent-foreground: var(--eai-gray-800);
+  --sidebar-border: var(--eai-gray-200);
+  --sidebar-ring: var(--eai-main-300);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* 侧栏宽度动画：对齐 design/sidebar A 方案（0.22s ease）。 */
+.eai-sidebar {
+  transition: width 0.22s ease;
+}
+
+/* 统一细滚动条：侧栏菜单与搜索下拉共用（6px 圆角、透明轨道）。 */
+.eai-thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.eai-thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.eai-thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.eai-thin-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+
+/* 弹窗正文中的自定义 footer（例如编辑器组件内部渲染）：贴底固定，避免随内容滚走。 */
+.eai-dialog-body [data-slot="dialog-footer"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -1.25rem;
+  margin-bottom: -1rem;
+}
+.eai-dialog-body:has([data-slot="dialog-footer"]) {
+  padding-bottom: 0;
+}
+
+/* ETL 设计器：节点卡片（方案 B · 图标徽章卡） */
+.eai-designer-flow .eai-node-b {
+  --tone: #4f46e5;
+  --tone-bg: #eef2ff;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  padding: 9px 10px;
+  border: 1px solid #e6eaf2;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 12px 26px -20px rgb(15 23 42 / 50%);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.eai-designer-flow .eai-node-b[data-tone="in"] { --tone: #2563eb; --tone-bg: #eff6ff; }
+.eai-designer-flow .eai-node-b[data-tone="trans"] { --tone: #7c3aed; --tone-bg: #f5f3ff; }
+.eai-designer-flow .eai-node-b[data-tone="out"] { --tone: #059669; --tone-bg: #ecfdf5; }
+
+.eai-designer-flow .eai-node-b:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--tone) 38%, #e2e8f0);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 14px 30px -18px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+.eai-designer-flow .eai-node-b.is-selected,
+.eai-designer-flow .react-flow__node.selected .eai-node-b {
+  border-color: #a5b4fc;
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 20%), 0 14px 30px -18px rgb(79 70 229 / 45%);
+}
+
+.eai-node-b-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.eai-node-b-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+.eai-node-b-ico svg {
+  width: 16px;
+  height: 16px;
+}
+.eai-node-b-copy { min-width: 0; }
+.eai-node-b-name {
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eai-node-b-sub {
+  margin-top: 2px;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 10.5px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eai-node-b-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px solid #f1f5f9;
+}
+.eai-node-b-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tone);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eai-node-b-type::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.eai-node-b-id {
+  flex: none;
+  overflow: hidden;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 方形卡片连接点跟随节点色调 */
+.eai-designer-flow .eai-node-b .react-flow__handle.eai-node-handle {
+  background: var(--tone);
+}
+.eai-designer-flow .react-flow__node:hover .eai-node-b .eai-node-handle,
+.eai-designer-flow .react-flow__node.selected .eai-node-b .eai-node-handle {
+  background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 16%, transparent);
+}
+
+/* ETL 设计器：开始 / 结束（方案 B · 彩色徽章） */
+.eai-designer-flow .eai-term-b {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 54px;
+  height: 54px;
+  border: 1.5px solid #a7f3d0;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 10.5px;
+  line-height: 13px;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 5%);
+}
+.eai-designer-flow .eai-term-b[data-terminal="end"] {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+.eai-designer-flow .eai-term-b svg {
+  width: 13px;
+  height: 13px;
+  fill: #0f172a;
+  stroke: none;
+}
+.eai-designer-flow .eai-term-b.is-selected,
+.eai-designer-flow .react-flow__node.selected .eai-term-b {
+  outline: 2px solid var(--eai-main-400);
+  outline-offset: 2px;
+}
+
+/* ETL 设计器：四向连接点保持克制可见，悬停或选中节点时增强提示。 */
+.eai-designer-flow .react-flow__handle.eai-node-handle {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--eai-gray-0);
+  border-radius: 999px;
+  background: var(--eai-main-400);
+  opacity: 0.7;
+  transition: opacity 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, scale 0.15s ease;
+}
+
+.eai-designer-flow .react-flow__node:hover .eai-node-handle,
+.eai-designer-flow .react-flow__node.selected .eai-node-handle {
+  background: var(--eai-main-600);
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--eai-main-500) 16%, transparent);
+}
+
+.eai-designer-flow .react-flow__handle.eai-node-handle:hover,
+.eai-designer-flow .react-flow__handle.eai-node-handle.connectingfrom,
+.eai-designer-flow .react-flow__handle.eai-node-handle.connectingto {
+  background: var(--eai-main-700);
+  opacity: 1;
+  scale: 1.3;
+}
+
+.eai-designer-flow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 8%);
+}
+
+.eai-designer-flow .react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+  border-bottom-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.eai-designer-flow .react-flow__controls-button:hover {
+  background: var(--muted);
+}
+
+.eai-designer-flow .react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 8%);
+}
+
+/* 设计器右侧属性面板：输入、文本域与自定义下拉统一使用 13px 字号。 */
+.designer-inspector input,
+.designer-inspector textarea,
+.designer-inspector [data-slot='select-trigger'],
+.designer-dialog input,
+.designer-dialog textarea,
+.designer-dialog [data-slot='select-trigger'] {
+  font-size: 13px;
+}

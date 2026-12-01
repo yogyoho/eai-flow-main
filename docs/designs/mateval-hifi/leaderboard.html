@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>榜单 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/leaderboard">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="trophy" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">榜单</h2>
+          <div class="text-xs text-muted-foreground">可信度评价 / 数据集可信度与价值排名 · 2026-11 月度期</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="榜单已导出：综合可信 · 前 100 名" data-toast-type="success"><svg data-icon="download"></svg>导出榜单</button>
+          <button class="btn btn-primary btn-sm" data-go="datasets.html"><svg data-icon="plus"></svg>发起评价</button>
+        </div>
+      </div>
+
+      <!-- 榜单卡：工具条 + 页签 + 视图切换 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <span class="text-[13px] text-muted-foreground">领域：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部领域</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">节点：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部节点</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">周期：</span>
+          <button class="select-trigger w-[150px]"><span class="select-value text-[13px]">2026-11 · 月度</span><svg data-icon="chevron-down"></svg></button>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">入榜 912 · 新上榜 23 · 较上期 10-27</span>
+          <div class="tabs-list">
+            <button class="tab" data-tab="table" data-active="true"><svg data-icon="list" class="size-3.5"></svg>表格</button>
+            <button class="tab" data-tab="bars" data-active="false"><svg data-icon="chart-column" class="size-3.5"></svg>柱状图</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">综合可信</button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">价值 · 训练用</button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">价值 · 交易用</button>
+          <span class="ml-auto py-1.5 text-[11px] text-muted-foreground">按生效报告总分降序，同分按置信度；每日 02:00 刷新</span>
+        </div>
+
+        <!-- 表格视图 -->
+        <div data-panel="table">
+          <div class="eai-thin-scrollbar overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-gray-25">
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">排名</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">数据集<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                  <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">总分<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">等级</th>
+                  <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">价值分<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                  <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">置信度</th>
+                  <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">较上期</th>
+                  <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1 font-semibold tabular-nums text-warn-700">1<svg data-icon="award" class="size-3.5"></svg></div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.913</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">78.6</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.95</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">持平</td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1 font-semibold tabular-nums text-warn-700">2<svg data-icon="award" class="size-3.5"></svg></div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH3128 高温合金 1100℃ 抗氧化性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000012</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.902</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">74.2</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.93</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="inline-flex items-center gap-0.5 text-[11px] text-success-700"><svg data-icon="trending-up" class="size-3"></svg>1</span></td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1 font-semibold tabular-nums text-warn-700">3<svg data-icon="award" class="size-3.5"></svg></div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TA15 钛合金锻件高温拉伸试验数据</div><div class="mono text-gray-500">urn:mat:ds:node03:nonferrous:000094</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.879</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">69.5</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.88</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">持平</td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">4</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">6061-T6 铝合金薄板拉伸试验数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000042</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">中南材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.858</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">63.4</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.86</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="inline-flex items-center gap-0.5 text-[11px] text-success-700"><svg data-icon="trending-up" class="size-3"></svg>2</span></td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">5</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">316L 不锈钢焊接接头应力腐蚀试验数据</div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000277</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">华东材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.856</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">66.1</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.87</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="inline-flex items-center gap-0.5 text-[11px] text-error-700"><svg data-icon="trending-down" class="size-3"></svg>1</span></td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">6</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">AZ31B 镁合金薄板弯曲性能数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000063</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">中南材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.824</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">61.8</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.84</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">新上榜</span></td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">7</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TP2 紫铜管材高温蠕变试验数据</div><div class="mono text-gray-500">urn:mat:ds:center:inorganic:000113</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">主平台</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.821</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">B</span><span class="pill pill-warn ml-1">申诉中</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">55.7</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.82</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="inline-flex items-center gap-0.5 text-[11px] text-error-700"><svg data-icon="trending-down" class="size-3"></svg>2</span></td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">8</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">碳纤维 T300 复合材料层合板性能</div><div class="mono text-gray-500">urn:mat:ds:node01:fiber_composite:000021</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">华东材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.736</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">C</span><span class="pill pill-warn ml-1">复核中</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">52.1</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.79</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">持平</td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">9</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">Q235B 热轧钢板力学性能汇总</div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000318</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">华东材料节点</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.418</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">D</span><span class="pill pill-err ml-1">门控 G4</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="font-medium tabular-nums">21.5</span><div class="text-[11px] text-muted-foreground">训练用</div></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.94</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="inline-flex items-center gap-0.5 text-[11px] text-error-700"><svg data-icon="trending-down" class="size-3"></svg>5</span></td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+                <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                  <td class="px-3 py-2 align-middle whitespace-nowrap font-semibold tabular-nums">10</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">硅酸盐水泥 28 天抗压强度台帐</div><div class="mono text-gray-500">urn:mat:ds:center:inorganic:000206</div></td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap">主平台</td>
+                  <td class="px-3 py-2 text-right font-medium tabular-nums">0.412</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">受限</span></td>
+                  <td class="px-3 py-2 text-right whitespace-nowrap"><span class="text-muted-foreground">—</span><span class="pill pill-gray ml-1">不可评</span></td>
+                  <td class="px-3 py-2 text-right tabular-nums">0.41</td>
+                  <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">持平</td>
+                  <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dataset-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">报告</button><button class="btn btn-ghost btn-text" data-open="dlg-appeal">申诉</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 柱状图视图 -->
+        <div data-panel="bars" hidden>
+          <div class="p-4">
+            <div class="mb-3 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+              <span>综合可信 · 前 10 名 · 总分</span>
+              <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-success-500"></span>A 级</span>
+              <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-main-500"></span>B 级</span>
+              <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-warn-700"></span>C 级</span>
+              <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-error-500"></span>D 级</span>
+              <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-gray-300"></span>受限</span>
+              <span class="ml-auto">条长 = 总分 ÷ 1.000</span>
+            </div>
+            <div class="space-y-3">
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums text-warn-700">1</span><span class="truncate">GH4169 高温合金 900℃ 持久性能数据集</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:91.3%"></div></div><span class="pill pill-ok">A</span><span class="text-right font-medium tabular-nums">0.913</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums text-warn-700">2</span><span class="truncate">GH3128 高温合金 1100℃ 抗氧化性能数据集</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:90.2%"></div></div><span class="pill pill-ok">A</span><span class="text-right font-medium tabular-nums">0.902</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums text-warn-700">3</span><span class="truncate">TA15 钛合金锻件高温拉伸试验数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:87.9%"></div></div><span class="pill pill-main">B</span><span class="text-right font-medium tabular-nums">0.879</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">4</span><span class="truncate">6061-T6 铝合金薄板拉伸试验数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:85.8%"></div></div><span class="pill pill-main">B</span><span class="text-right font-medium tabular-nums">0.858</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">5</span><span class="truncate">316L 不锈钢焊接接头应力腐蚀试验数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:85.6%"></div></div><span class="pill pill-main">B</span><span class="text-right font-medium tabular-nums">0.856</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">6</span><span class="truncate">AZ31B 镁合金薄板弯曲性能数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:82.4%"></div></div><span class="pill pill-main">B</span><span class="text-right font-medium tabular-nums">0.824</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">7</span><span class="truncate">TP2 紫铜管材高温蠕变试验数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:82.1%"></div></div><span class="pill pill-main">B</span><span class="text-right font-medium tabular-nums">0.821</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">8</span><span class="truncate">碳纤维 T300 复合材料层合板性能</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:73.6%"></div></div><span class="pill pill-warn">C</span><span class="text-right font-medium tabular-nums">0.736</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">9</span><span class="truncate">Q235B 热轧钢板力学性能汇总</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:41.8%"></div></div><span class="pill pill-err">D</span><span class="text-right font-medium tabular-nums">0.418</span></div>
+              <div class="grid grid-cols-[32px_280px_1fr_44px_56px] items-center gap-3 text-[13px]"><span class="text-right font-semibold tabular-nums">10</span><span class="truncate">硅酸盐水泥 28 天抗压强度台帐</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-gray-300" style="width:41.2%"></div></div><span class="pill pill-gray">受限</span><span class="text-right font-medium tabular-nums">0.412</span></div>
+            </div>
+            <div class="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">门控命中的数据集保留排名并标红，但不进入交易用价值榜；评价受限的数据集不计算价值分。</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 912 个数据集</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 61 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：申诉 -->
+<div class="dialog" id="dlg-appeal" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-appeal-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-appeal-title">对榜单结果提出申诉</div>
+      <div class="dialog-description">受理后数据集进入仲裁锁定，报告暂停发布、复算与交易，榜单排名保留但标记申诉中；处理时限 120 小时。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">申诉对象</div><button class="select-trigger w-full"><span class="select-value text-[13px]">Q235B 热轧钢板力学性能汇总 · mev.evalreport.c83d1e92@v1</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">争议项</div><button class="select-trigger w-full"><span class="select-value text-[13px]">门控判定 G4</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">请求动作</div><button class="select-trigger w-full"><span class="select-value text-[13px]">规则复核</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">理由</div><textarea class="input h-24 w-full resize-none py-1.5" placeholder="说明原始数据、试验条件或规则适用性问题">与公开基准集重叠的记录已取得课题 2 书面授权，不属于泄漏或污染，申请对 G4 判定依据进行复核。</textarea></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">证据</div>
+        <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-5 text-center hover:border-main-400"><svg data-icon="upload" class="size-5 text-gray-500"></svg><span class="text-[13px] text-muted-foreground">上传授权书、数据发布记录等（PDF / 图片，最多 5 个）</span></label>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="dispute-detail.html" data-toast="申诉已受理，编号 D-2026-1128" data-toast-type="success">提交申诉</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+/**
+ * 价值评估（照原型 value-assessments.html）。
+ *
+ * GET  /api/mateval/value/assessments?dataset_id&scenario&status&page&page_size
+ * GET  /api/mateval/value/assessments/{assess_id}
+ * POST /api/mateval/value/assessments  引用已发布 A/B 级质量报告发起评估
+ */
+import { Calculator, Plus, Search, Scale } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+
+import { DataTable, TablePagination } from "@/components/eui/data-table";
+import type { DataColumn } from "@/components/eui/data-table";
+import { EmptyState } from "@/components/eui/empty-state";
+import { PageHeader } from "@/components/eui/page-header";
+import { Pill } from "@/components/eui/pill";
+import { Select } from "@/components/eui/select";
+import { fmtConf, fmtDateTime, fmtScore, scenarioLabel, valueDimLabel, valueStatusInfo } from "@/lib/format";
+import { useDatasets } from "@/queries/datasets";
+import { useEvalReports } from "@/queries/eval";
+import { useCreateValueAssessment, useValueAssessment, useValueAssessments } from "@/queries/modules";
+import type { ValueAssessmentItem } from "@/queries/modules";
+
+const PAGE_SIZE = 15;
+
+const SCENARIO_OPTIONS = [
+  { value: "", label: "全部场景" },
+  { value: "training", label: "模型训练" },
+  { value: "trading", label: "数据交易" },
+  { value: "regulation", label: "监管评估" },
+];
+
+function datasetShort(id: string | undefined): string {
+  if (!id) return "—";
+  return id.length > 40 ? `${id.slice(0, 40)}…` : id;
+}
+
+interface AttributionRow {
+  dimension?: string;
+  label?: string;
+  weight?: number;
+  score?: number;
+  contribution?: number;
+  note?: string;
+  evidence?: unknown;
+}
+
+function attributionRows(row: ValueAssessmentItem | undefined): AttributionRow[] {
+  if (!row) return [];
+  if (Array.isArray(row.attribution) && row.attribution.length > 0) {
+    return row.attribution as AttributionRow[];
+  }
+  if (row.dims && !Array.isArray(row.dims)) {
+    return Object.entries(row.dims).map(([key, value]) => ({ dimension: key, score: Number(value) }));
+  }
+  return [];
+}
+
+export function ValueAssessments() {
+  const navigate = useNavigate();
+  const [page, setPage] = useState(1);
+  const [scenarioInput, setScenarioInput] = useState("");
+  const [statusInput, setStatusInput] = useState("");
+  const [datasetInput, setDatasetInput] = useState("");
+  const [applied, setApplied] = useState<{ scenario: string; status: string; dataset: string }>({
+    scenario: "",
+    status: "",
+    dataset: "",
+  });
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const query = useValueAssessments({
+    page,
+    pageSize: PAGE_SIZE,
+    scenario: applied.scenario || undefined,
+    status: applied.status || undefined,
+    datasetId: applied.dataset || undefined,
+  });
+  const rows = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
+
+  const columns: DataColumn<ValueAssessmentItem>[] = [
+    {
+      key: "assess",
+      header: "评估编号",
+      render: (row) => (
+        <div>
+          <div className="mono text-[12px]">{row.assess_id}</div>
+          <div className="mono text-[11px] text-gray-500" title={row.dataset_id}>
+            {datasetShort(row.dataset_id)}
+          </div>
+        </div>
+      ),
+    },
+    { key: "scenario", header: "场景", render: (row) => <Pill tone="gray">{scenarioLabel(row.scenario)}</Pill> },
+    {
+      key: "quality",
+      header: "质量等级",
+      render: (row) => (
+        <div className="flex items-center gap-1.5">
+          <Pill tone={row.quality_grade === "A" ? "ok" : "main"}>{row.quality_grade ?? "—"}</Pill>
+          <span className="tabular-nums text-[12px] text-muted-foreground">{fmtScore(row.quality_score)}</span>
+        </div>
+      ),
+    },
+    {
+      key: "value",
+      header: "价值分",
+      headerClassName: "text-right",
+      className: "px-3 py-2 text-right tabular-nums font-medium",
+      render: (row) => fmtScore(row.value_score ?? undefined),
+    },
+    {
+      key: "confidence",
+      header: "置信度",
+      headerClassName: "text-right",
+      className: "px-3 py-2 text-right tabular-nums",
+      render: (row) => (
+        <span className="inline-flex items-center gap-1.5">
+          {fmtConf(row.confidence)}
+          {row.low_confidence && <Pill tone="warn">低置信</Pill>}
+        </span>
+      ),
+    },
+    {
+      key: "peer",
+      header: "同类排名",
+      className: "px-3 py-2 tabular-nums",
+      render: (row) =>
+        row.peer_rank === null || row.peer_rank === undefined ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          `${row.peer_rank} / ${row.peer_total ?? "—"}`
+        ),
+    },
+    {
+      key: "status",
+      header: "状态",
+      render: (row) => {
+        const info = valueStatusInfo(row.status);
+        return <Pill tone={info.tone}>{info.label}</Pill>;
+      },
+    },
+    {
+      key: "created",
+      header: "评估时间",
+      className: "px-3 py-2 tabular-nums",
+      render: (row) => fmtDateTime(row.finished_at ?? row.created_at),
+    },
+    {
+      key: "actions",
+      header: "操作",
+      headerClassName: "sticky right-0 z-20 bg-gray-25 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]",
+      className:
+        "sticky right-0 z-10 bg-card px-3 py-2 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25",
+      render: (row) => (
+        <div className="flex items-center justify-end gap-0.5">
+          <button
+            type="button"
+            className="btn btn-ghost btn-text"
+            onClick={() => void navigate(`/value/assessments/${row.assess_id}`)}
+          >
+            详情
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-5">
+      <PageHeader
+        icon={Scale}
+        title="价值评估"
+        subtitle="可信度评价 / 引用已发布 A/B 级质量报告，按场景计算数据集价值分"
+        actions={
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+            <Plus />
+            发起评估
+          </button>
+        }
+      />
+
+      <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-muted-foreground">数据集：</span>
+          <input
+            className="input w-[260px]"
+            placeholder="数据集标识"
+            value={datasetInput}
+            onChange={(e) => setDatasetInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setPage(1);
+                setApplied({ scenario: scenarioInput, status: statusInput, dataset: datasetInput.trim() });
+              }
+            }}
+          />
+          <span className="text-[13px] text-muted-foreground">场景：</span>
+          <Select ariaLabel="评估场景" value={scenarioInput} onChange={setScenarioInput} options={SCENARIO_OPTIONS} width="w-[120px]" />
+          <span className="text-[13px] text-muted-foreground">状态：</span>
+          <Select
+            ariaLabel="评估状态"
+            value={statusInput}
+            onChange={setStatusInput}
+            options={[
+              { value: "", label: "全部状态" },
+              { value: "succeeded", label: "已完成" },
+              { value: "failed", label: "失败" },
+            ]}
+            width="w-[120px]"
+          />
+          <button
+            type="button"
+            className="btn btn-primary h-8"
+            onClick={() => {
+              setPage(1);
+              setApplied({ scenario: scenarioInput, status: statusInput, dataset: datasetInput.trim() });
+            }}
+          >
+            <Search className="size-3.5" />
+            查询
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline h-8"
+            onClick={() => {
+              setDatasetInput("");
+              setScenarioInput("");
+              setStatusInput("");
+              setPage(1);
+              setApplied({ scenario: "", status: "", dataset: "" });
+            }}
+          >
+            重置
+          </button>
+        </div>
+        <div className="mt-2 text-[11px] text-muted-foreground">
+          价值分只引用已发布且等级 A/B 的质量报告；窗口内无复用事件时标注低置信，不阻断评估。
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div className="text-[13px] font-semibold">价值评估记录</div>
+          <span className="text-[12px] text-muted-foreground">共 {total} 条</span>
+        </div>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          loading={query.isLoading}
+          rowKey={(row) => row.assess_id}
+          empty={
+            query.isError ? (
+              <EmptyState
+                icon={Scale}
+                title="价值评估加载失败"
+                hint={query.error instanceof Error ? query.error.message : "请稍后重试"}
+              />
+            ) : (
+              <EmptyState icon={Scale} title="暂无价值评估" hint="发起评估后在此查看七维得分与同类对标" />
+            )
+          }
+          footer={<TablePagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />}
+        />
+      </div>
+
+      {createOpen && <CreateAssessmentDialog onClose={() => setCreateOpen(false)} />}
+    </div>
+  );
+}
+
+function CreateAssessmentDialog({ onClose }: { onClose: () => void }) {
+  const datasets = useDatasets({ page: 1, pageSize: 200 });
+  const [datasetId, setDatasetId] = useState("");
+  const [reportId, setReportId] = useState("");
+  const [scenario, setScenario] = useState<"training" | "trading" | "regulation">("training");
+  const [windowMonths, setWindowMonths] = useState("12");
+  const create = useCreateValueAssessment();
+
+  const reports = useEvalReports({ page: 1, pageSize: 100, datasetId: datasetId || undefined, status: "published" });
+  const reportOptions = useMemo(() => {
+    const items = (reports.data?.items ?? []).filter((item) => item.grade === "A" || item.grade === "B");
+    return [
+      { value: "", label: items.length === 0 ? "无可用 A/B 级报告" : "选择质量报告" },
+      ...items.map((item) => ({
+        value: item.report_id,
+        label: `${item.report_id} · ${item.grade ?? "—"} 级 · ${fmtScore(item.total_score)}`,
+      })),
+    ];
+  }, [reports.data]);
+
+  const submit = () => {
+    if (!datasetId) {
+      toast.error("请选择数据集");
+      return;
+    }
+    if (!reportId) {
+      toast.error("请选择已发布的 A/B 级质量报告");
+      return;
+    }
+    create.mutate(
+      {
+        dataset_id: datasetId,
+        quality_report_id: reportId,
+        scenario,
+        window_months: Number(windowMonths) || 12,
+      },
+      {
+        onSuccess: () => {
+          toast.success("价值评估已完成");
+          onClose();
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "发起评估失败"),
+      },
+    );
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-value-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-value-title">
+            发起价值评估
+          </div>
+          <div className="dialog-description">同步计算一期七维口径；评估结果一经生成只追加不修改。</div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">数据集</div>
+            <Select
+              ariaLabel="选择数据集"
+              value={datasetId}
+              onChange={(value) => {
+                setDatasetId(value);
+                setReportId("");
+              }}
+              options={[
+                { value: "", label: "选择数据集" },
+                ...(datasets.data?.items ?? []).map((item) => ({
+                  value: item.dataset_id,
+                  label: `${item.title ?? item.dataset_id}（${item.dataset_id}）`,
+                })),
+              ]}
+              width="w-full"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">质量报告</div>
+            <Select
+              ariaLabel="选择质量报告"
+              value={reportId}
+              onChange={setReportId}
+              options={reportOptions}
+              width="w-full"
+            />
+            <div className="text-[11px] text-muted-foreground">
+              仅列出该数据集已发布、等级 A/B 的报告；报告未发布或等级不足会被后端拒绝。
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">评估场景</div>
+              <Select
+                ariaLabel="评估场景"
+                value={scenario}
+                onChange={(value) => setScenario(value as "training" | "trading" | "regulation")}
+                options={[
+                  { value: "training", label: "模型训练" },
+                  { value: "trading", label: "数据交易" },
+                  { value: "regulation", label: "监管评估" },
+                ]}
+                width="w-full"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">统计窗口（月）</div>
+              <input
+                className="input w-full"
+                type="number"
+                min={1}
+                max={60}
+                value={windowMonths}
+                onChange={(e) => setWindowMonths(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="btn btn-primary" disabled={create.isPending} onClick={submit}>
+            <Calculator className="size-3.5" />
+            {create.isPending ? "评估中…" : "开始评估"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ValueAssessmentDetail() {
+  const params = useParams();
+  const id = params.id ?? "";
+  const detail = useValueAssessment(id || undefined);
+  const row = detail.data;
+  const rows = attributionRows(row);
+  const statusInfo = valueStatusInfo(row?.status);
+
+  return (
+    <div className="p-5">
+      <PageHeader
+        icon={Scale}
+        title="价值评估详情"
+        backTo="/value/assessments"
+        backLabel="返回价值评估列表"
+        subtitle={row ? `${row.assess_id} · ${datasetShort(row.dataset_id)}` : id}
+        extras={row ? <Pill tone={statusInfo.tone}>{statusInfo.label}</Pill> : null}
+      />
+
+      {detail.isLoading ? (
+        <div className="rounded-lg border border-border bg-card p-6 text-[13px] text-muted-foreground">加载中…</div>
+      ) : detail.isError ? (
+        <div className="rounded-lg border border-border bg-card">
+          <EmptyState
+            icon={Scale}
+            title="价值评估加载失败"
+            hint={detail.error instanceof Error ? detail.error.message : "请稍后重试"}
+          />
+        </div>
+      ) : (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 flex items-center gap-3">
+                <div className="text-[13px] font-semibold">七维构成</div>
+                <span className="text-[12px] text-muted-foreground">
+                  价值分 {fmtScore(row?.value_score ?? undefined)}
+                </span>
+              </div>
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="border-b border-border bg-gray-25">
+                    <th className="px-2 py-2 text-left text-xs font-medium text-muted-foreground">维度</th>
+                    <th className="px-2 py-2 text-right text-xs font-medium text-muted-foreground">权重</th>
+                    <th className="px-2 py-2 text-right text-xs font-medium text-muted-foreground">得分</th>
+                    <th className="px-2 py-2 text-right text-xs font-medium text-muted-foreground">贡献</th>
+                    <th className="px-2 py-2 text-left text-xs font-medium text-muted-foreground">说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-2 py-4 text-center text-muted-foreground">
+                        无维度明细
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((item) => (
+                      <tr key={item.dimension ?? item.label} className="border-b border-border last:border-0">
+                        <td className="px-2 py-2 whitespace-nowrap">{item.label ?? valueDimLabel(item.dimension)}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">
+                          {item.weight === undefined ? "—" : item.weight.toFixed(3)}
+                        </td>
+                        <td className="px-2 py-2 text-right tabular-nums">{fmtScore(item.score)}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">
+                          {item.contribution === undefined ? "—" : item.contribution.toFixed(2)}
+                        </td>
+                        <td className="px-2 py-2 text-[11px] text-muted-foreground">{item.note ?? "—"}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-2 text-[13px] font-semibold">经济参考值</div>
+              <pre className="mono max-h-48 overflow-auto rounded-md bg-gray-25 p-2 text-[11px] whitespace-pre-wrap break-all">
+                {JSON.stringify(row?.econ_reference ?? {}, null, 2)}
+              </pre>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 text-[13px] font-semibold">评估信息</div>
+              <dl className="desc-grid">
+                <dt>数据集</dt>
+                <dd className="mono min-w-0 break-all">{row?.dataset_id ?? "—"}</dd>
+                <dt>质量报告</dt>
+                <dd className="mono min-w-0 break-all">{row?.quality_report_id ?? "—"}</dd>
+                <dt>质量等级</dt>
+                <dd>
+                  <Pill tone={row?.quality_grade === "A" ? "ok" : "main"}>{row?.quality_grade ?? "—"}</Pill>
+                </dd>
+                <dt>质量分</dt>
+                <dd className="tabular-nums">{fmtScore(row?.quality_score)}</dd>
+                <dt>场景</dt>
+                <dd>{scenarioLabel(row?.scenario)}</dd>
+                <dt>权重配置</dt>
+                <dd>
+                  {row?.weight_profile_id ?? "—"}@v{row?.weight_profile_version ?? "—"}
+                </dd>
+                <dt>统计窗口</dt>
+                <dd className="tabular-nums">{row?.window_months ?? "—"} 个月</dd>
+                <dt>置信度</dt>
+                <dd className="tabular-nums">
+                  {fmtConf(row?.confidence)}
+                  {row?.low_confidence ? "（低置信）" : ""}
+                </dd>
+                <dt>同类</dt>
+                <dd>{row?.peer_cohort ?? row?.cohort_effective ?? "—"}</dd>
+                <dt>同类排名</dt>
+                <dd className="tabular-nums">
+                  {row?.peer_rank === null || row?.peer_rank === undefined
+                    ? "—"
+                    : `${row.peer_rank} / ${row.peer_total ?? "—"}`}
+                </dd>
+                <dt>评估时间</dt>
+                <dd className="tabular-nums">{fmtDateTime(row?.finished_at ?? row?.created_at)}</dd>
+              </dl>
+            </div>
+
+            {row?.disclaimer && (
+              <div className="rounded-lg border border-warn-200 bg-warn-50 p-4 text-[12px] text-warn-800">
+                {row.disclaimer}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

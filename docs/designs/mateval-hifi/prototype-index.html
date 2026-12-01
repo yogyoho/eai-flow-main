@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型索引 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/prototype" data-crumb="原型索引">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="book-open" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">原型索引</h2>
+          <div class="text-xs text-muted-foreground">高保真原型 / 页面清单 · 页面模板 · 与设计文档的对应关系</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <a class="btn btn-outline btn-sm" href="README.md"><svg data-icon="file-text"></svg>说明</a>
+          <a class="btn btn-outline btn-sm" href="PATTERNS.md"><svg data-icon="braces"></svg>标记规范</a>
+          <a class="btn btn-primary btn-sm" href="index.html"><svg data-icon="layout-dashboard"></svg>打开工作台</a>
+        </div>
+      </div>
+
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layout-grid" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">32</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">功能页面</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="panel-top" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">页面模板</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="git-branch" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">8</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">菜单分组</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="shield-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">EAI 数据集成平台</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">界面基准</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <div data-tabs>
+            <div class="overflow-hidden rounded-lg border border-border bg-card">
+              <div class="flex flex-wrap items-center border-b border-border px-3">
+                <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="all" data-active="true">全部页面</button>
+                <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="main" data-active="false">评价主链路</button>
+                <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="spec" data-active="false">专项评估</button>
+                <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="ops" data-active="false">运营与规则</button>
+              </div>
+              <div data-panel="all">
+                <div class="eai-thin-scrollbar overflow-x-auto">
+                  <table class="w-full text-[13px]">
+                    <thead><tr class="border-b border-border bg-gray-25"><th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">分组</th><th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">页面</th><th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">文件</th><th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">模板</th><th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">设计文档</th><th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[280px]">页面要点</th></tr></thead>
+                    <tbody>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">工作台</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="index.html">工作台</a></td><td class="px-3 py-2 mono">index.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">看板</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">五项统计、评价趋势、等级分布、我的待办、最近发布</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="datasets.html">数据集</a></td><td class="px-3 py-2 mono">datasets.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">筛选、状态页签、行操作菜单；弹窗：注册、导入、发起评价</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="dataset-detail.html">数据集详情</a></td><td class="px-3 py-2 mono">dataset-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">元数据与版本、内嵌血缘图、凭证、评价历史、价值评估</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="eval-tasks.html">评价任务</a></td><td class="px-3 py-2 mono">eval-tasks.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">状态页签、阶段与进度条、批量排程弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="eval-task-detail.html">任务详情</a></td><td class="px-3 py-2 mono">eval-task-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§8.3</td><td class="px-3 py-2 text-muted-foreground">八阶段时间线、维度与算子、任务日志、锁定信息</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="eval-reports.html">评价报告</a></td><td class="px-3 py-2 mono">eval-reports.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">门控命中行高亮、申诉弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="eval-report-detail.html">报告详情</a></td><td class="px-3 py-2 mono">eval-report-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§7.3</td><td class="px-3 py-2 text-muted-foreground">雷达图、指标明细、证据链核对、解释与整改、版本链；复算与申诉弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">可信度评价</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="leaderboard.html">榜单</a></td><td class="px-3 py-2 mono">leaderboard.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">三类榜单、表格与柱状图切换</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">溯源认证</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="trace-lineage.html">血缘图</a></td><td class="px-3 py-2 mono">trace-lineage.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">图页</span></td><td class="px-3 py-2 whitespace-nowrap">§7.2</td><td class="px-3 py-2 text-muted-foreground">有向图、指纹断点、齐备度、影响面；上报事件弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">溯源认证</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="trace-events.html">血缘事件</a></td><td class="px-3 py-2 mono">trace-events.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.2</td><td class="px-3 py-2 text-muted-foreground">存证与连续性状态、行内展开指纹核对、批量上报</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">溯源认证</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="trace-credentials.html">来源凭证</a></td><td class="px-3 py-2 mono">trace-credentials.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.2</td><td class="px-3 py-2 text-muted-foreground">四类凭证、临期与吊销；登记弹窗、吊销确认框</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">溯源认证</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="trace-proofs.html">存证核验</a></td><td class="px-3 py-2 mono">trace-proofs.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">表单</span></td><td class="px-3 py-2 whitespace-nowrap">§6.4</td><td class="px-3 py-2 text-muted-foreground">存证链、锚定批次、篡改演示</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="gen-assays.html">AI 生成鉴定</a></td><td class="px-3 py-2 mono">gen-assays.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.4</td><td class="px-3 py-2 text-muted-foreground">五档结论、冲突待裁定；创建鉴定弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="gen-assay-detail.html">鉴定详情</a></td><td class="px-3 py-2 mono">gen-assay-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§7.4</td><td class="px-3 py-2 text-muted-foreground">标识核验、检测器得分、复核集、混淆矩阵；复核弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="rel-checks.html">可靠性校核</a></td><td class="px-3 py-2 mono">rel-checks.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.5</td><td class="px-3 py-2 text-muted-foreground">规则包与校核项、错误与警告；发起校核弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="rel-check-detail.html">校核详情</a></td><td class="px-3 py-2 mono">rel-check-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§7.5</td><td class="px-3 py-2 text-muted-foreground">按规则聚合、违规明细、参考值比对、单位换算</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="repro-tasks.html">复现评测</a></td><td class="px-3 py-2 mono">repro-tasks.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.5</td><td class="px-3 py-2 text-muted-foreground">八要素完备度、执行器、容差配置；创建复现任务弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="repro-task-detail.html">复现任务详情</a></td><td class="px-3 py-2 mono">repro-task-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§7.5</td><td class="px-3 py-2 text-muted-foreground">执行进度、偏差明细、失败归因、执行环境</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="value-assessments.html">价值评估</a></td><td class="px-3 py-2 mono">value-assessments.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.7</td><td class="px-3 py-2 text-muted-foreground">三种场景、低置信标记；创建评估弹窗（D 级报告不可引用）</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">专项评估</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="value-assessment-detail.html">评估详情</a></td><td class="px-3 py-2 mono">value-assessment-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§7.7</td><td class="px-3 py-2 text-muted-foreground">免责声明、七维归因、同类对标、赋能成效</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">待办与争议</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="reviews.html">复核任务</a></td><td class="px-3 py-2 mono">reviews.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">左菜单</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">待我复核、SLA 剩余、复核裁决弹窗（通过 / 驳回 / 改分）</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">待办与争议</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="disputes.html">申诉仲裁</a></td><td class="px-3 py-2 mono">disputes.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">六种状态、SLA 截止；提交申诉弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">待办与争议</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="dispute-detail.html">申诉详情</a></td><td class="px-3 py-2 mono">dispute-detail.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">详情</span></td><td class="px-3 py-2 whitespace-nowrap">§8.7</td><td class="px-3 py-2 text-muted-foreground">流程时间线、证据复核、Workflow 同步、锁定影响；仲裁裁决弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">运营</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="ops-nodes.html">节点接入</a></td><td class="px-3 py-2 mono">ops-nodes.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">节点状态、等级分布；接入弹窗、重签令牌确认框</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">运营</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="ops-contributions.html">贡献计量</a></td><td class="px-3 py-2 mono">ops-contributions.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.8</td><td class="px-3 py-2 text-muted-foreground">贡献分、Top 10、计算口径</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">运营</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="ops-schedules.html">复评与排程</a></td><td class="px-3 py-2 mono">ops-schedules.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.8</td><td class="px-3 py-2 text-muted-foreground">定期复评策略、批量评价排程；编辑与新建弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">运营</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="ops-dashboard.html">运营看板</a></td><td class="px-3 py-2 mono">ops-dashboard.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">看板</span></td><td class="px-3 py-2 whitespace-nowrap">§7.8</td><td class="px-3 py-2 text-muted-foreground">五类核心指标、趋势、门控分布、告警、误判率</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">运营</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="ops-audit.html">审计日志</a></td><td class="px-3 py-2 mono">ops-audit.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§11.6</td><td class="px-3 py-2 text-muted-foreground">操作者类型、追踪号、行内展开；导出弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">规则治理</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="config-indicators.html">指标卡</a></td><td class="px-3 py-2 mono">config-indicators.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">左菜单</span></td><td class="px-3 py-2 whitespace-nowrap">§7.3</td><td class="px-3 py-2 text-muted-foreground">按维度筛选、版本与状态；指标卡详情、新建弹窗</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">规则治理</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="config-operators.html">算子</a></td><td class="px-3 py-2 mono">config-operators.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.3</td><td class="px-3 py-2 text-muted-foreground">启用 / 灰度 / 退役、契约对比；注册弹窗、退役确认框</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">规则治理</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="config-profiles.html">配置集</a></td><td class="px-3 py-2 mono">config-profiles.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">列表</span></td><td class="px-3 py-2 whitespace-nowrap">§7.3</td><td class="px-3 py-2 text-muted-foreground">八类配置、审批状态；审批确认框、版本对比</td></tr>
+                      <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">规则治理</td><td class="px-3 py-2 whitespace-nowrap"><a class="font-medium text-main-600 hover:underline" href="config-reference-values.html">参考值库</a></td><td class="px-3 py-2 mono">config-reference-values.html</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">分栏</span></td><td class="px-3 py-2 whitespace-nowrap">§7.5</td><td class="px-3 py-2 text-muted-foreground">参考值、单位换算；新增与批量导入弹窗</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div data-panel="main" hidden><div class="px-4 py-3 text-[13px] text-muted-foreground">评价主链路共 8 页：工作台、数据集、数据集详情、评价任务、任务详情、评价报告、报告详情、榜单。建议按此顺序走查一遍：从一个数据集发起评价，到任务阶段，到报告发布。</div></div>
+              <div data-panel="spec" hidden><div class="px-4 py-3 text-[13px] text-muted-foreground">专项评估共 8 页：血缘图、血缘事件、来源凭证、存证核验、AI 生成鉴定、可靠性校核、复现评测、价值评估。</div></div>
+              <div data-panel="ops" hidden><div class="px-4 py-3 text-[13px] text-muted-foreground">运营与规则共 11 页：复核任务、申诉仲裁、节点接入、贡献计量、复评与排程、运营看板、审计日志、指标卡、算子、配置集、参考值库。</div></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">页面模板</div>
+            <div class="divide-y divide-border">
+              <a class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" href="datasets.html"><span class="pill pill-main">列表</span><span class="flex-1">筛选卡 + 工具条 + 页签 + 表格 + 分页</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></a>
+              <a class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" href="eval-report-detail.html"><span class="pill pill-main">详情</span><span class="flex-1">统计条 + 分区页签 + 右侧信息栏</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></a>
+              <a class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" href="trace-lineage.html"><span class="pill pill-main">图页</span><span class="flex-1">左图 + 右侧详情栏</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></a>
+              <a class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" href="index.html"><span class="pill pill-main">看板</span><span class="flex-1">统计条 + 指标卡片 + 待办列表</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></a>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">界面基准</div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>基准</dt><dd>EAI 数据集成平台</dd>
+              <dt>样式来源</dt><dd class="mono break-all">eai-platform/web/src/index.css</dd>
+              <dt>编译方式</dt><dd>平台自己的 Tailwind v4 编译器与设计令牌</dd>
+              <dt>主题</dt><dd>亮 / 暗，取色与平台逐项相同</dd>
+              <dt>外壳</dt><dd>220px 可折叠侧栏 + 44px 顶栏</dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">与平台的差异</div>
+            <div class="text-[12px] leading-relaxed text-muted-foreground">
+              <p>外壳有四处改造：登录态来自 EAI 网关、用户信息与返回主系统、底部状态卡改为"今日评价"、去掉无关入口。</p>
+              <p class="mt-2">另按平台代码的明显意图处理了三处样式缺陷（未定义的 error-600、warn-200，以及不保证输出的 color 变量），详见 README。</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

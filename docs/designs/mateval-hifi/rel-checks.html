@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可靠性校核 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/rel/checks">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="flask-conical" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">可靠性校核</h2>
+          <div class="text-xs text-muted-foreground">专项评估 / 按规则包校验约束、参考值与一致性，输出 REL 维度依据</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出 312 条校核记录" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-launch"><svg data-icon="plus"></svg>发起校核</button>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">数据集：</span>
+          <button class="select-trigger w-[280px]"><span class="select-value text-[13px]">全部数据集</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">规则包：</span>
+          <button class="select-trigger w-[200px]"><span class="select-value text-[13px]">全部规则包</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">严重度：</span>
+          <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[200px]" placeholder="校核号 / 标识前缀" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">校核锁定数据指纹与规则包版本；出现错误级命中时 REL-01 判为不合格并生成待办。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <button class="btn btn-outline btn-sm" data-go="config-profiles.html"><svg data-icon="blocks"></svg>规则包配置</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表卡：工具条 + 状态页签 + 表格 + 分页 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">校核记录</div>
+          <span class="text-[12px] text-muted-foreground">共 312 条</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground">错误 / 警告按命中规则计数；提示级命中只列明细，不计分</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">312</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">通过<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">236</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">有警告<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">58</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">有错误<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">11</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">进行中<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">4</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">不可评<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">3</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">校核号<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[240px]">规则包</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[330px]">校核项</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">校核记录数</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">错误数<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">警告数</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">耗时</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.b4e2f7a0</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-27 08:46</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">GH4169 高温合金 900℃ 持久性能数据集</div><div class="mono text-gray-500">urn:mat:ds:node03:frontier:000007 · v4</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.superalloy@1.3.0</div><div class="text-[11px] text-muted-foreground">46 条规则</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">重复测量</span><span class="pill pill-gray">离群</span><span class="pill pill-gray">单位归一</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">18,420</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 text-right"><span class="font-medium tabular-nums text-warn-700">2</span></td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2:41</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">有警告</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-viol-b4e2">违规明细</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.5c9a1d83</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-25 16:20</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">Q235B 热轧钢板力学性能汇总</div><div class="mono text-gray-500">urn:mat:ds:node01:steel:000318 · v5</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.steel@1.3.0</div><div class="text-[11px] text-muted-foreground">38 条规则</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">离群</span><span class="pill pill-gray">单位归一</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">96,400</td>
+                <td class="px-3 py-2 text-right"><span class="font-medium tabular-nums text-error-700">412</span></td>
+                <td class="px-3 py-2 text-right"><span class="font-medium tabular-nums text-warn-700">37</span></td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">12:08</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">有错误</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-viol-5c9a">违规明细</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.c3e80b17</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-26 16:50</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">6061-T6 铝合金薄板拉伸试验数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000042 · v2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.nonferrous@1.1.0</div><div class="text-[11px] text-muted-foreground">41 条规则</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">重复测量</span><span class="pill pill-gray">离群</span><span class="pill pill-gray">单位归一</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">6,310</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 text-right"><span class="font-medium tabular-nums text-warn-700">1</span></td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">0:52</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">有警告</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-viol-c3e8">违规明细</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.9f2b6d04</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-26 14:05</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TP2 紫铜管材高温蠕变试验数据</div><div class="mono text-gray-500">urn:mat:ds:center:inorganic:000113 · v3</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.copper@1.0.0</div><div class="text-[11px] text-muted-foreground">24 条规则</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">单位归一</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">3,980</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">0:37</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">通过</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-viol-9f2b">违规明细</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.7d4c1e90</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-26 10:28</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">碳纤维 T300 复合材料层合板性能</div><div class="mono text-gray-500">urn:mat:ds:node01:fiber_composite:000021 · v1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.composite@1.0.1</div><div class="text-[11px] text-muted-foreground">29 条规则</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">重复测量</span><span class="pill pill-gray">离群</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">2,240</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 text-right"><span class="font-medium tabular-nums text-warn-700">3</span></td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">1:12</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">有警告</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-viol-7d4c">违规明细</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.2b8f50a6</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-24 11:06</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">TC4 钛合金电子束焊缝疲劳性能</div><div class="mono text-gray-500">urn:mat:ds:node03:nonferrous:000088 · v2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.nonferrous@1.1.0</div><div class="text-[11px] text-error-700">3 条规则不可执行</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">重复测量</span><span class="pill pill-gray">离群</span><span class="pill pill-gray">单位归一</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">0:09</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">不可评</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="config-reference-values.html">补参考值</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.relcheck.6e0d73b1</div><div class="text-[11px] text-muted-foreground tabular-nums">2026-11-27 10:20</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">7075-T651 铝合金厚板疲劳裂纹扩展数据</div><div class="mono text-gray-500">urn:mat:ds:node02:nonferrous:000057 · v1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mat.rulepack.nonferrous@1.1.0</div><div class="text-[11px] text-muted-foreground">41 条规则</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex max-w-[280px] flex-wrap gap-1"><span class="pill pill-gray">约束</span><span class="pill pill-gray">参考值</span><span class="pill pill-gray">内部一致性</span><span class="pill pill-gray">重复测量</span><span class="pill pill-gray">离群</span><span class="pill pill-gray">单位归一</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums"><span>672</span><span class="text-muted-foreground"> / 1,120</span><div class="text-[11px] text-muted-foreground">进度 60%</div></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">—</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">进行中</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">详情</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-cancel">取消</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 312 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 21 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<!-- 弹窗：发起校核 -->
+<div class="dialog" id="dlg-launch" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-launch-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-launch-title">发起校核</div>
+      <div class="dialog-description">校核会锁定数据指纹与规则包版本；高值数据集在节点侧执行，只回传命中记录的指纹与摘要。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">数据集</div><button class="select-trigger w-full"><span class="select-value text-[13px]">GH4169 高温合金 900℃ 持久性能数据集 · v4</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">规则包</div><button class="select-trigger w-full"><span class="select-value text-[13px]">mat.rulepack.superalloy@1.3.0（46 条）</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">校核项</div>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox mt-0.5 size-3.5" checked /><span><span class="block text-[13px] font-medium">约束</span><span class="block text-[11px] text-muted-foreground">模板必填、取值范围、类型</span></span></label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox mt-0.5 size-3.5" checked /><span><span class="block text-[13px] font-medium">参考值</span><span class="block text-[11px] text-muted-foreground">与参考值库比对，含不确定度</span></span></label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox mt-0.5 size-3.5" checked /><span><span class="block text-[13px] font-medium">内部一致性</span><span class="block text-[11px] text-muted-foreground">字段间逻辑与交叉校验</span></span></label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox mt-0.5 size-3.5" checked /><span><span class="block text-[13px] font-medium">重复测量</span><span class="block text-[11px] text-muted-foreground">同条件试样的离散程度</span></span></label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox mt-0.5 size-3.5" checked /><span><span class="block text-[13px] font-medium">离群</span><span class="block text-[11px] text-muted-foreground">同条件中位数与稳健 z 值</span></span></label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5"><input type="checkbox" class="checkbox mt-0.5 size-3.5" checked /><span><span class="block text-[13px] font-medium">单位归一</span><span class="block text-[11px] text-muted-foreground">非 SI 单位换算与残留检查</span></span></label>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">容差配置</div><button class="select-trigger w-full"><span class="select-value text-[13px]">mat.tolerance.mech@1.1（力学 · 相对 ±5%）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">执行位置</div><button class="select-trigger w-full"><span class="select-value text-[13px]">节点侧（明细不出域）</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">说明</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：参考值库更新后重新比对"></textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="rel-check-detail.html" data-toast="校核任务已创建" data-toast-type="success">发起校核</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：违规明细（GH4169） -->
+<div class="dialog" id="dlg-viol-b4e2" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-viol-b4e2-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-viol-b4e2-title">违规明细</div>
+      <div class="dialog-description"><span class="mono">mev.relcheck.b4e2f7a0</span> · GH4169 高温合金 900℃ 持久性能数据集 · 2 条警告级规则命中，共 23 条记录</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="overflow-hidden rounded-lg border border-border">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-gray-25">
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段路径</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">观测值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">期望值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">严重度</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">命中记录</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-03</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].stress_rupture.life_h</div><div class="text-[11px] text-muted-foreground">980℃ / 120 MPa</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">26.8 – 30.1 h</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≥ 32 h</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">14</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-07</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.rp02_mpa</div><div class="text-[11px] text-muted-foreground">室温 · 纵向试样</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">1,018 – 1,026 MPa</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≥ 1,030 MPa</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-[11px] text-muted-foreground">命中记录的明细、指纹与整改状态在校核详情的“违规明细”页签中查看。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="rel-check-detail.html">查看校核详情</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：违规明细（Q235B） -->
+<div class="dialog" id="dlg-viol-5c9a" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-viol-5c9a-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-viol-5c9a-title">违规明细</div>
+      <div class="dialog-description"><span class="mono">mev.relcheck.5c9a1d83</span> · Q235B 热轧钢板力学性能汇总 · 4 条错误级、2 条警告级规则命中，共 449 条记录</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-err"><svg data-icon="octagon-x" class="size-4"></svg><span>错误级命中 412 条：REL-01 约束规则违反率低于阈值，评价任务 mev.evaltask.9a1c04d7 的 REL-01 判为不合格。</span></div>
+      <div class="overflow-hidden rounded-lg border border-border">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-gray-25">
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段路径</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">观测值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">期望值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">严重度</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">命中记录</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-02</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.rp02_mpa</div><div class="text-[11px] text-muted-foreground">室温 · 厚度 6–20 mm</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">198 – 228 MPa</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≥ 235 MPa</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">错误</span></td><td class="px-3 py-2 text-right tabular-nums">286</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-01-05</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.rm_mpa</div><div class="text-[11px] text-muted-foreground">室温 · 厚度 6–20 mm</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">548 – 612 MPa</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">370 – 500 MPa</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">错误</span></td><td class="px-3 py-2 text-right tabular-nums">74</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">TPL-REQ-012</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].heat_no</div><div class="text-[11px] text-muted-foreground">模板必填项</div></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">（空）</td><td class="px-3 py-2 whitespace-nowrap">必填</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">错误</span></td><td class="px-3 py-2 text-right tabular-nums">31</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-05-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.rm_mpa</div><div class="text-[11px] text-muted-foreground">单位残留</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">58.2 kgf/mm²</td><td class="px-3 py-2 whitespace-nowrap">MPa</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">错误</span></td><td class="px-3 py-2 text-right tabular-nums">21</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.a_pct</div><div class="text-[11px] text-muted-foreground">参考值库 GB/T 700-2006</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">21.4 – 24.6%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≥ 26%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">22</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-04-02</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.rm_mpa</div><div class="text-[11px] text-muted-foreground">同炉批 3 支试样</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">极差 42 MPa</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≤ 30 MPa</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">15</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="reviews.html" data-toast="已转入复核待办" data-toast-type="success">转交复核</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：违规明细（6061-T6） -->
+<div class="dialog" id="dlg-viol-c3e8" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-viol-c3e8-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-viol-c3e8-title">违规明细</div>
+      <div class="dialog-description"><span class="mono">mev.relcheck.c3e80b17</span> · 6061-T6 铝合金薄板拉伸试验数据 · 1 条警告级规则命中，共 5 条记录</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="overflow-hidden rounded-lg border border-border">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-gray-25">
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段路径</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">观测值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">期望值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">严重度</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">命中记录</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-02-04</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.a_pct</div><div class="text-[11px] text-muted-foreground">厚度 2.0 – 3.0 mm</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">7.8% – 8.4%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≥ 8%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">5</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-[11px] text-muted-foreground">申诉 D-2026-1121 正在对该规则申请复核；复核结论出具前，本次命中照常计入 REL-02。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="disputes.html">查看关联申诉</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：违规明细（碳纤维 T300） -->
+<div class="dialog" id="dlg-viol-7d4c" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-viol-7d4c-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-viol-7d4c-title">违规明细</div>
+      <div class="dialog-description"><span class="mono">mev.relcheck.7d4c1e90</span> · 碳纤维 T300 复合材料层合板性能 · 3 条警告级规则命中，共 7 条记录</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="overflow-hidden rounded-lg border border-border">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-gray-25">
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">规则</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段路径</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">观测值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">期望值</th>
+              <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">严重度</th>
+              <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">命中记录</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-03-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].laminate.thickness_mm</div><div class="text-[11px] text-muted-foreground">16 层准各向同性铺层</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">2.04 – 2.06 mm</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">2.00 ± 0.10 mm</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">3</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">TPL-REQ-012</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].cure.cycle</div><div class="text-[11px] text-muted-foreground">模板必填项</div></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">（空）</td><td class="px-3 py-2 whitespace-nowrap">必填</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+            <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><button class="badge badge-outline">R-REL-04-01</button></td><td class="px-3 py-2 whitespace-nowrap"><div class="mono">records[*].tensile.strength_mpa</div><div class="text-[11px] text-muted-foreground">同批次 5 件</div></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">离散系数 18.4%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">≤ 15%</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">警告</span></td><td class="px-3 py-2 text-right tabular-nums">2</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="rel-check-detail.html">查看校核详情</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：违规明细（TP2，空态） -->
+<div class="dialog" id="dlg-viol-9f2b" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-viol-9f2b-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-viol-9f2b-title">违规明细</div>
+      <div class="dialog-description"><span class="mono">mev.relcheck.9f2b6d04</span> · TP2 紫铜管材高温蠕变试验数据</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="flex flex-col items-center gap-2 py-12"><svg data-icon="circle-check" class="size-8 text-success-500"></svg><p class="text-sm text-muted-foreground">无错误或警告级命中</p><p class="text-xs text-gray-400">4 个校核项、3,980 条记录全部通过；提示级命中 2 条</p></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-go="rel-check-detail.html">查看校核详情</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：取消进行中的校核 -->
+<div class="dialog" id="confirm-cancel" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-cancel-title">
+    <div class="alert-header"><div class="alert-title" id="confirm-cancel-title">确认取消该校核？</div><div class="alert-description"><span class="mono">mev.relcheck.6e0d73b1</span> 已校核 672 / 1,120 条；取消后已命中的记录不保留，评价任务 mev.evaltask.2d84b6f1 的 REL 维度将等待重新校核。</div></div>
+    <div class="alert-footer"><button class="btn btn-outline" data-close>继续校核</button><button class="btn btn-destructive" data-close data-toast="校核已取消" data-toast-type="success">确认取消</button></div>
+  </div>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

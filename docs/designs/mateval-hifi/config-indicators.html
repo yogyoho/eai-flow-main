@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指标卡 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/config/indicators">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="book-marked" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">指标卡</h2>
+          <div class="text-xs text-muted-foreground">规则治理 / 评价指标的定义、口径、阈值与版本</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">指标字典版本</span>
+          <button class="select-trigger w-[130px]" data-toast="原型：切换字典版本后，列表与详情按该版本展示" data-toast-type="info"><span class="select-value text-[13px]">2026.11.1</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-indicator-new"><svg data-icon="plus"></svg>新建指标卡</button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-info"><svg data-icon="info" class="size-4"></svg><span>指标卡发布后冻结，只能弃用；修改口径请新建版本。评价任务锁定字典版本，已发布报告始终可按其锁定的版本复算。</span></div>
+
+      <div class="flex gap-4">
+        <!-- 左侧纵向菜单 -->
+        <div class="w-[150px] shrink-0">
+          <div class="mb-1.5 pl-[13px] text-[11px] font-medium text-muted-foreground">维度</div>
+          <nav class="flex w-[150px] shrink-0 flex-col gap-0.5" aria-label="按维度筛选">
+            <button class="flex items-center justify-between border-l-[3px] border-main-600 bg-main-50 py-2 pl-[13px] pr-3 text-left text-[13px] font-semibold text-main-600"><span>全部</span><span class="text-[11px] tabular-nums">23</span></button>
+            <button class="flex items-center justify-between border-l-[3px] border-transparent py-2 pl-[13px] pr-3 text-left text-[13px] text-muted-foreground hover:bg-gray-50 hover:text-foreground" data-toast="原型：仅看 TRU 溯源可信维度的指标卡" data-toast-type="info"><span>TRU 溯源可信</span><span class="text-[11px] tabular-nums">5</span></button>
+            <button class="flex items-center justify-between border-l-[3px] border-transparent py-2 pl-[13px] pr-3 text-left text-[13px] text-muted-foreground hover:bg-gray-50 hover:text-foreground" data-toast="原型：仅看 GEN 生成合规维度的指标卡" data-toast-type="info"><span>GEN 生成合规</span><span class="text-[11px] tabular-nums">3</span></button>
+            <button class="flex items-center justify-between border-l-[3px] border-transparent py-2 pl-[13px] pr-3 text-left text-[13px] text-muted-foreground hover:bg-gray-50 hover:text-foreground" data-toast="原型：仅看 REL 可靠性维度的指标卡" data-toast-type="info"><span>REL 可靠性</span><span class="text-[11px] tabular-nums">6</span></button>
+            <button class="flex items-center justify-between border-l-[3px] border-transparent py-2 pl-[13px] pr-3 text-left text-[13px] text-muted-foreground hover:bg-gray-50 hover:text-foreground" data-toast="原型：仅看 REP 复现性维度的指标卡" data-toast-type="info"><span>REP 复现性</span><span class="text-[11px] tabular-nums">3</span></button>
+            <button class="flex items-center justify-between border-l-[3px] border-transparent py-2 pl-[13px] pr-3 text-left text-[13px] text-muted-foreground hover:bg-gray-50 hover:text-foreground" data-toast="原型：仅看 AIU 可用性维度的指标卡" data-toast-type="info"><span>AIU 可用性</span><span class="text-[11px] tabular-nums">6</span></button>
+          </nav>
+        </div>
+
+        <!-- 右侧列表卡 -->
+        <div class="min-w-0 flex-1">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <div class="text-[13px] font-semibold">指标卡</div>
+              <span class="text-[12px] text-muted-foreground">字典 2026.11.1 · 共 23 张 · 已发布 21 · 草稿 1 · 已弃用 1</span>
+              <span class="flex-1"></span>
+              <input class="input w-[200px]" placeholder="指标号 / 名称 / 算子" />
+              <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+              <button class="btn btn-outline btn-sm" data-toast="已导出指标字典 2026.11.1，共 23 张指标卡" data-toast-type="success"><svg data-icon="download"></svg>导出字典</button>
+            </div>
+
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">指标号<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">名称</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">维度</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">绑定算子</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">默认权重<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">审计级别</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">TRU-01</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">血缘完整率</div><div class="text-[11px] text-muted-foreground">血缘与事件</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.1.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">tru-lineage-completeness@1.4.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.30</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">TRU-02</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">来源凭证有效率</div><div class="text-[11px] text-muted-foreground">凭证</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">tru-credential-coverage@1.2.1</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.25</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">强制</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">TRU-03</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">存证覆盖与可验签率</div><div class="text-[11px] text-muted-foreground">存证</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.2.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">tru-credential-coverage@1.2.1</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.25</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">强制</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">TRU-04</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">指纹连续性</div><div class="text-[11px] text-muted-foreground">指纹</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">tru-lineage-completeness@1.4.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.20</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">TRU-05</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium text-muted-foreground">采集日志留存率</div><div class="text-[11px] text-muted-foreground">由 TRU-03 替代 · 2026-11-02 弃用</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">TRU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">tru-log-retention@1.0.2</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已弃用</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REL-01</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">约束规则违反率</div><div class="text-[11px] text-muted-foreground">规则</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.1.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">rel-rule-violation@2.0.3</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.25</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REL-02</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">参考值偏差</div><div class="text-[11px] text-muted-foreground">参考值</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">rel-reference-deviation@2.1.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.25</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">强制</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REL-03</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">重复测量一致性</div><div class="text-[11px] text-muted-foreground">统计</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">rel-consistency@1.1.4</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.15</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REL-04</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">离群率</div><div class="text-[11px] text-muted-foreground">统计</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">rel-reference-deviation@2.1.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.15</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REL-05</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">单位与术语规范性</div><div class="text-[11px] text-muted-foreground">术语</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.1.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">rel-rule-violation@2.0.3</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.10</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REL-06</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">模板校验通过率</div><div class="text-[11px] text-muted-foreground">模板 · 课题 2 提供</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REL</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">task2-template-validator@1.4</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.10</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REP-01</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">复现要素完备率</div><div class="text-[11px] text-muted-foreground">要素</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REP</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">repro-element-coverage@1.3.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.30</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REP-02</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">复现成功率</div><div class="text-[11px] text-muted-foreground">执行</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REP</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.1.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">repro-deviation@1.6.1</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.40</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">强制</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">REP-03</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">复现偏差</div><div class="text-[11px] text-muted-foreground">偏差</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">REP</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">repro-deviation@1.6.1</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.30</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">AIU-01</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">模板符合度</div><div class="text-[11px] text-muted-foreground">模板</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">aiu-template-fit@1.2.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.20</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">AIU-02</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">结构化率</div><div class="text-[11px] text-muted-foreground">结构</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">aiu-template-fit@1.2.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.20</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">AIU-03</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">标注质量</div><div class="text-[11px] text-muted-foreground">标注</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.1.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">aiu-annotation-quality@0.9.4</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.15</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">AIU-04</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">可训练性</div><div class="text-[11px] text-muted-foreground">训练</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">aiu-trainability@1.0.5</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.20</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">AIU-05</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">泄漏与污染风险</div><div class="text-[11px] text-muted-foreground">安全</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.2.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">aiu-leakage-detector@2.2.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.15</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">强制</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">AIU-06</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">模态对齐度</div><div class="text-[11px] text-muted-foreground">多模态</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">AIU</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">aiu-trainability@1.0.5</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.10</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">GEN-01</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">标识合规度</div><div class="text-[11px] text-muted-foreground">标识</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">GEN</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">gen-identifier-compliance@1.1.0</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.50</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">强制</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">GEN-02</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">合成占比透明度</div><div class="text-[11px] text-muted-foreground">透明度</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">GEN</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">gen-synthesis-transparency@1.0.2</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.50</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">抽样</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text-danger" data-open="confirm-deprecate-indicator">弃用</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text mono font-medium" data-open="dlg-indicator">GEN-03</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">用途受控声明完备度</div><div class="text-[11px] text-muted-foreground">声明 · 陈规 于 2026-11-25 创建</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">GEN</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">1.0.0</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="text-[11px] text-muted-foreground">未绑定</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">无</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">草稿</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-indicator">版本</button><button class="btn btn-ghost btn-text" data-toast="GEN-03@1.0.0 已发布并冻结，纳入下一个字典版本 2026.12.1" data-toast-type="success">发布</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 23 条</span>
+              <span class="flex-1"></span>
+              <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">25 条/页</span><svg data-icon="chevron-down"></svg></button>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+              <span class="tabular-nums">第 1 / 1 页</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：指标卡详情 -->
+<div class="dialog" id="dlg-indicator" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-3xl" role="dialog" aria-modal="true" aria-labelledby="dlg-indicator-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-indicator-title">指标卡详情</div>
+      <div class="dialog-description"><span class="mono">TRU-01@1.1.0</span> 血缘完整率 · 发布后冻结，只能弃用；修改口径请新建版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>指标卡</dt><dd class="mono">TRU-01@1.1.0</dd>
+        <dt>维度</dt><dd><span class="pill pill-gray">TRU</span><span class="ml-2 text-muted-foreground">溯源可信 · 血缘与事件</span></dd>
+        <dt>状态</dt><dd><span class="pill pill-ok">已发布</span><span class="ml-2 text-muted-foreground">纳入字典 2026.11.1</span></dd>
+        <dt>创建人</dt><dd>陈规<span class="ml-2 text-muted-foreground">规则管理员</span></dd>
+        <dt>发布时间</dt><dd class="tabular-nums">2026-11-02 10:00</dd>
+        <dt>绑定算子</dt><dd class="mono">tru-lineage-completeness@1.4.0<span class="ml-2 text-gray-500">镜像 sha256:9e9f552a…50c6</span></dd>
+        <dt>默认权重</dt><dd class="tabular-nums">0.30<span class="ml-2 text-muted-foreground">审计级别：抽样</span></dd>
+      </dl>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">定义</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 text-[13px] leading-relaxed text-gray-800">数据集从采集到发布全生命周期内，关键血缘事件按权重折算后的登记完整程度，用于衡量数据集的来源与加工过程是否可追溯。人工补录事件因缺少参数快照，权重减半并计入指纹连续性扣分。</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">计算口径</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">lineage_completeness = sum_i(w_i * present_i) / sum_i(w_i * expected_i)
+
+事件类型与权重 w：
+  collect 采集 1.0      parse 解析 1.0       transform 转换 1.0
+  annotate 标注 1.0（人工补录 0.5）          evaluate 评价 1.0
+  authorize 授权 1.0    publish 发布 1.0
+
+present_i  = 事件已登记 且 输入指纹与上游输出指纹衔接
+expected_i = 按数据集模板应当登记的事件
+取值 [0, 1]，保留三位小数；结果与证据对象一并存证</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">输入依赖</div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="pill pill-gray">血缘事件流 <span class="ml-1 font-mono">lineage.events</span></span>
+          <span class="pill pill-gray">数据集版本登记 <span class="ml-1 font-mono">dataset.versions</span></span>
+          <span class="pill pill-gray">指纹衔接链 <span class="ml-1 font-mono">fingerprint.chain</span></span>
+          <span class="pill pill-gray">节点签名凭证 <span class="ml-1 font-mono">credential.node</span></span>
+          <button class="badge badge-outline" data-toast="原型：打开模板必填项 TPL-REQ-012" data-toast-type="info">TPL-REQ-012</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">阈值</div>
+        <div class="overflow-hidden rounded-lg border border-border">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">判定</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">得分区间</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">含义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap font-mono text-[12px]">score &gt;= 0.95</td><td class="px-3 py-2 text-gray-800">七类关键事件全部齐备且指纹衔接</td></tr>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap font-mono text-[12px]">0.85 &lt;= score &lt; 0.95</td><td class="px-3 py-2 text-gray-800">存在人工补录，或 1 个非关键事件缺失</td></tr>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-info">合格</span></td><td class="px-3 py-2 whitespace-nowrap font-mono text-[12px]">0.70 &lt;= score &lt; 0.85</td><td class="px-3 py-2 text-gray-800">存在指纹断点，或 2 个及以上事件缺失</td></tr>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">不合格</span></td><td class="px-3 py-2 whitespace-nowrap font-mono text-[12px]">score &lt; 0.70</td><td class="px-3 py-2 text-gray-800">采集或授权事件缺失</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">N/A 规则</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 text-[13px] leading-relaxed text-gray-800">数据集未接入血缘上报（来源为批量导入且事件流为空）时记 N/A：不计权，按维度重归一化，置信度按权重覆盖率折减。连续两个复评周期为 N/A 时，下一次评价强制记 0 分并通知节点管理员。</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">版本历史</div>
+        <div class="overflow-hidden rounded-lg border border-border">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">变更说明</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">创建人</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">发布时间</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="mono">1.1.0</span></td><td class="px-3 py-2 text-gray-800">人工补录事件权重由 1.0 调整为 0.5；新增输入输出指纹衔接判定</td><td class="px-3 py-2 whitespace-nowrap">陈规</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-02 10:00</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已发布</span></td></tr>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap"><span class="mono">1.0.0</span></td><td class="px-3 py-2 text-gray-800">初版：七类关键事件等权计算齐备率</td><td class="px-3 py-2 whitespace-nowrap">陈规</td><td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-09-01 09:30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">已被替代</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-open="dlg-indicator-new"><svg data-icon="plus"></svg>新建版本</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：新建指标卡 -->
+<div class="dialog" id="dlg-indicator-new" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-indicator-new-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-indicator-new-title">新建指标卡</div>
+      <div class="dialog-description">指标号一经发布不可复用；发布后冻结，只能弃用，修改口径请新建版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-3 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">指标号</div><input class="input mono" placeholder="如 TRU-06" /></div>
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">版本</div>
+          <input class="input mono" value="1.0.0" readonly />
+          <div class="text-[11px] text-muted-foreground">新指标卡固定为 1.0.0；为已有指标号新建版本时自动递增。</div>
+        </div>
+        <div class="space-y-1.5"><div class="label text-[13px]">维度</div><button class="select-trigger w-full"><span class="select-value text-[13px]">TRU 溯源可信</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">名称</div><input class="input" placeholder="指标名称" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">二级归类</div><input class="input" placeholder="如：血缘与事件" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">定义</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="说明指标衡量的对象与业务含义"></textarea></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">绑定算子@版本</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">选择已启用的算子版本</span><svg data-icon="chevron-down"></svg></button>
+          <div class="text-[11px] text-muted-foreground">只能绑定启用或灰度中的算子；算子退役后本卡不可评。</div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">默认权重</div>
+          <input class="input text-right tabular-nums" value="0.20" />
+          <div class="text-[11px] text-muted-foreground">同维度内默认权重之和须为 1.00。</div>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">阈值</div>
+        <div class="grid grid-cols-3 gap-4">
+          <div class="space-y-1.5"><div class="text-[11px] text-muted-foreground">优 · 得分 ≥</div><input class="input text-right tabular-nums" value="0.95" /></div>
+          <div class="space-y-1.5"><div class="text-[11px] text-muted-foreground">良 · 得分 ≥</div><input class="input text-right tabular-nums" value="0.85" /></div>
+          <div class="space-y-1.5"><div class="text-[11px] text-muted-foreground">合格 · 得分 ≥</div><input class="input text-right tabular-nums" value="0.70" /></div>
+        </div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">N/A 规则</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="说明何时记为不可评，以及不计权与重归一化的处理方式">未接入血缘上报的数据集记 N/A，不计权，按维度重归一化。</textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-outline" data-close data-toast="草稿已保存，可继续编辑后再发布" data-toast-type="info">保存草稿</button>
+      <button class="btn btn-primary" data-close data-toast="指标卡已发布并冻结，纳入下一个字典版本 2026.12.1" data-toast-type="success">发布</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：弃用指标卡 -->
+<div class="dialog" id="confirm-deprecate-indicator" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-deprecate-indicator-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-deprecate-indicator-title">确认弃用该指标卡？</div>
+      <div class="alert-description">弃用后不可恢复：新评价任务不再计算该指标，同维度权重按剩余指标重归一化；已发布报告仍可按其锁定的字典版本复算。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="指标卡已弃用，同维度权重已重归一化" data-toast-type="success">确认弃用</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

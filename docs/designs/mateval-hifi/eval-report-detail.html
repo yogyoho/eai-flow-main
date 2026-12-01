@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>评价报告详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/eval/reports" data-crumb="报告详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头：返回 + 标题 + 状态 + 动作 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="eval-reports.html" aria-label="返回报告列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="file-text" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">评价报告</h2>
+            <span class="pill pill-ok">已发布</span><span class="pill pill-ok">A</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · mev.evalreport.5b2d8c41@v3 · 发布于 2026-11-27 09:42 · 签署人 张晓明</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="报告 PDF 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出 PDF</button>
+          <button class="btn btn-outline btn-sm" data-open="dlg-recompute"><svg data-icon="refresh-cw"></svg>发起复算</button>
+          <button class="btn btn-outline btn-sm" data-open="dlg-appeal"><svg data-icon="gavel"></svg>提出申诉</button>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon-sm" data-menu="menu-report" aria-label="更多操作"><svg data-icon="more-horizontal"></svg></button>
+            <div id="menu-report" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+              <div class="menu-item" data-go="trace-proofs.html">核验证据包</div>
+              <div class="menu-item" data-go="eval-task-detail.html">查看评价任务</div>
+              <div class="menu-item" data-go="trace-lineage.html">在血缘图中定位</div>
+              <div class="menu-separator"></div>
+              <div class="menu-item menu-item-danger" data-toast="已发布报告只能被新版本替代，不能直接作废" data-toast-type="warning">作废</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.913</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">总分</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="award" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">A</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">等级</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.95</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">置信度</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">95%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">权重覆盖率</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="link" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">20/20</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">证据链完整</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0">
+          <!-- 维度得分：雷达 + 条形 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">维度得分</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">N/A 指标不计权，按维度重归一化</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-6 p-4">
+              <svg viewBox="0 0 320 270" class="h-[270px] w-[320px] shrink-0" role="img" aria-label="维度得分雷达图">
+                <polygon class="mev-radar-grid" points="160,40 255.1,109.1 218.8,220.9 101.2,220.9 64.9,109.1"></polygon>
+                <polygon class="mev-radar-grid" points="160,65 231.3,116.8 203.9,200.7 116.1,200.7 88.7,116.8"></polygon>
+                <polygon class="mev-radar-grid" points="160,90 207.6,124.5 189.4,180.5 130.6,180.5 112.4,124.5"></polygon>
+                <polygon class="mev-radar-grid" points="160,115 183.8,132.3 174.7,160.2 145.3,160.2 136.2,132.3"></polygon>
+                <line x1="160" y1="140" x2="160" y2="40" class="mev-radar-grid"></line>
+                <line x1="160" y1="140" x2="255.1" y2="109.1" class="mev-radar-grid"></line>
+                <line x1="160" y1="140" x2="218.8" y2="220.9" class="mev-radar-grid"></line>
+                <line x1="160" y1="140" x2="101.2" y2="220.9" class="mev-radar-grid"></line>
+                <line x1="160" y1="140" x2="64.9" y2="109.1" class="mev-radar-grid"></line>
+                <polygon class="mev-radar" points="160,47 249.4,111 214.1,214.4 110.6,208 72.5,111.6"></polygon>
+                <circle class="mev-radar-dot" cx="160" cy="47" r="3.5"></circle><circle class="mev-radar-dot" cx="249.4" cy="111" r="3.5"></circle>
+                <circle class="mev-radar-dot" cx="214.1" cy="214.4" r="3.5"></circle><circle class="mev-radar-dot" cx="110.6" cy="208" r="3.5"></circle>
+                <circle class="mev-radar-dot" cx="72.5" cy="111.6" r="3.5"></circle>
+                <text x="160" y="28" text-anchor="middle" class="mev-radar-label">TRU 溯源可信</text>
+                <text x="262" y="104" text-anchor="start" class="mev-radar-label">AIU 可用性</text>
+                <text x="224" y="240" text-anchor="middle" class="mev-radar-label">REL 可靠性</text>
+                <text x="96" y="240" text-anchor="middle" class="mev-radar-label">REP 复现性</text>
+                <text x="58" y="104" text-anchor="end" class="mev-radar-label">GEN 合规</text>
+              </svg>
+              <div class="min-w-[320px] flex-1 space-y-3.5">
+                <div class="grid grid-cols-[112px_1fr_44px_64px] items-center gap-3 text-[13px]"><span class="truncate">TRU 溯源可信</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:93%"></div></div><span class="text-right tabular-nums font-medium">0.93</span><span class="text-right text-[11px] text-muted-foreground">覆盖 100%</span></div>
+                <div class="grid grid-cols-[112px_1fr_44px_64px] items-center gap-3 text-[13px]"><span class="truncate">REL 可靠性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:92%"></div></div><span class="text-right tabular-nums font-medium">0.92</span><span class="text-right text-[11px] text-muted-foreground">覆盖 100%</span></div>
+                <div class="grid grid-cols-[112px_1fr_44px_64px] items-center gap-3 text-[13px]"><span class="truncate">AIU 可用性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:94%"></div></div><span class="text-right tabular-nums font-medium">0.94</span><span class="text-right text-[11px] text-warn-700">覆盖 83%</span></div>
+                <div class="grid grid-cols-[112px_1fr_44px_64px] items-center gap-3 text-[13px]"><span class="truncate">REP 复现性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:84%"></div></div><span class="text-right tabular-nums font-medium">0.84</span><span class="text-right text-[11px] text-muted-foreground">覆盖 100%</span></div>
+                <div class="grid grid-cols-[112px_1fr_44px_64px] items-center gap-3 text-[13px]"><span class="truncate">GEN 生成合规</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:92%"></div></div><span class="text-right tabular-nums font-medium">0.92</span><span class="text-right text-[11px] text-muted-foreground">覆盖 100%</span></div>
+                <div class="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">总分 = 各维度分按维度权重重归一化；置信度 = 权重覆盖率 × 证据链完整度。维度权重：TRU 0.25 · REL 0.25 · AIU 0.20 · REP 0.15 · GEN 0.15。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 明细页签 -->
+          <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="indicators" data-active="true">指标明细<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">21</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="chain" data-active="false">证据链</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="explain" data-active="false">解释与整改</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="versions" data-active="false">版本链</button>
+            </div>
+
+            <div data-panel="indicators">
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">维度</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">指标</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">得分<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">判定</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">命中规则</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">证据链</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">TRU-01 血缘完整率</td><td class="px-3 py-2 text-right tabular-nums">0.930</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="trace-lineage.html">查看血缘</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">TRU-02 来源凭证有效率</td><td class="px-3 py-2 text-right tabular-nums">1.000</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="trace-credentials.html">凭证</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">TRU-03 存证覆盖与可验签率</td><td class="px-3 py-2 text-right tabular-nums">0.960</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="trace-proofs.html">证据包</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25 bg-warn-50/40"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">TRU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">TRU-04 指纹连续性</td><td class="px-3 py-2 text-right tabular-nums">0.820</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">R-TRU-04-01</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="trace-lineage.html">断点</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REL-01 约束规则违反率</td><td class="px-3 py-2 text-right tabular-nums">0.910</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">R-REL-01-07</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">违规明细</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REL-02 参考值偏差</td><td class="px-3 py-2 text-right tabular-nums">0.880</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">R-REL-02-03</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">违规明细</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REL-03 重复测量一致性</td><td class="px-3 py-2 text-right tabular-nums">0.940</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REL-04 离群率</td><td class="px-3 py-2 text-right tabular-nums">0.900</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REL-05 单位与术语规范性</td><td class="px-3 py-2 text-right tabular-nums">0.980</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REL</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REL-06 模板校验通过率</td><td class="px-3 py-2 text-right tabular-nums">0.890</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">TPL-REQ-012</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><span class="text-[11px] text-muted-foreground">课题 2 · task2-template-validator@1.4</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REP</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REP-01 复现要素完备率</td><td class="px-3 py-2 text-right tabular-nums">0.875</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">缺 1 项</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">快照</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REP</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REP-02 复现成功率</td><td class="px-3 py-2 text-right tabular-nums">0.820</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">3/17 超差</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="repro-task-detail.html">偏差</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">REP</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">REP-03 复现偏差</td><td class="px-3 py-2 text-right tabular-nums">0.810</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">AIU-01 模板符合度</td><td class="px-3 py-2 text-right tabular-nums">0.940</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">AIU-02 结构化率</td><td class="px-3 py-2 text-right tabular-nums">0.970</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">AIU-03 标注质量</td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">不可评</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">标注抽检未上报</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">不适用</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：催办课题 2 标注平台推送抽检结果" data-toast-type="info">催办</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">AIU-04 可训练性</td><td class="px-3 py-2 text-right tabular-nums">0.930</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">AIU-05 泄漏与污染风险</td><td class="px-3 py-2 text-right tabular-nums">0.950</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="rel-check-detail.html">检测报告</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">AIU</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">AIU-06 模态对齐度</td><td class="px-3 py-2 text-right tabular-nums">0.900</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2"></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">GEN</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">GEN-01 标识合规度</td><td class="px-3 py-2 text-right tabular-nums">0.950</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">优</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="gen-assay-detail.html">鉴定</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">GEN</span></td><td class="px-3 py-2 whitespace-nowrap font-medium">GEN-02 合成占比透明度</td><td class="px-3 py-2 text-right tabular-nums">0.900</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">良</span></td><td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">完整</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="gen-assay-detail.html">鉴定</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div data-panel="chain" hidden>
+              <div class="p-4">
+                <div class="mb-3 flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">证据链核对</span>
+                  <button class="select-trigger h-7 w-[220px] text-[13px]"><span class="select-value">REL-02 参考值偏差</span><svg data-icon="chevron-down"></svg></button>
+                  <span class="pill pill-ok">五元组齐备</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">每条指标结果必须可回溯为：指标 → 算子 → 输入指纹 → 规则 → 证据对象</span>
+                </div>
+                <dl class="desc-grid">
+                  <dt>指标</dt><dd><span class="pill pill-gray">REL</span> <span class="ml-1.5 font-medium">REL-02 参考值偏差</span><span class="ml-2 text-muted-foreground">@1.0.0</span></dd>
+                  <dt>算子</dt><dd class="mono">rel-reference-deviation@2.1.0</dd>
+                  <dt>输入数据指纹</dt><dd class="mono flex items-center gap-2">sha256:9f3c1a76…e2b8a71e<button class="btn btn-ghost btn-text" data-copy="sha256:9f3c1a76e2b8a71e">复制</button></dd>
+                  <dt>命中规则</dt><dd><span class="pill pill-warn">R-REL-02-03</span><span class="ml-2 text-muted-foreground">980℃ 持久寿命低于参考值下限，共 14 条</span></dd>
+                  <dt>证据对象</dt><dd class="mono">mev/evidence/7c1f9a3e/REL-02/result.json<span class="ml-2 text-gray-500">sha256:41be0c2d…</span></dd>
+                  <dt>计算时间</dt><dd>2026-11-27 09:21:36 · 耗时 38 秒</dd>
+                </dl>
+                <div class="mt-4 rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "rule_set": "mat.rulepack.superalloy@1.3.0",
+  "reference": { "source_ref": "GB/T 2039-2012", "property": "stress_rupture_life", "conditions": { "temperature_C": 980, "stress_MPa": 120 } },
+  "violations": 14, "checked": 18420, "max_relative_deviation": 0.162
+}</div>
+              </div>
+            </div>
+
+            <div data-panel="explain" hidden>
+              <div class="space-y-4 p-4">
+                <div class="flex items-center gap-2 text-[13px]"><svg data-icon="sparkles" class="size-4 text-main-600"></svg><span class="font-semibold">解释与整改建议</span><span class="pill pill-info">由模型生成，仅作解释，不改变分数</span><span class="ml-auto text-[11px] text-muted-foreground">已由 李清源 于 2026-11-27 09:35 确认</span></div>
+                <div class="text-[13px] leading-relaxed text-gray-800">
+                  <p><b class="font-semibold">扣分归因。</b>本数据集溯源可信（0.93）与 AI 可用性（0.94）表现良好，21 项指标中 13 项为优。主要失分集中在复现性（0.84）：复现成功率 0.82，17 个复现样本中 3 个持久寿命偏差超过 ±5% 相对容差；要素完备率 0.875，缺少随机种子记录。可靠性方面，980℃ / 120 MPa 条件下 14 条持久寿命低于 GB/T 2039-2012 参考值下限。</p>
+                  <p class="mt-2"><b class="font-semibold">整改建议。</b>① 复核试验机 #07 的校准凭证与载荷控制记录，对 3 个超差样本重做复现；② 在复现要素快照中补录随机种子与软件版本锁定文件；③ 核对 14 条低寿命样本的断口形貌记录，排除试样制备缺陷；④ 请课题 2 标注平台推送金标准抽检结果，以解除 AIU-03 的不可评状态。</p>
+                  <p class="mt-2"><b class="font-semibold">预期提分。</b>完成前三项预计 REP 维度由 0.84 提升至 0.91，总分由 0.913 提升至约 0.923；补齐 AIU-03 后权重覆盖率由 95% 升至 100%，置信度由 0.95 升至 1.00。</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] text-muted-foreground">引用：</span>
+                  <button class="badge badge-outline" data-toast="原型：打开指标字典 TRU-04 v1.0.0" data-toast-type="info">指标字典 TRU-04@1.0.0</button>
+                  <button class="badge badge-outline" data-toast="原型：打开标准条款" data-toast-type="info">GB/T 2039-2012 §5.4</button>
+                  <button class="badge badge-outline" data-toast="原型：打开历史案例" data-toast-type="info">案例 CA-2025-031</button>
+                </div>
+                <div class="divide-y divide-border rounded-lg border border-border">
+                  <div class="flex items-start gap-3 px-3 py-2.5"><span class="pill pill-warn mt-0.5">REP</span><div class="min-w-0 flex-1 text-[13px]"><div class="font-medium">复核试验机 #07 校准凭证，重做 3 个超差样本</div><div class="text-[11px] text-muted-foreground">责任方：西部材料节点 · 期限 2026-12-11</div></div><span class="shrink-0 text-[12px] tabular-nums text-success-700">+0.010</span></div>
+                  <div class="flex items-start gap-3 px-3 py-2.5"><span class="pill pill-warn mt-0.5">REP</span><div class="min-w-0 flex-1 text-[13px]"><div class="font-medium">补录随机种子与软件版本锁定文件</div><div class="text-[11px] text-muted-foreground">责任方：西部材料节点 · 期限 2026-12-04</div></div><span class="shrink-0 text-[12px] tabular-nums text-success-700">+0.004</span></div>
+                  <div class="flex items-start gap-3 px-3 py-2.5"><span class="pill pill-gray mt-0.5">AIU</span><div class="min-w-0 flex-1 text-[13px]"><div class="font-medium">推送标注金标准抽检结果，解除 AIU-03 不可评</div><div class="text-[11px] text-muted-foreground">责任方：课题 2 标注平台 · 期限 2026-12-04</div></div><span class="shrink-0 text-[12px] tabular-nums text-muted-foreground">覆盖率 +5%</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div data-panel="versions" hidden>
+              <div class="p-4">
+                <ol class="relative ml-3 border-l border-border">
+                  <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">@v3</span><span class="pill pill-ok ml-2">A</span><span class="pill pill-main ml-1">生效</span><span class="ml-2 text-muted-foreground">2026-11-27 09:42 · 定期复评 · 总分 0.913</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">任务 mev.evaltask.7c1f9a3e · 字典 2026.11.1 · 权重 mev.weight.general@1.0.0</div></li>
+                  <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">@v2</span><span class="pill pill-main ml-2">B</span><span class="pill pill-gray ml-1">已被替代</span><span class="ml-2 text-muted-foreground">2026-11-05 15:10 · 定期复评 · 总分 0.842</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">差异：REP-02 由 0.71 升至 0.82（补录软件版本后复现成功率改善）</div></li>
+                  <li class="relative ml-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">@v1</span><span class="pill pill-main ml-2">B</span><span class="pill pill-gray ml-1">已被替代</span><span class="ml-2 text-muted-foreground">2026-10-02 10:24 · 入库评价 · 总分 0.806</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">数据集 v2 · 字典 2026.10.2 · 权重 mev.weight.general@1.0.0</div></li>
+                </ol>
+                <div class="mt-3 text-[11px] text-muted-foreground">已发布的报告只能被新版本替代；任一历史版本都可按其锁定的字典、权重与算子版本复算。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">锁定信息</div>
+            <dl class="desc-grid grid-cols-[104px_minmax(0,1fr)]">
+              <dt>数据集</dt><dd>GH4169 高温合金 900℃ 持久性能数据集</dd>
+              <dt>标识</dt><dd class="mono">urn:mat:ds:node03:frontier:000007</dd>
+              <dt>节点</dt><dd>西部材料节点</dd>
+              <dt>数据分级</dt><dd><span class="pill pill-err">高值</span><span class="ml-2 text-[11px] text-muted-foreground">明细不出域</span></dd>
+              <dt>数据指纹</dt><dd class="mono flex items-center gap-1">sha256:9f3c1a76…a71e<button class="btn btn-ghost btn-text" data-copy="sha256:9f3c1a76e2b8a71e">复制</button></dd>
+              <dt>字典版本</dt><dd>2026.11.1</dd>
+              <dt>权重配置</dt><dd class="mono">mev.weight.general@1.0.0</dd>
+              <dt>算子集合</dt><dd class="mono">sha256:41be0c2d…d0f9</dd>
+              <dt>触发方式</dt><dd>定期复评（B 级 · 6 个月）</dd>
+              <dt>评价任务</dt><dd><a class="text-main-600 hover:underline" href="eval-task-detail.html" data-go="eval-task-detail.html">mev.evaltask.7c1f9a3e</a></dd>
+              <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono">链序号 184,220–184,241</span></dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">门控检查</div>
+            <div class="space-y-2 text-[13px]">
+              <div class="flex items-center justify-between"><span>G1 凭证伪造</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G2 标识篡改</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G3 数据造假</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G4 成规模泄漏/污染</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G5 权属违规</span><span class="pill pill-gray">未命中</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">复核：抽样命中，由 李清源 于 09:35 通过；未改分。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">相关评估</div>
+            <div class="divide-y divide-border">
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="rel-check-detail.html"><svg data-icon="flask-conical" class="size-4 text-gray-500"></svg><span class="flex-1">可靠性校核</span><span class="text-[12px] text-muted-foreground">2 警告 · 0 错误</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="gen-assay-detail.html"><svg data-icon="scan-search" class="size-4 text-gray-500"></svg><span class="flex-1">AI 生成鉴定</span><span class="text-[12px] text-muted-foreground">未见迹象</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="repro-task-detail.html"><svg data-icon="repeat" class="size-4 text-gray-500"></svg><span class="flex-1">复现评测</span><span class="text-[12px] text-muted-foreground">成功率 0.82</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="value-assessment-detail.html"><svg data-icon="coins" class="size-4 text-gray-500"></svg><span class="flex-1">价值评估</span><span class="text-[12px] text-muted-foreground">78.6 · 训练用</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：发起复算 -->
+<div class="dialog" id="dlg-recompute" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-recompute-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-recompute-title">发起复算</div>
+      <div class="dialog-description">沿用本报告锁定的字典、权重配置与算子版本；新报告发布后替代当前版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">复算范围</div>
+        <div class="flex flex-col gap-2 text-[13px]">
+          <label class="flex items-center gap-2"><input type="radio" name="recompute-scope" class="checkbox accent-main-600" checked />全量复算（21 项指标，用于审计抽检）</label>
+          <label class="flex items-center gap-2"><input type="radio" name="recompute-scope" class="checkbox accent-main-600" />定向复算（仅重算受影响指标，其余结果携带自本次任务）</label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">定向指标</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="btn btn-outline btn-xs">REP-02</button><button class="btn btn-outline btn-xs">REL-02</button><button class="btn btn-outline btn-xs">TRU-04</button><button class="btn btn-outline btn-xs">AIU-03</button>
+        </div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">原因</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：参考值库更新后重新比对"></textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="eval-task-detail.html" data-toast="复算任务已创建" data-toast-type="success">创建复算任务</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：提出申诉 -->
+<div class="dialog" id="dlg-appeal" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-appeal-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-appeal-title">提出申诉</div>
+      <div class="dialog-description">受理后数据集进入仲裁锁定，报告暂停发布与复算；处理时限 120 小时。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">申诉对象</div><button class="select-trigger w-full"><span class="select-value text-[13px]">REL-02 参考值偏差（单指标）</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="space-y-1.5"><div class="label text-[13px]">请求动作</div><div class="flex gap-3 text-[13px]"><label class="flex items-center gap-1.5"><input type="radio" name="appeal-action" class="checkbox accent-main-600" checked />重新计算</label><label class="flex items-center gap-1.5"><input type="radio" name="appeal-action" class="checkbox accent-main-600" />规则复核</label><label class="flex items-center gap-1.5"><input type="radio" name="appeal-action" class="checkbox accent-main-600" />撤回报告</label></div></div>
+      <div class="space-y-1.5"><div class="label text-[13px]">理由</div><textarea class="input h-24 w-full resize-none py-1.5" placeholder="说明原始数据、试验条件或参考值适用性问题">参考值适用条件为 980℃ / 120 MPa，本批试样实际应力为 110 MPa，参考值不适用。</textarea></div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">证据</div>
+        <label class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-5 text-[13px] text-muted-foreground hover:border-main-400"><svg data-icon="upload" class="size-4"></svg>上传试验委托单、原始记录等（PDF）</label>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="dispute-detail.html" data-toast="申诉已受理，编号 D-2026-1127" data-toast-type="success">提交申诉</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

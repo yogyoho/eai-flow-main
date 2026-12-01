@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鉴定详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/gen/assays" data-crumb="鉴定详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头：返回 + 标题 + 状态 + 动作 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="gen-assays.html" aria-label="返回鉴定列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="scan-search" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">AI 生成鉴定</h2>
+            <span class="pill pill-ok">未见迹象</span><span class="pill pill-ok">复核已完成</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · mev.genassay.31c8d0a6 · 检测完成于 2026-11-27 09:38 · 复核人 李清源</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="鉴定书 mev-genassay-31c8d0a6.pdf 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>导出鉴定书</button>
+          <button class="btn btn-outline btn-sm" data-open="dlg-rerun"><svg data-icon="refresh-cw"></svg>重新鉴定</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-review"><svg data-icon="clipboard-check"></svg>提交复核结论</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">未见迹象</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">结论 · 阈值 0.50</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.18</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">融合分 · 5 个检测器加权</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="percent" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.4%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">合成占比 · 95% 区间 0.0–1.2%</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">200</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">样本量 · 分层随机</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="clipboard-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">已完成</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">复核 · 李清源 11-27 09:52</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0">
+          <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="markers" data-active="true">标识核验<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">3</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="scores" data-active="false">检测器得分<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">6</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="samples" data-active="false">复核集样本<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">60</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="errors" data-active="false">误判率</button>
+            </div>
+
+            <!-- 标识核验 -->
+            <div data-panel="markers">
+              <div class="grid gap-3 p-4 md:grid-cols-3">
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <div class="flex items-center gap-2"><span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-success-50 text-success-700"><svg data-icon="file-check-2" class="size-3.5"></svg></span><span class="text-[13px] font-semibold">显式标识</span><span class="pill pill-ok ml-auto">存在</span></div>
+                  <div class="mt-2 text-[12px] leading-relaxed text-gray-800">C2PA 清单 18,420 / 18,420 条可解析，签发方为西部材料节点签名密钥，签名校验全部通过。</div>
+                </div>
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <div class="flex items-center gap-2"><span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-success-50 text-success-700"><svg data-icon="fingerprint-pattern" class="size-3.5"></svg></span><span class="text-[13px] font-semibold">隐式标识</span><span class="pill pill-ok ml-auto">存在</span></div>
+                  <div class="mt-2 text-[12px] leading-relaxed text-gray-800">文本水印检出率 99.2%；数值水印（统计指纹）与节点注册密钥匹配，未发现清除痕迹。</div>
+                </div>
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <div class="flex items-center gap-2"><span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-success-50 text-success-700"><svg data-icon="scale" class="size-3.5"></svg></span><span class="text-[13px] font-semibold">合规性</span><span class="pill pill-ok ml-auto">合规</span></div>
+                  <div class="mt-2 text-[12px] leading-relaxed text-gray-800">满足 GB 45438-2025 对显式与隐式标识的要求；合成占比低于 1% 的披露线，无需补充标识。</div>
+                </div>
+              </div>
+              <div class="px-4 pb-4 text-[11px] leading-relaxed text-muted-foreground">显式标识核对 C2PA 清单与节点签名，隐式标识核对文本水印与数值统计指纹；三项全部通过时 GEN-01 计满分，任一项缺失扣 50%，篡改直接命中门控 G2 并转入复核。</div>
+
+              <!-- 不合规示例 -->
+              <div class="border-t border-border p-4">
+                <div class="mb-3 flex flex-wrap items-center gap-2">
+                  <svg data-icon="git-compare-arrows" class="size-4 text-error-700"></svg>
+                  <span class="text-[13px] font-semibold">不合规示例</span>
+                  <span class="text-[12px] text-muted-foreground">硅酸盐水泥 28 天抗压强度台帐 · <span class="mono">mev.genassay.9d2b4e10</span></span>
+                  <button class="btn btn-ghost btn-text ml-auto" data-go="gen-assays.html">返回列表</button>
+                </div>
+                <div class="grid gap-3 md:grid-cols-3">
+                  <div class="rounded-lg border border-border bg-gray-25 p-3">
+                    <div class="flex items-center gap-2"><span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-error-50 text-error-700"><svg data-icon="file-warning" class="size-3.5"></svg></span><span class="text-[13px] font-semibold">显式标识</span><span class="pill pill-err ml-auto">已篡改</span></div>
+                    <div class="mt-2 text-[12px] leading-relaxed text-gray-800">12,905 条中 3,205 条的 AIGC 标识字段被清除或改写，C2PA 清单签名校验失败。</div>
+                  </div>
+                  <div class="rounded-lg border border-border bg-gray-25 p-3">
+                    <div class="flex items-center gap-2"><span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-error-50 text-error-700"><svg data-icon="fingerprint-pattern" class="size-3.5"></svg></span><span class="text-[13px] font-semibold">隐式标识</span><span class="pill pill-err ml-auto">缺失</span></div>
+                    <div class="mt-2 text-[12px] leading-relaxed text-gray-800">被改写记录未检出数值水印，与原始登记的统计指纹不匹配。</div>
+                  </div>
+                  <div class="rounded-lg border border-border bg-gray-25 p-3">
+                    <div class="flex items-center gap-2"><span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-error-50 text-error-700"><svg data-icon="scale" class="size-3.5"></svg></span><span class="text-[13px] font-semibold">合规性</span><span class="pill pill-err ml-auto">不合规</span></div>
+                    <div class="mt-2 text-[12px] leading-relaxed text-gray-800">不满足 GB 45438-2025 第 6.2 条显式标识要求，数据集评价受限。</div>
+                  </div>
+                </div>
+                <div class="alert-bar alert-bar-err mt-3 mb-0"><svg data-icon="octagon-x" class="size-4"></svg><span>命中门控 G2 标识篡改：3,205 条记录的显式标识被移除或改写，占比 24.8%，超过阈值 1%；评价直接判为受限，等待节点申诉。</span><button class="btn btn-outline btn-sm ml-auto shrink-0" data-go="dispute-detail.html">查看申诉</button></div>
+              </div>
+            </div>
+
+            <!-- 检测器得分 -->
+            <div data-panel="scores" hidden>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">检测器</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">模态</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">样本</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">平均分</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">阈值</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">命中</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">是否命中</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">数值统计指纹</div><div class="mono text-gray-500">numeric.tda</div></td><td class="px-3 py-2 whitespace-nowrap mono">2.1.0</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">数值</span></td><td class="px-3 py-2 text-right tabular-nums">150</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:9%"></div></div><span class="w-8 text-right tabular-nums">0.09</span></div></td><td class="px-3 py-2 text-right tabular-nums">0.50</td><td class="px-3 py-2 text-right tabular-nums">3</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未命中</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">文本困惑度</div><div class="mono text-gray-500">text.freq</div></td><td class="px-3 py-2 whitespace-nowrap mono">1.3.2</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">文本</span></td><td class="px-3 py-2 text-right tabular-nums">40</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:21%"></div></div><span class="w-8 text-right tabular-nums">0.21</span></div></td><td class="px-3 py-2 text-right tabular-nums">0.50</td><td class="px-3 py-2 text-right tabular-nums">2</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未命中</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">文本嵌入相似度</div><div class="mono text-gray-500">text.embedding</div></td><td class="px-3 py-2 whitespace-nowrap mono">1.3.2</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">文本</span></td><td class="px-3 py-2 text-right tabular-nums">40</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:17%"></div></div><span class="w-8 text-right tabular-nums">0.17</span></div></td><td class="px-3 py-2 text-right tabular-nums">0.50</td><td class="px-3 py-2 text-right tabular-nums">1</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未命中</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">元数据一致性</div><div class="mono text-gray-500">meta.consistency</div></td><td class="px-3 py-2 whitespace-nowrap mono">1.0.4</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">结构化</span></td><td class="px-3 py-2 text-right tabular-nums">200</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:26%"></div></div><span class="w-8 text-right tabular-nums">0.26</span></div></td><td class="px-3 py-2 text-right tabular-nums">0.50</td><td class="px-3 py-2 text-right tabular-nums">4</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未命中</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">图像来源溯源</div><div class="mono text-gray-500">image.provenance</div></td><td class="px-3 py-2 whitespace-nowrap mono">1.1.0</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">图像</span></td><td class="px-3 py-2 text-right tabular-nums">10</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:4%"></div></div><span class="w-8 text-right tabular-nums">0.04</span></div></td><td class="px-3 py-2 text-right tabular-nums">0.50</td><td class="px-3 py-2 text-right tabular-nums">0</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未命中</span></td></tr>
+                    <tr class="border-b border-border last:border-0 bg-gray-25"><td class="px-3 py-2 whitespace-nowrap"><div class="font-medium">加权融合</div><div class="mono text-gray-500">mat.detector.general</div></td><td class="px-3 py-2 whitespace-nowrap mono">1.0.0</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">全部</span></td><td class="px-3 py-2 text-right tabular-nums font-medium">200</td><td class="px-3 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:18%"></div></div><span class="w-8 text-right tabular-nums font-semibold">0.18</span></div></td><td class="px-3 py-2 text-right tabular-nums font-medium">0.50</td><td class="px-3 py-2 text-right tabular-nums font-medium">10</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未命中</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">平均分为该检测器在抽样样本上的合成概率均值；是否命中按"平均分 ≥ 阈值 或 命中样本占比 ≥ 10%"判定。融合分按各模态样本占比加权，复核前的机器结论只作参考。</div>
+            </div>
+
+            <!-- 复核集样本 -->
+            <div data-panel="samples" hidden>
+              <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+                <span class="text-[13px] font-semibold">复核集</span>
+                <span class="text-[12px] text-muted-foreground">60 条 · 李清源、周正双人标注 · 显示前 8 条</span>
+                <span class="flex-1"></span>
+                <button class="select-trigger h-7 w-[130px] text-[13px]"><span class="select-value">全部模态</span><svg data-icon="chevron-down"></svg></button>
+                <button class="btn btn-outline btn-sm" data-toast="复核集 60 条已导出（CSV）" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+              </div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">样本指纹</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">模态</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">融合分<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">机器结论</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">人工结论</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">是否一致</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:7d1c…09ea</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">数值</span></td><td class="px-3 py-2 text-right tabular-nums">0.04</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-success-700"><svg data-icon="circle-check" class="size-4"></svg>一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:7d1c…09ea 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:a4f2…b310</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">文本</span></td><td class="px-3 py-2 text-right tabular-nums">0.11</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-success-700"><svg data-icon="circle-check" class="size-4"></svg>一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:a4f2…b310 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 bg-warn-50/40 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:0be9…7c44</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">数值</span></td><td class="px-3 py-2 text-right tabular-nums">0.62</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">疑似</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-warn-700"><svg data-icon="circle-alert" class="size-4"></svg>不一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:0be9…7c44 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:f83d…21aa</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">图像</span></td><td class="px-3 py-2 text-right tabular-nums">0.03</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-success-700"><svg data-icon="circle-check" class="size-4"></svg>一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:f83d…21aa 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:5c07…d9e1</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">数值</span></td><td class="px-3 py-2 text-right tabular-nums">0.71</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">疑似</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">疑似</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-success-700"><svg data-icon="circle-check" class="size-4"></svg>一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:5c07…d9e1 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:9a61…4f0b</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">文本</span></td><td class="px-3 py-2 text-right tabular-nums">0.18</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-success-700"><svg data-icon="circle-check" class="size-4"></svg>一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:9a61…4f0b 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 bg-warn-50/40 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:e35b…68cd</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">数值</span></td><td class="px-3 py-2 text-right tabular-nums">0.29</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">疑似</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-warn-700"><svg data-icon="circle-alert" class="size-4"></svg>不一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:e35b…68cd 的原始记录" data-toast-type="info">查看</button></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">sha256:c1d8…a257</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">文本</span></td><td class="px-3 py-2 text-right tabular-nums">0.22</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">非合成</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-success-700"><svg data-icon="circle-check" class="size-4"></svg>一致</span></td><td class="px-3 py-2 text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本 sha256:c1d8…a257 的原始记录" data-toast-type="info">查看</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+                <span>一致 6 · 不一致 2</span>
+                <span class="flex-1"></span>
+                <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+                <span class="tabular-nums">第 1 / 8 页</span>
+                <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+              </div>
+            </div>
+
+            <!-- 误判率 -->
+            <div data-panel="errors" hidden>
+              <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div class="min-w-0">
+                  <div class="mb-2 text-[13px] font-semibold">混淆矩阵（复核集 60 条）</div>
+                  <table class="w-full text-[13px]">
+                    <thead>
+                      <tr class="border-b border-border bg-gray-25">
+                        <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground"></th>
+                        <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">人工：合成</th>
+                        <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">人工：非合成</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">合计</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-border"><td class="px-3 py-2 whitespace-nowrap font-medium">机器：合成</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">TP 1</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">FP 3</span></td><td class="px-3 py-2 text-right tabular-nums">4</td></tr>
+                      <tr class="border-b border-border"><td class="px-3 py-2 whitespace-nowrap font-medium">机器：非合成</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">FN 1</span></td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">TN 55</span></td><td class="px-3 py-2 text-right tabular-nums">56</td></tr>
+                      <tr><td class="px-3 py-2 whitespace-nowrap font-medium">合计</td><td class="px-3 py-2 text-right tabular-nums">2</td><td class="px-3 py-2 text-right tabular-nums">58</td><td class="px-3 py-2 text-right tabular-nums">60</td></tr>
+                    </tbody>
+                  </table>
+                  <div class="mt-3 grid grid-cols-2 gap-3">
+                    <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">误判率（FP / 人工非合成）</div><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">5.2%</div><div class="text-[11px] text-muted-foreground tabular-nums">3 / 58</div></div>
+                    <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">漏判率（FN / 人工合成）</div><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">50.0%</div><div class="text-[11px] text-muted-foreground tabular-nums">1 / 2</div></div>
+                    <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">精确率（TP / 机器合成）</div><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">25.0%</div><div class="text-[11px] text-muted-foreground tabular-nums">1 / 4</div></div>
+                    <div class="rounded-lg border border-border bg-gray-25 p-3"><div class="text-[11px] text-muted-foreground">召回率（TP / 人工合成）</div><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">50.0%</div><div class="text-[11px] text-muted-foreground tabular-nums">1 / 2</div></div>
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="mb-2 text-[13px] font-semibold">按检测器版本公开说明</div>
+                  <div class="eai-thin-scrollbar overflow-x-auto">
+                    <table class="w-full text-[13px]">
+                      <thead>
+                        <tr class="border-b border-border bg-gray-25">
+                          <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">检测器版本</th>
+                          <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">基准集</th>
+                          <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">基准样本</th>
+                          <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">误判率</th>
+                          <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">漏判率</th>
+                          <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">公开日期</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">numeric.tda@2.1.0</td><td class="px-3 py-2 whitespace-nowrap">mat.bench.gen.v3</td><td class="px-3 py-2 text-right tabular-nums">1,200</td><td class="px-3 py-2 text-right tabular-nums">4.1%</td><td class="px-3 py-2 text-right tabular-nums">8.3%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-10-15</td></tr>
+                        <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">text.freq@1.3.2</td><td class="px-3 py-2 whitespace-nowrap">mat.bench.gen.v3</td><td class="px-3 py-2 text-right tabular-nums">800</td><td class="px-3 py-2 text-right tabular-nums">6.3%</td><td class="px-3 py-2 text-right tabular-nums">11.1%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-09-30</td></tr>
+                        <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">text.embedding@1.3.2</td><td class="px-3 py-2 whitespace-nowrap">mat.bench.gen.v3</td><td class="px-3 py-2 text-right tabular-nums">800</td><td class="px-3 py-2 text-right tabular-nums">5.8%</td><td class="px-3 py-2 text-right tabular-nums">9.7%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-09-30</td></tr>
+                        <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">meta.consistency@1.0.4</td><td class="px-3 py-2 whitespace-nowrap">mat.bench.gen.v3</td><td class="px-3 py-2 text-right tabular-nums">1,200</td><td class="px-3 py-2 text-right tabular-nums">3.9%</td><td class="px-3 py-2 text-right tabular-nums">6.5%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-08-20</td></tr>
+                        <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap mono">image.provenance@1.1.0</td><td class="px-3 py-2 whitespace-nowrap">mat.bench.img.v1</td><td class="px-3 py-2 text-right tabular-nums">400</td><td class="px-3 py-2 text-right tabular-nums">2.2%</td><td class="px-3 py-2 text-right tabular-nums">5.0%</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-07-10</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="mt-3 text-[11px] leading-relaxed text-muted-foreground">复核集中人工确认合成样本仅 2 条，漏判率波动大，判定以基准集公开指标为准；检测器版本升级后需在基准集重新公开误判率与漏判率，才能用于正式鉴定。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">配置</div>
+            <dl class="desc-grid grid-cols-[104px_minmax(0,1fr)]">
+              <dt>检测器配置</dt><dd><span class="mono">mat.detector.general@1.0.0</span></dd>
+              <dt>抽样方式</dt><dd>分层随机（数值 150 · 文本 40 · 图像 10）</dd>
+              <dt>随机种子</dt><dd class="flex items-center gap-1"><span class="mono">0x6f3a9c1d</span><button class="btn btn-ghost btn-text" data-copy="0x6f3a9c1d">复制</button></dd>
+              <dt>数据指纹</dt><dd class="flex items-center gap-1"><span class="mono">sha256:9f3c1a76…a71e</span><button class="btn btn-ghost btn-text" data-copy="sha256:9f3c1a76e2b8a71e">复制</button></dd>
+              <dt>数据集版本</dt><dd>v4 · 18,420 条</dd>
+              <dt>检测完成</dt><dd>2026-11-27 09:38 · 耗时 2 分 14 秒</dd>
+              <dt>复核完成</dt><dd>李清源 · 2026-11-27 09:52</dd>
+              <dt>存证</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono">链序号 184,239</span></dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-2 flex items-center gap-2"><span class="text-[13px] font-semibold">标识建议</span><span class="pill pill-info ml-auto">由模型生成</span></div>
+            <div class="text-[13px] leading-relaxed text-gray-800">试验报告摘要字段（report_summary）中有 412 条由节点大模型辅助撰写，建议在数据集元数据中登记 AIGC 辅助生成说明，并为该字段补充显式标识；原始试验数值无需标识。</div>
+            <div class="mt-2 flex items-center gap-2"><span class="pill pill-warn">待节点采纳</span><span class="text-[11px] text-muted-foreground">生成于 2026-11-27 09:38 · 不改变分数</span></div>
+            <div class="mt-3 flex gap-2">
+              <button class="btn btn-primary btn-sm flex-1" data-toast="标识建议已发送至西部材料节点，等待采纳" data-toast-type="success"><svg data-icon="send"></svg>通知节点采纳</button>
+              <button class="btn btn-outline btn-sm" data-toast="标识建议已重新生成" data-toast-type="info"><svg data-icon="refresh-cw"></svg>重新生成</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">门控</div>
+            <div class="space-y-2 text-[13px]">
+              <div class="flex items-center justify-between"><span>G1 凭证伪造</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G2 标识篡改</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G3 数据造假</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G4 成规模泄漏/污染</span><span class="pill pill-gray">未命中</span></div>
+              <div class="flex items-center justify-between"><span>G5 权属违规</span><span class="pill pill-gray">未命中</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">G2 阈值 1%：本次显式标识篡改率 0%，隐式标识缺失率 0.8%（低于 5% 的提示线）。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">相关评估</div>
+            <div class="divide-y divide-border">
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="eval-report-detail.html"><svg data-icon="file-text" class="size-4 text-gray-500"></svg><span class="flex-1">评价报告 @v3</span><span class="text-[12px] text-muted-foreground">GEN 0.92</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="trace-credentials.html"><svg data-icon="badge-check" class="size-4 text-gray-500"></svg><span class="flex-1">来源凭证</span><span class="text-[12px] text-muted-foreground">C-2026-0093</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+              <button class="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:text-main-600" data-go="trace-proofs.html"><svg data-icon="shield-check" class="size-4 text-gray-500"></svg><span class="flex-1">存证核验</span><span class="text-[12px] text-muted-foreground">链序号 184,239</span><svg data-icon="chevron-right" class="size-3 text-gray-400"></svg></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：提交复核结论 -->
+<div class="dialog" id="dlg-review" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-review-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-review-title">提交复核结论</div>
+      <div class="dialog-description">复核结论会覆盖机器结论并写入存证链；与机器结论不一致时触发 GEN-01、GEN-02 重算。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">汇总结论</div><button class="select-trigger w-full"><span class="select-value text-[13px]">未见迹象</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="space-y-1.5"><div class="label text-[13px]">逐条意见</div><textarea class="input h-32 w-full resize-none py-1.5" placeholder="按检测器或样本逐条写明意见">1. 数值统计指纹：3 个命中样本均为断口异常的真实试验记录，非合成。
+2. 文本困惑度：2 个命中样本为标准条款摘录，非生成内容。
+3. 元数据一致性：4 个命中样本为试验机 #07 校准期间的记录，已核对原始台帐。
+4. 图像来源溯源：无命中。</textarea></div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />同步更新 GEN-01、GEN-02 指标并触发报告复评</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="复核结论已提交，GEN-01、GEN-02 将重新计算" data-toast-type="success">提交</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：重新鉴定 -->
+<div class="dialog" id="dlg-rerun" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-rerun-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-rerun-title">重新鉴定</div>
+      <div class="dialog-description">沿用当前数据指纹，重新抽样并生成新的鉴定版本；旧版本保留在存证链上。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">检测器配置</div><button class="select-trigger w-full"><span class="select-value text-[13px]">mat.detector.general@1.0.0</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">抽样方式</div><button class="select-trigger w-full"><span class="select-value text-[13px]">分层随机（按模态）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">样本量</div><input class="input tabular-nums" value="200" inputmode="numeric" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">原因</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="如：节点补传了标识字段">节点已补传 report_summary 字段的 AIGC 标识</textarea></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="重新鉴定已排队：mev.genassay.31c8d0a6@r2，预计 3 分钟完成" data-toast-type="success">开始</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

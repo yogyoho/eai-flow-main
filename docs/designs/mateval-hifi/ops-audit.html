@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审计日志 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/ops/audit">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="scroll-text" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">审计日志</h2>
+          <div class="text-xs text-muted-foreground">运营 / 关键操作留痕、追踪号检索与导出</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已校验近 90 天 31,206 条记录，哈希链完整" data-toast-type="success"><svg data-icon="link"></svg>校验哈希链</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-export"><svg data-icon="download"></svg>导出</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="history" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">38</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">今日操作</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="scroll-text" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">412</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">近 7 天关键操作</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">7</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">近 7 天高危操作</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="shield-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">通过</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">哈希链校验 · 2026-11-27 08:00</div></div></div>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">操作者：</span>
+          <input class="input w-[150px]" placeholder="姓名 / 账号" />
+          <span class="text-[13px] text-muted-foreground">动作：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部动作</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">对象类型：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部类型</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">时间范围：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">近 7 天</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input mono w-[230px]" placeholder="追踪号 tr-…" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">审计日志只追加、不修改；每条记录带前序哈希，导出后可离线校验是否被篡改。记录保留 365 天。</span>
+        </div>
+      </div>
+
+      <!-- 列表卡 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">审计日志</div>
+          <span class="text-[12px] text-muted-foreground">近 7 天 · 共 412 条</span>
+          <span class="flex-1"></span>
+          <span class="pill pill-ok">链完整</span>
+          <span class="text-[11px] text-muted-foreground">最近校验 2026-11-27 08:00</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">412</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">报告发布<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">96</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">配置审批<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">3</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">仲裁<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">2</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">凭证吊销<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">4</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">数据集注册<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">273</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">导出<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">34</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">时间<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">操作者</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">动作</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">对象类型</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">对象标识</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">IP</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">追踪号</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">摘要</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-27 09:42:31</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">系统</span><span class="pill pill-gray">系统</span></div><div class="text-[11px] text-gray-500">存证与发布引擎 · engine</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">report.supersede</div><div class="text-[11px] text-muted-foreground">报告发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">评价报告</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="mev.evalreport.5b2d8c41@v2">mev.evalreport.5b2d8c41@v2</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">127.0.0.1</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-c05b3e87d1a4f296">tr-c05b3e87d1a4f296</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="@v3 发布后自动把 @v2 标记为「已被替代」，榜单与引用改指向 @v3">@v3 发布后自动把 @v2 标记为「已被替代」，榜单与引用改指向 @v3</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-1">详情</button></div></td>
+              </tr>
+              <tr id="aud-1" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">184,244</span> · 追踪号 <span class="mono">tr-c05b3e87d1a4f296</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-c05b3e87d1a4f296">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">查看报告</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 184244,
+  "trace_id": "tr-c05b3e87d1a4f296",
+  "at": "2026-11-27T09:42:31+08:00",
+  "actor": { "id": "engine", "name": "系统", "type": "system", "role": "存证与发布引擎" },
+  "action": "report.supersede",
+  "object": { "type": "eval_report", "id": "mev.evalreport.5b2d8c41@v2" },
+  "source": { "ip": "127.0.0.1", "channel": "job", "job": "report-post-publish" },
+  "detail": {
+    "dataset": "urn:mat:ds:node03:frontier:000007",
+    "superseded_by": "mev.evalreport.5b2d8c41@v3",
+    "status": "superseded",
+    "leaderboard": "repointed",
+    "citations": "repointed",
+    "locked_config": { "dict": "2026.10.2", "weights": "mev.weight.general@1.0.0" }
+  },
+  "result": "success",
+  "prev_hash": "sha256:0f5a2c7e…91d4",
+  "record_hash": "sha256:7bd2e9a4…c310"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-27 09:42:10</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">张晓明</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">评价运营 · zhangxm</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">report.publish</div><div class="text-[11px] text-muted-foreground">报告发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">评价报告</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="mev.evalreport.5b2d8c41@v3">mev.evalreport.5b2d8c41@v3</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.41</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-9a1c7f3e4b2d8a60">tr-9a1c7f3e4b2d8a60</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="发布 GH4169 高温合金 900℃ 持久性能数据集报告 @v3（A，0.913），替代 @v2，存证已锚定">发布 GH4169 高温合金 900℃ 持久性能数据集报告 @v3（A，0.913），替代 @v2，存证已锚定</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-2">详情</button></div></td>
+              </tr>
+              <tr id="aud-2" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">184,243</span> · 追踪号 <span class="mono">tr-9a1c7f3e4b2d8a60</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-9a1c7f3e4b2d8a60">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">查看报告</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 184243,
+  "trace_id": "tr-9a1c7f3e4b2d8a60",
+  "at": "2026-11-27T09:42:10+08:00",
+  "actor": { "id": "zhangxm", "name": "张晓明", "type": "user", "role": "评价运营" },
+  "action": "report.publish",
+  "object": { "type": "eval_report", "id": "mev.evalreport.5b2d8c41@v3" },
+  "source": { "ip": "10.12.36.41", "channel": "web", "user_agent": "Chrome/131.0 Windows 11" },
+  "detail": {
+    "dataset": "urn:mat:ds:node03:frontier:000007",
+    "task": "mev.evaltask.7c1f9a3e",
+    "total_score": 0.913,
+    "grade": "A",
+    "supersedes": "mev.evalreport.5b2d8c41@v2",
+    "evidence": { "anchored": true, "chain_seq": "184220-184241" }
+  },
+  "result": "success",
+  "prev_hash": "sha256:71c0e9d3…b84a",
+  "record_hash": "sha256:0f5a2c7e…91d4"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors bg-warn-50/40 hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-27 08:58:17</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">钱审计</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">审计员 · qiansj</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">audit.export</div><div class="text-[11px] text-muted-foreground">导出</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">审计日志</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="audit-2026-Q3">audit-2026-Q3</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.60</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-41d0b8c2f6a39e75">tr-41d0b8c2f6a39e75</div></td>
+                <td class="px-3 py-2 align-middle"><div class="flex items-center gap-1.5"><span class="pill pill-err shrink-0">已拒绝</span><span class="max-w-[260px] truncate" title="导出被拒绝：时间范围 184 天，超过单次上限 90 天">时间范围 184 天，超过单次上限 90 天</span></div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <span class="pointer-events-none absolute inset-0 bg-warn-50/40 transition-colors group-hover:bg-gray-25"></span>
+                  <div class="relative flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-3">详情</button></div>
+                </td>
+              </tr>
+              <tr id="aud-3" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">184,121</span> · 追踪号 <span class="mono">tr-41d0b8c2f6a39e75</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-41d0b8c2f6a39e75">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-open="dlg-export">重新导出</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 184121,
+  "trace_id": "tr-41d0b8c2f6a39e75",
+  "at": "2026-11-27T08:58:17+08:00",
+  "actor": { "id": "qiansj", "name": "钱审计", "type": "user", "role": "审计员" },
+  "action": "audit.export",
+  "object": { "type": "audit_log", "id": "audit-2026-Q3" },
+  "source": { "ip": "10.12.36.60", "channel": "web", "user_agent": "Firefox/133.0 Windows 11" },
+  "detail": {
+    "range": "2026-05-27..2026-11-27",
+    "days": 184,
+    "format": "csv",
+    "include_detail": true,
+    "denied_reason": "时间范围超过单次上限 90 天"
+  },
+  "result": "denied",
+  "prev_hash": "sha256:be41d72c…0c93",
+  "record_hash": "sha256:8a3d50e1…c7f2"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-27 08:50:03</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">钱审计</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">审计员 · qiansj</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">audit.export</div><div class="text-[11px] text-muted-foreground">导出</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">审计日志</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="audit-2026-10">audit-2026-10</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.60</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-7e2f9c41a0d5b386">tr-7e2f9c41a0d5b386</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="导出 2026-10 审计日志（CSV，12,408 条）">导出 2026-10 审计日志（CSV，12,408 条）</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-4">详情</button></div></td>
+              </tr>
+              <tr id="aud-4" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">184,097</span> · 追踪号 <span class="mono">tr-7e2f9c41a0d5b386</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-7e2f9c41a0d5b386">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-toast="导出文件 audit-2026-10.csv 已开始下载" data-toast-type="info">下载文件</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 184097,
+  "trace_id": "tr-7e2f9c41a0d5b386",
+  "at": "2026-11-27T08:50:03+08:00",
+  "actor": { "id": "qiansj", "name": "钱审计", "type": "user", "role": "审计员" },
+  "action": "audit.export",
+  "object": { "type": "audit_log", "id": "audit-2026-10" },
+  "source": { "ip": "10.12.36.60", "channel": "web", "user_agent": "Firefox/133.0 Windows 11" },
+  "detail": {
+    "range": "2026-10-01..2026-10-31",
+    "format": "csv",
+    "rows": 12408,
+    "file": "audit-2026-10.csv",
+    "file_sha256": "7c91ab04…e3d8",
+    "expires_at": "2026-11-28T08:50:03+08:00"
+  },
+  "result": "success",
+  "prev_hash": "sha256:39fa0b16…d2a7",
+  "record_hash": "sha256:c41e8d7b…5309"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-26 16:50:12</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">张晓明</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">评价运营 · zhangxm</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">report.publish</div><div class="text-[11px] text-muted-foreground">报告发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">评价报告</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="mev.evalreport.2c9f7b14@v1">mev.evalreport.2c9f7b14@v1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.41</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-8be4c1a7d5f30962">tr-8be4c1a7d5f30962</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="发布 DD6 单晶高温合金蠕变持久性能数据报告 @v1（A，0.928）；高值数据仅登记指纹与证据哈希">发布 DD6 单晶高温合金蠕变持久性能数据报告 @v1（A，0.928）；高值数据仅登记指纹与证据哈希</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-5">详情</button></div></td>
+              </tr>
+              <tr id="aud-5" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">183,898</span> · 追踪号 <span class="mono">tr-8be4c1a7d5f30962</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-8be4c1a7d5f30962">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">查看报告</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 183898,
+  "trace_id": "tr-8be4c1a7d5f30962",
+  "at": "2026-11-26T16:50:12+08:00",
+  "actor": { "id": "zhangxm", "name": "张晓明", "type": "user", "role": "评价运营" },
+  "action": "report.publish",
+  "object": { "type": "eval_report", "id": "mev.evalreport.2c9f7b14@v1" },
+  "source": { "ip": "10.12.36.41", "channel": "web", "user_agent": "Chrome/131.0 Windows 11" },
+  "detail": {
+    "dataset": "urn:mat:ds:node03:frontier:000012",
+    "name": "DD6 单晶高温合金蠕变持久性能数据",
+    "task": "mev.evaltask.b91e7c58",
+    "trigger": "新入库数据集夜间评价",
+    "total_score": 0.928,
+    "grade": "A",
+    "data_class": "high_value",
+    "evidence": { "anchored": true, "chain_seq": "183875-183897" }
+  },
+  "result": "success",
+  "prev_hash": "sha256:9c1d7b40…e8a2",
+  "record_hash": "sha256:4e7a0d3c…19bf"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-26 16:28:47</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">赵审批</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">配置审批人 · zhaosp</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">config.approve</div><div class="text-[11px] text-muted-foreground">配置审批</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">配置集</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="mat.rulepack.steel@1.3.0">mat.rulepack.steel@1.3.0</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.52</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-2b8d4f10c7e5a392">tr-2b8d4f10c7e5a392</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="审批通过 陈规 提交的钢铁规则包 1.3.0：新增 R-REL-01-12 拉伸强度离散性上限">审批通过 陈规 提交的钢铁规则包 1.3.0：新增 R-REL-01-12 拉伸强度离散性上限</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-6">详情</button></div></td>
+              </tr>
+              <tr id="aud-6" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">183,861</span> · 追踪号 <span class="mono">tr-2b8d4f10c7e5a392</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-2b8d4f10c7e5a392">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="config-profiles.html">查看配置</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 183861,
+  "trace_id": "tr-2b8d4f10c7e5a392",
+  "at": "2026-11-26T16:28:47+08:00",
+  "actor": { "id": "zhaosp", "name": "赵审批", "type": "user", "role": "配置审批人" },
+  "action": "config.approve",
+  "object": { "type": "config_profile", "id": "mat.rulepack.steel@1.3.0" },
+  "source": { "ip": "10.12.36.52", "channel": "web", "user_agent": "Edge/131.0 Windows 11" },
+  "detail": {
+    "submitter": "陈规",
+    "submitted_at": "2026-11-26T15:40:12+08:00",
+    "from_version": "mat.rulepack.steel@1.2.0",
+    "changes": ["新增 R-REL-01-12 拉伸强度离散性上限", "修订 R-REL-01-07 屈服强度下限适用牌号"],
+    "effective_from": "2026-11-27T00:00:00+08:00"
+  },
+  "result": "approved",
+  "prev_hash": "sha256:6e1f4d08…9ac3",
+  "record_hash": "sha256:d27b80a5…f6e4"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-26 14:05:18</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">刘节点</span><span class="pill pill-info">节点代理</span></div><div class="text-[11px] text-gray-500">node01 · 华东材料节点</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">dataset.register</div><div class="text-[11px] text-muted-foreground">数据集注册</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">数据集</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="urn:mat:ds:node01:steel:000357">urn:mat:ds:node01:steel:000357</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">172.20.1.18</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-58a1c9e03d7b4f62">tr-58a1c9e03d7b4f62</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="注册 Q345R 压力容器钢板高温拉伸数据 v1（7,214 条，内部）">注册 Q345R 压力容器钢板高温拉伸数据 v1（7,214 条，内部）</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-7">详情</button></div></td>
+              </tr>
+              <tr id="aud-7" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">183,412</span> · 追踪号 <span class="mono">tr-58a1c9e03d7b4f62</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-58a1c9e03d7b4f62">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="dataset-detail.html">查看数据集</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 183412,
+  "trace_id": "tr-58a1c9e03d7b4f62",
+  "at": "2026-11-26T14:05:18+08:00",
+  "actor": { "id": "liunode", "name": "刘节点", "type": "node_agent", "node": "node01", "role": "华东材料节点" },
+  "action": "dataset.register",
+  "object": { "type": "dataset", "id": "urn:mat:ds:node01:steel:000357" },
+  "source": { "ip": "172.20.1.18", "channel": "agent-api", "token_fp": "sha256:3c7e9b12…d40a" },
+  "detail": {
+    "name": "Q345R 压力容器钢板高温拉伸数据",
+    "version": "v1",
+    "records": 7214,
+    "data_class": "internal",
+    "template_ref": "mat.steel.tpl.mechanical@1.2.0",
+    "fingerprint": "sha256:88be01cf…a730"
+  },
+  "result": "accepted",
+  "prev_hash": "sha256:1c8a6f32…e0b9",
+  "record_hash": "sha256:70d5c2e9…4b17"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-25 16:48:20</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">张晓明</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">评价运营 · zhangxm</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">report.publish</div><div class="text-[11px] text-muted-foreground">报告发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">评价报告</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="mev.evalreport.c83d1e92@v1">mev.evalreport.c83d1e92@v1</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.41</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-e3f7a2b9c8d40615">tr-e3f7a2b9c8d40615</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="发布 Q235B 热轧钢板力学性能汇总报告（D，0.418）：命中门控 G4 成规模泄漏/污染">发布 Q235B 热轧钢板力学性能汇总报告（D，0.418）：命中门控 G4 成规模泄漏/污染</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-8">详情</button></div></td>
+              </tr>
+              <tr id="aud-8" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">181,207</span> · 追踪号 <span class="mono">tr-e3f7a2b9c8d40615</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-e3f7a2b9c8d40615">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="eval-report-detail.html">查看报告</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 181207,
+  "trace_id": "tr-e3f7a2b9c8d40615",
+  "at": "2026-11-25T16:48:20+08:00",
+  "actor": { "id": "zhangxm", "name": "张晓明", "type": "user", "role": "评价运营" },
+  "action": "report.publish",
+  "object": { "type": "eval_report", "id": "mev.evalreport.c83d1e92@v1" },
+  "source": { "ip": "10.12.36.41", "channel": "web", "user_agent": "Chrome/131.0 Windows 11" },
+  "detail": {
+    "dataset": "urn:mat:ds:node01:steel:000318",
+    "task": "mev.evaltask.9a1c04d7",
+    "total_score": 0.418,
+    "grade": "D",
+    "gates_hit": ["G4"],
+    "gate_detail": "与基准集近似比例 23.6%，阈值 20%",
+    "restrictions": ["限制交易", "暂停对外下载"],
+    "reviewer": "李清源"
+  },
+  "result": "success",
+  "prev_hash": "sha256:9f4b7e1d…30c8",
+  "record_hash": "sha256:2ea6d90b…7c54"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-24 14:20:38</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">周正</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">仲裁专家 · zhouz</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">dispute.arbitrate</div><div class="text-[11px] text-muted-foreground">仲裁</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">申诉</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="D-2026-1121">D-2026-1121</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.47</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-6d0e4b8a1c2f9753">tr-6d0e4b8a1c2f9753</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="受理并进入证据审核：6061-T6 铝合金薄板拉伸试验数据 REL-02 申诉（请求重新计算），暂停该报告复算">受理并进入证据审核：6061-T6 铝合金薄板拉伸试验数据 REL-02 申诉（请求重新计算），暂停该报告复算</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-9">详情</button></div></td>
+              </tr>
+              <tr id="aud-9" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">178,905</span> · 追踪号 <span class="mono">tr-6d0e4b8a1c2f9753</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-6d0e4b8a1c2f9753">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="dispute-detail.html">查看申诉</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 178905,
+  "trace_id": "tr-6d0e4b8a1c2f9753",
+  "at": "2026-11-24T14:20:38+08:00",
+  "actor": { "id": "zhouz", "name": "周正", "type": "user", "role": "仲裁专家" },
+  "action": "dispute.arbitrate",
+  "object": { "type": "dispute", "id": "D-2026-1121" },
+  "source": { "ip": "10.12.36.47", "channel": "web", "user_agent": "Chrome/131.0 macOS 15" },
+  "detail": {
+    "dataset": "urn:mat:ds:node02:nonferrous:000042",
+    "report": "mev.evalreport.d40a9c16@v2",
+    "indicator": "REL-02",
+    "appellant_node": "中南材料节点",
+    "request": "重新计算",
+    "decision": "受理",
+    "stage": "证据审核",
+    "freeze": ["report.recompute"],
+    "deadline": "2026-11-29T14:20:00+08:00"
+  },
+  "result": "accepted",
+  "prev_hash": "sha256:b27f5c80…d41e",
+  "record_hash": "sha256:13c9a6e2…7f08"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-24 11:20:36</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">陈规</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">规则管理员 · cheng</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">credential.revoke</div><div class="text-[11px] text-muted-foreground">凭证吊销</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">来源凭证</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="C-2024-0187">C-2024-0187</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.33</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-90c6d2f4e8b157a3">tr-90c6d2f4e8b157a3</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="吊销华东材料检测中心的仪器校准凭证 C-2024-0187（已过期 187 天，续期材料未提交），关联 0 份生效报告">吊销仪器校准凭证 C-2024-0187（已过期 187 天，续期材料未提交），关联 0 份生效报告</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-10">详情</button></div></td>
+              </tr>
+              <tr id="aud-10" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">178,630</span> · 追踪号 <span class="mono">tr-90c6d2f4e8b157a3</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-90c6d2f4e8b157a3">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="trace-credentials.html">查看凭证</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 178630,
+  "trace_id": "tr-90c6d2f4e8b157a3",
+  "at": "2026-11-24T11:20:36+08:00",
+  "actor": { "id": "cheng", "name": "陈规", "type": "user", "role": "规则管理员" },
+  "action": "credential.revoke",
+  "object": { "type": "credential", "id": "C-2024-0187" },
+  "source": { "ip": "10.12.36.33", "channel": "web", "user_agent": "Chrome/131.0 Windows 11" },
+  "detail": {
+    "type": "仪器校准",
+    "holder": "华东材料检测中心",
+    "subject": "万能试验机 #02",
+    "expired_at": "2026-05-20",
+    "expired_days": 187,
+    "reason": "续期材料未提交",
+    "affected_reports": 0,
+    "revocation_ref": "mev/revocation/C-2024-0187"
+  },
+  "result": "revoked",
+  "prev_hash": "sha256:7d20e9c4…b1fa",
+  "record_hash": "sha256:19f4a7d2…6e0c"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-24 11:02:40</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">吴数据</span><span class="pill pill-info">节点代理</span></div><div class="text-[11px] text-gray-500">node03 · 西部材料节点</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">dataset.register</div><div class="text-[11px] text-muted-foreground">数据集注册</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">数据集</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="urn:mat:ds:node03:nonferrous:000088">urn:mat:ds:node03:nonferrous:000088</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">172.20.3.41</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-13b7e5a9c0d4f826">tr-13b7e5a9c0d4f826</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="登记新版本 @v2：TC4 钛合金电子束焊缝疲劳性能（指纹变更，已触发复评）">登记新版本 @v2：TC4 钛合金电子束焊缝疲劳性能（指纹变更，已触发复评）</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-11">详情</button></div></td>
+              </tr>
+              <tr id="aud-11" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">178,588</span> · 追踪号 <span class="mono">tr-13b7e5a9c0d4f826</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-13b7e5a9c0d4f826">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="dataset-detail.html">查看数据集</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 178588,
+  "trace_id": "tr-13b7e5a9c0d4f826",
+  "at": "2026-11-24T11:02:40+08:00",
+  "actor": { "id": "wudata", "name": "吴数据", "type": "node_agent", "node": "node03", "role": "西部材料节点" },
+  "action": "dataset.register",
+  "object": { "type": "dataset", "id": "urn:mat:ds:node03:nonferrous:000088" },
+  "source": { "ip": "172.20.3.41", "channel": "agent-api", "token_fp": "sha256:9b21c7f0…4e8d" },
+  "detail": {
+    "name": "TC4 钛合金电子束焊缝疲劳性能",
+    "from_version": "v1",
+    "to_version": "v2",
+    "records": 860,
+    "data_class": "high_value",
+    "fingerprint_changed": true,
+    "queued_for_eval": true
+  },
+  "result": "accepted",
+  "prev_hash": "sha256:c35d8a17…f290",
+  "record_hash": "sha256:e67a4b0d…31af"
+}</div>
+                </td>
+              </tr>
+
+              <tr class="group transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 whitespace-nowrap tabular-nums">2026-11-24 09:15:42</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="font-medium">周正</span><span class="pill pill-main">用户</span></div><div class="text-[11px] text-gray-500">仲裁专家 · zhouz</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">dispute.arbitrate</div><div class="text-[11px] text-muted-foreground">仲裁</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">申诉</td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[220px] truncate" title="D-2026-1108">D-2026-1108</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">10.12.36.47</span></td>
+                <td class="px-3 py-2 align-middle"><div class="mono max-w-[116px] truncate" title="tr-a4d8c1e6f2b90753">tr-a4d8c1e6f2b90753</div></td>
+                <td class="px-3 py-2 align-middle"><div class="max-w-[320px] truncate" title="受聘担任仲裁人并确认锁定：TP2 紫铜管材高温蠕变试验数据报告暂停发布与复算">受聘担任仲裁人并确认锁定：TP2 紫铜管材高温蠕变试验数据报告暂停发布与复算</div></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex justify-end"><button class="btn btn-ghost btn-text" data-open="aud-12">详情</button></div></td>
+              </tr>
+              <tr id="aud-12" data-layer hidden>
+                <td colspan="9" class="border-b border-border bg-gray-25 px-4 py-3">
+                  <div class="mb-2 flex items-center gap-2">
+                    <svg data-icon="braces" class="size-4 text-main-600"></svg>
+                    <span class="text-[12px] font-semibold">detail</span>
+                    <span class="text-[11px] text-muted-foreground">记录号 <span class="tabular-nums">178,522</span> · 追踪号 <span class="mono">tr-a4d8c1e6f2b90753</span></span>
+                    <span class="flex-1"></span>
+                    <button class="btn btn-ghost btn-text" data-copy="tr-a4d8c1e6f2b90753">复制追踪号</button>
+                    <button class="btn btn-ghost btn-text" data-go="dispute-detail.html">查看申诉</button>
+                    <button class="btn btn-ghost btn-text" data-close>收起</button>
+                  </div>
+                  <div class="rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "seq": 178522,
+  "trace_id": "tr-a4d8c1e6f2b90753",
+  "at": "2026-11-24T09:15:42+08:00",
+  "actor": { "id": "zhouz", "name": "周正", "type": "user", "role": "仲裁专家" },
+  "action": "dispute.arbitrate",
+  "object": { "type": "dispute", "id": "D-2026-1108" },
+  "source": { "ip": "10.12.36.47", "channel": "web", "user_agent": "Chrome/131.0 macOS 15" },
+  "detail": {
+    "dataset": "urn:mat:ds:center:inorganic:000113",
+    "report": "mev.evalreport.7e52b0a9@v1",
+    "scope": "整体",
+    "request": "撤回报告",
+    "decision": "受聘",
+    "freeze": ["report.publish", "report.recompute"],
+    "accepted_at": "2026-11-24T00:40:00+08:00",
+    "deadline": "2026-11-29T00:40:00+08:00"
+  },
+  "result": "accepted",
+  "prev_hash": "sha256:8e5c2a91…d73b",
+  "record_hash": "sha256:4c9f6b1e…28a0"
+}</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 412 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 28 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：导出审计日志 -->
+<div class="dialog" id="dlg-export" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-export-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-export-title">导出审计日志</div>
+      <div class="dialog-description">导出文件包含每条记录的哈希，可离线校验是否与链上记录一致。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">时间范围</div><button class="select-trigger w-full"><span class="select-value text-[13px]">近 7 天</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">动作</div><button class="select-trigger w-full"><span class="select-value text-[13px]">全部动作</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">对象类型</div><button class="select-trigger w-full"><span class="select-value text-[13px]">全部类型</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">格式</div><button class="select-trigger w-full"><span class="select-value text-[13px]">CSV</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />包含 detail 字段（文件约大 3 倍）</label>
+      <div class="text-[11px] text-muted-foreground">预计 412 条 · 单次导出不超过 90 天、50,000 条；文件 24 小时后过期。</div>
+      <div class="alert-bar alert-bar-info mb-0"><svg data-icon="info" class="size-4"></svg><span>导出行为本身会写入审计日志：记录导出者、筛选条件与记录数。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已开始导出 412 条（CSV），生成后自动下载；本次导出已记入审计日志" data-toast-type="success">导出</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

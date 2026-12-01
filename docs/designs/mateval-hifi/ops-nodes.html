@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>节点接入 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/ops/nodes">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="server" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">节点接入</h2>
+          <div class="text-xs text-muted-foreground">运营 / 主平台与参与节点的接入状态、令牌与等级分布</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已向 4 个接入节点发送心跳探测：3 个正常应答，node01 超时" data-toast-type="warning"><svg data-icon="activity"></svg>心跳探测</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-node-add"><svg data-icon="plus"></svg>接入节点</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="server" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">接入节点</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="building-2" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">筹建中</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="database" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,286</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">已接入数据集</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="file-text" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">912</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">生效报告</div></div></div>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-go="ops-dashboard.html">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="activity" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">心跳异常</div></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[260px]" placeholder="名称 / 节点标识 / 代理地址" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">节点通过代理地址上报数据集、血缘事件与凭证；高值数据只登记指纹，明细不出域。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <button class="btn btn-outline btn-sm" data-toast="已导出 5 个节点的接入清单" data-toast-type="success"><svg data-icon="download"></svg>导出清单</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-err"><svg data-icon="octagon-x" class="size-4"></svg><span>node01 华东材料节点心跳中断 22 分钟，超过阈值 15 分钟；中断满 60 分钟将自动暂停该节点的上报与评价任务。</span></div>
+
+      <!-- 列表卡 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">节点</div>
+          <span class="text-[12px] text-muted-foreground">共 5 个</span>
+          <span class="flex-1"></span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-success-500"></span>A</span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-main-500"></span>B</span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-warn-700"></span>C</span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-error-500"></span>D</span>
+          <span class="text-[11px] text-muted-foreground">生效报告等级分布</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">5</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">接入<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">4</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">筹建<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">1</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">暂停<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">0</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">退役<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">0</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">节点标识<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[140px]">名称</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">类型</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[150px]">领域</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right"><button class="inline-flex items-center gap-1 hover:text-foreground">数据集<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground text-right">生效报告</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">等级分布</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">最近活跃<svg data-icon="arrow-down" class="size-3.5 text-gray-400"></svg></button></th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">center</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">主平台</div><div class="text-[11px] text-gray-500">材料中心 · 评价运营部</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">中心</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">无机非金属</span><span class="pill pill-gray">电子材料</span><span class="pill pill-gray">生物医用材料</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">386</td>
+                <td class="px-3 py-2 text-right tabular-nums">268</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><div class="flex h-2 w-[120px] shrink-0 overflow-hidden rounded-full bg-muted" title="A 41 · B 112 · C 74 · D 21 · 受限 20"><div class="h-full shrink-0 bg-success-500" style="width:15.3%"></div><div class="h-full shrink-0 bg-main-500" style="width:41.8%"></div><div class="h-full shrink-0 bg-warn-700" style="width:27.6%"></div><div class="h-full shrink-0 bg-error-500" style="width:7.8%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">41 / 112 / 74 / 21</span></div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-27 10:20</div><div class="text-[11px] text-muted-foreground">系统复评任务</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="ops-dashboard.html">看板</button>
+                    <button class="btn btn-ghost btn-text" data-open="dlg-node-token">令牌</button>
+                    <button class="btn btn-ghost btn-text" data-go="ops-schedules.html">排程</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-node-center" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-node-center" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="ops-contributions.html">贡献计量</div>
+                        <div class="menu-item" data-go="datasets.html">查看数据集</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-open="confirm-resign">重签令牌</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors bg-warn-50/40 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node01</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">华东材料节点</div><div class="text-[11px] text-gray-500">宝钢股份 · 中央研究院</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">节点</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">钢铁</span><span class="pill pill-gray">纤维复合材料</span><span class="pill pill-gray">粉体材料</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">512</td>
+                <td class="px-3 py-2 text-right tabular-nums">371</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><div class="flex h-2 w-[120px] shrink-0 overflow-hidden rounded-full bg-muted" title="A 96 · B 168 · C 89 · D 18"><div class="h-full shrink-0 bg-success-500" style="width:25.9%"></div><div class="h-full shrink-0 bg-main-500" style="width:45.3%"></div><div class="h-full shrink-0 bg-warn-700" style="width:23.9%"></div><div class="h-full shrink-0 bg-error-500" style="width:4.9%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">96 / 168 / 89 / 18</span></div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-27 09:58</div><div class="text-[11px] text-error-700">心跳中断 22 分钟</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <span class="pointer-events-none absolute inset-0 bg-warn-50/40 transition-colors group-hover:bg-gray-25"></span>
+                  <div class="relative flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="ops-dashboard.html">看板</button>
+                    <button class="btn btn-ghost btn-text" data-open="dlg-node-token">令牌</button>
+                    <button class="btn btn-ghost btn-text" data-go="ops-schedules.html">排程</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-node-01" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-node-01" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="ops-contributions.html">贡献计量</div>
+                        <div class="menu-item" data-go="datasets.html">查看数据集</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-open="confirm-resign">重签令牌</div>
+                        <div class="menu-item menu-item-danger" data-toast="已提交暂停申请：心跳中断满 60 分钟后自动执行" data-toast-type="warning">暂停接入</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node02</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">中南材料节点</div><div class="text-[11px] text-gray-500">中铝研究院</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">节点</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">有色金属</span><span class="pill pill-gray">新能源材料</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">241</td>
+                <td class="px-3 py-2 text-right tabular-nums">165</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><div class="flex h-2 w-[120px] shrink-0 overflow-hidden rounded-full bg-muted" title="A 31 · B 74 · C 44 · D 8 · 受限 8"><div class="h-full shrink-0 bg-success-500" style="width:18.8%"></div><div class="h-full shrink-0 bg-main-500" style="width:44.8%"></div><div class="h-full shrink-0 bg-warn-700" style="width:26.7%"></div><div class="h-full shrink-0 bg-error-500" style="width:4.8%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">31 / 74 / 44 / 8</span></div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-27 10:15</div><div class="text-[11px] text-muted-foreground">评价进行中 · 62%</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="ops-dashboard.html">看板</button>
+                    <button class="btn btn-ghost btn-text" data-open="dlg-node-token">令牌</button>
+                    <button class="btn btn-ghost btn-text" data-go="ops-schedules.html">排程</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-node-02" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-node-02" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="ops-contributions.html">贡献计量</div>
+                        <div class="menu-item" data-go="datasets.html">查看数据集</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-open="confirm-resign">重签令牌</div>
+                        <div class="menu-item menu-item-danger" data-toast="已提交暂停申请：进行中的评价任务将被挂起" data-toast-type="warning">暂停接入</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node03</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">西部材料节点</div><div class="text-[11px] text-gray-500">西北有色金属研究院</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">节点</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">前沿材料</span><span class="pill pill-gray">有色金属</span><span class="pill pill-gray">稀土材料</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums">147</td>
+                <td class="px-3 py-2 text-right tabular-nums">108</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><div class="flex h-2 w-[120px] shrink-0 overflow-hidden rounded-full bg-muted" title="A 19 · B 48 · C 24 · D 7 · 受限 10"><div class="h-full shrink-0 bg-success-500" style="width:17.6%"></div><div class="h-full shrink-0 bg-main-500" style="width:44.4%"></div><div class="h-full shrink-0 bg-warn-700" style="width:22.2%"></div><div class="h-full shrink-0 bg-error-500" style="width:6.5%"></div></div><span class="text-[11px] tabular-nums text-muted-foreground">19 / 48 / 24 / 7</span></div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-27 09:42</div><div class="text-[11px] text-muted-foreground">报告发布</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="ops-dashboard.html">看板</button>
+                    <button class="btn btn-ghost btn-text" data-open="dlg-node-token">令牌</button>
+                    <button class="btn btn-ghost btn-text" data-go="ops-schedules.html">排程</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-node-03" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-node-03" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-go="ops-contributions.html">贡献计量</div>
+                        <div class="menu-item" data-go="datasets.html">查看数据集</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item" data-open="confirm-resign">重签令牌</div>
+                        <div class="menu-item menu-item-danger" data-toast="已提交暂停申请：进行中的评价任务将被挂起" data-toast-type="warning">暂停接入</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择" class="checkbox size-3.5" /></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node04</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">东北材料节点</div><div class="text-[11px] text-gray-500">中国科学院金属研究所</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">节点</span></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="flex flex-wrap gap-1"><span class="pill pill-gray">高温合金</span><span class="pill pill-gray">钛合金</span><span class="pill pill-gray">核材料</span></div></td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><div class="h-2 w-[120px] shrink-0 overflow-hidden rounded-full bg-muted" title="尚无生效报告"></div><span class="text-[11px] text-muted-foreground">—</span></div></td>
+                <td class="px-3 py-2 whitespace-nowrap"><div class="tabular-nums">2026-11-26 16:30</div><div class="text-[11px] text-muted-foreground">联调心跳 · 令牌已签发</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">筹建</span></td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button class="btn btn-ghost btn-text" data-go="ops-dashboard.html">看板</button>
+                    <button class="btn btn-ghost btn-text" data-open="dlg-node-token">令牌</button>
+                    <button class="btn btn-ghost btn-text" data-go="ops-schedules.html">排程</button>
+                    <div class="relative">
+                      <button class="btn btn-ghost btn-text" data-menu="menu-node-04" aria-label="更多操作"><svg data-icon="more-horizontal" class="size-3.5"></svg></button>
+                      <div id="menu-node-04" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+                        <div class="menu-item" data-toast="原型：需节点代理首次心跳成功后才能转为接入" data-toast-type="info">完成接入</div>
+                        <div class="menu-item" data-open="confirm-resign">重签令牌</div>
+                        <div class="menu-separator"></div>
+                        <div class="menu-item menu-item-danger" data-toast="原型：退役需二次确认" data-toast-type="warning">退役</div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 5 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 1 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：接入节点 -->
+<div class="dialog" id="dlg-node-add" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-node-add-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-node-add-title">接入节点</div>
+      <div class="dialog-description">登记后立即签发节点令牌（明文仅显示一次）；节点代理首次心跳成功后，状态由“筹建”转为“接入”。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">节点标识</div><input class="input mono" value="node05" readonly /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">名称</div><input class="input" placeholder="如：西南材料节点" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">归属部门</div><input class="input" placeholder="如：××研究院 材料数据中心" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">联系人</div><input class="input" placeholder="姓名 / 手机 / 邮箱" /></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">代理地址</div>
+        <input class="input mono" placeholder="https://node05.mat-node.cn/agent/v1" />
+        <div class="text-[11px] text-muted-foreground">须为 HTTPS；用于心跳、数据集与血缘事件上报、凭证验签回调。</div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">默认领域</div><button class="select-trigger w-full"><span class="select-value text-[13px]">高温合金</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">可上报分级</div><button class="select-trigger w-full"><span class="select-value text-[13px]">高值（仅登记指纹）</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="节点 node05 已登记，令牌已签发（明文仅显示一次）" data-toast-type="success">确定并签发令牌</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：节点令牌 -->
+<div class="dialog" id="dlg-node-token" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-node-token-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-node-token-title">节点令牌</div>
+      <div class="dialog-description">令牌明文仅在签发时显示一次，此处只展示指纹与使用情况。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>节点</dt><dd>华东材料节点<span class="ml-1.5 mono text-gray-500">node01</span></dd>
+        <dt>代理地址</dt><dd class="mono break-all">https://node01.mat-node.cn/agent/v1</dd>
+        <dt>令牌指纹</dt><dd class="mono flex items-center gap-2">sha256:3c7e9b12…d40a<button class="btn btn-ghost btn-text" data-copy="sha256:3c7e9b12a4d0c65e8f71b2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d">复制</button></dd>
+        <dt>签发</dt><dd>2026-10-08 11:20 · 签发人 张晓明</dd>
+        <dt>最近使用</dt><dd><span class="text-error-700">2026-11-27 09:58 · 心跳</span></dd>
+        <dt>近 30 天调用</dt><dd class="tabular-nums">18,420 次（上报 1,204 · 查询 17,216）</dd>
+        <dt>状态</dt><dd><span class="pill pill-ok">有效</span></dd>
+      </dl>
+      <div class="alert-bar alert-bar-err mb-0"><svg data-icon="octagon-x" class="size-4"></svg><span>心跳中断 22 分钟，超过阈值 15 分钟。重签令牌前请先确认节点代理在线，否则新令牌无法下发。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-destructive" data-open="confirm-resign"><svg data-icon="key-round"></svg>重签令牌</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：重签节点令牌 -->
+<div class="dialog" id="confirm-resign" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-resign-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-resign-title">确认重签节点令牌？</div>
+      <div class="alert-description">旧令牌立即失效，不可恢复。节点代理须在 15 分钟内换用新令牌，期间上报、同步与心跳都会被拒绝；中断满 60 分钟将自动暂停该节点接入。</div>
+    </div>
+    <div class="alert-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="已重签 node01 令牌，旧令牌已失效，新令牌明文仅显示一次" data-toast-type="success">重签并使旧令牌失效</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

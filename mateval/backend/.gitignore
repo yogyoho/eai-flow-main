@@ -1,0 +1,10 @@
+# 测试运行产物（pytest 数据目录里是 SQLite 库与生成的上下文快照）
+.pytest/
+.pytest_cache/
+
+# 本地虚拟环境与缓存（仓库根 .gitignore 已覆盖大部分，这里显式声明）
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.mypy_cache/

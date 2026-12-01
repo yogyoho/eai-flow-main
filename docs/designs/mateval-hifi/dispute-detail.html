@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>申诉详情 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/disputes" data-crumb="申诉详情">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 详情页头：返回 + 标题 + 状态 + 动作 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="disputes.html" aria-label="返回申诉列表"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="gavel" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">申诉详情</h2>
+            <span class="pill pill-warn">仲裁中</span><span class="pill pill-gray">整体申诉</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">TP2 紫铜管材高温蠕变试验数据 · D-2026-1108 · 受理于 2026-11-24 00:40 · 仲裁专家 周正</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已提醒仲裁专家 周正" data-toast-type="success"><svg data-icon="bell"></svg>催办</button>
+          <button class="btn btn-outline btn-sm" data-open="confirm-delay"><svg data-icon="calendar-clock"></svg>申请延期</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-arbitrate"><svg data-icon="scale"></svg>仲裁裁决</button>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon-sm" data-menu="menu-dispute" aria-label="更多操作"><svg data-icon="more-horizontal"></svg></button>
+            <div id="menu-dispute" data-layer hidden class="menu-content absolute right-0 top-full z-50 mt-1">
+              <div class="menu-item" data-go="eval-report-detail.html">查看关联报告</div>
+              <div class="menu-item" data-go="dataset-detail.html">查看数据集</div>
+              <div class="menu-item" data-go="trace-lineage.html">查看血缘图</div>
+              <div class="menu-separator"></div>
+              <div class="menu-item" data-toast="证据包已生成并写入审计日志" data-toast-type="success">导出证据包</div>
+              <div class="menu-item menu-item-danger" data-toast="原型：撤回申诉需申请人确认" data-toast-type="warning">撤回申诉</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="scale" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">仲裁中</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">状态</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="timer" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-warn-700">38<span class="text-sm font-medium text-muted-foreground"> 小时</span></div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">SLA 剩余 · 截止 11-29 00:40</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="user-round" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">专家仲裁</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">当前环节 · 周正</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="waypoints" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">Workflow</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">流程模式 · 已同步</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="clock" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">82<span class="text-sm font-medium text-muted-foreground"> 小时</span></div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">已用时 · 时限 120 小时</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0">
+          <!-- 流程时间线 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-branch" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">流程时间线</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground tabular-nums">处理时限 120 小时 · 截止 2026-11-29 00:40</span>
+            </div>
+            <div class="p-4">
+              <ol class="relative ml-3 border-l border-border">
+                <li class="relative ml-5 pb-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">受理</span><span class="pill pill-ok ml-2">完成</span><span class="ml-2 text-muted-foreground">2026-11-24 00:40 · 系统</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">申诉材料齐备（2 份证据），自动受理并进入仲裁锁定；报告 mev.evalreport.7e52b0a9@v1 暂停发布与复算。</div></li>
+                <li class="relative ml-5 pb-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">证据审核</span><span class="pill pill-ok ml-2">通过</span><span class="ml-2 text-muted-foreground">2026-11-25 10:12 · 李清源 · 用时 6 分钟</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">2 份证据可采纳；试样编号与委托单一致，450℃ / 60 MPa 试验条件记录完整。结论：提交专家仲裁。</div></li>
+                <li class="relative ml-5 pb-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">专家仲裁</span><span class="pill pill-warn ml-2">进行中</span><span class="ml-2 text-muted-foreground">2026-11-25 14:00 起 · 周正 · 已用时 44 小时</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">待办：核对 R-REL-02-03 参考值在铜合金蠕变条件下的适用性；11-26 16:30 完成证据复核抽检。</div></li>
+                <li class="relative ml-5 pb-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">结论回写</span><span class="pill pill-gray ml-2">未开始</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">裁决提交后回写报告状态、解除仲裁锁定，并写入审计日志。</div></li>
+                <li class="relative ml-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">定向复评</span><span class="pill pill-gray ml-2">未开始</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">仅重算受影响指标，其余结果携带自原评价任务；新报告发布后替代被撤回版本。</div></li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- 申诉内容 -->
+          <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-text" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">申诉内容</span>
+              <span class="flex-1"></span>
+              <span class="mono text-gray-500">D-2026-1108</span>
+            </div>
+            <div class="p-4">
+              <dl class="desc-grid">
+                <dt>申诉对象</dt><dd class="flex flex-wrap items-center gap-2"><span class="pill pill-gray">整体报告</span><span class="mono">mev.evalreport.7e52b0a9@v1</span><span class="text-[11px] text-muted-foreground">B · 0.821</span></dd>
+                <dt>请求动作</dt><dd>撤回报告</dd>
+                <dt>申请人</dt><dd>刘节点 · 主平台（材料中心）</dd>
+                <dt>提交时间</dt><dd>2026-11-23 22:10</dd>
+                <dt>受理时间</dt><dd>2026-11-24 00:40 · 系统自动受理</dd>
+                <dt>命中规则</dt><dd class="flex flex-wrap items-center gap-2"><button class="badge badge-outline">R-REL-02-03</button><span class="text-[11px] text-muted-foreground">持久寿命参考值下限 · 37 条记录</span></dd>
+                <dt>理由</dt><dd class="leading-relaxed">本批 TP2 紫铜管材的蠕变试验在 450℃ / 60 MPa 条件下进行，报告按 GB/T 2039 高温合金持久参考值比对，将 37 条记录判为低于参考值下限（R-REL-02-03），导致 REL-02 得分偏低。参考值的材料体系与试验条件均不适用，请求撤回报告 mev.evalreport.7e52b0a9@v1，改用铜合金蠕变规则包后重新评价。</dd>
+              </dl>
+              <div class="mt-4 text-[13px] font-semibold">证据<span class="ml-2 text-[12px] font-normal text-muted-foreground">2 个文件 · 证据审核后不可补交</span></div>
+              <div class="mt-2 divide-y divide-border rounded-lg border border-border">
+                <div class="flex items-center gap-3 px-3 py-2.5">
+                  <svg data-icon="file-text" class="size-4 shrink-0 text-gray-500"></svg>
+                  <div class="min-w-0 flex-1"><div class="truncate text-[13px] font-medium">试验委托单.pdf</div><div class="mono text-gray-500">1.8MB · sha256:3b9e7c21…d04a · 上传于 2026-11-23 22:10</div></div>
+                  <span class="pill pill-ok">有效</span>
+                  <button class="btn btn-outline btn-sm h-6 px-1.5 text-[12px]" data-toast="试验委托单.pdf 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>下载</button>
+                </div>
+                <div class="flex items-center gap-3 px-3 py-2.5">
+                  <svg data-icon="file-text" class="size-4 shrink-0 text-gray-500"></svg>
+                  <div class="min-w-0 flex-1"><div class="truncate text-[13px] font-medium">原始记录_20261018.pdf</div><div class="mono text-gray-500">4.2MB · sha256:8a41f0e6…7c93 · 上传于 2026-11-23 22:10</div></div>
+                  <span class="pill pill-warn">部分采纳</span>
+                  <button class="btn btn-outline btn-sm h-6 px-1.5 text-[12px]" data-toast="原始记录_20261018.pdf 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>下载</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 证据复核记录 -->
+          <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-search" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">证据复核记录</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground">复核人 李清源 · 周正（抽检）</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">复核人</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">时间</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">对象</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">意见</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">结论</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap font-medium">李清源</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-25 10:12</td><td class="px-3 py-2 whitespace-nowrap">试验委托单.pdf</td><td class="px-3 py-2 text-muted-foreground">委托方为中南材料节点，试样编号 T2-2026-018 ~ 054 与原始记录一致</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">有效</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25 bg-warn-50/40"><td class="px-3 py-2 whitespace-nowrap font-medium">李清源</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-25 10:15</td><td class="px-3 py-2 whitespace-nowrap">原始记录_20261018.pdf</td><td class="px-3 py-2 text-muted-foreground">450℃ / 60 MPa 试验条件记录完整；未附试验机 #12 校准凭证，仅部分采纳</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">部分采纳</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap font-medium">李清源</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-25 10:18</td><td class="px-3 py-2 whitespace-nowrap">理由陈述（参考值不适用）</td><td class="px-3 py-2 text-muted-foreground">未附铜合金蠕变标准原文，申请人自述材料不作为证据</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">无效</span></td></tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap font-medium">周正</td><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-26 16:30</td><td class="px-3 py-2 whitespace-nowrap">复核抽检</td><td class="px-3 py-2 text-muted-foreground">上述三项结论一致，同意提交专家仲裁</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">有效</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Workflow 同步 -->
+          <div class="mt-4 overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="waypoints" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">Workflow 同步</span>
+              <span class="pill pill-ok ml-1">已同步</span>
+              <span class="flex-1"></span>
+              <span class="text-[12px] text-muted-foreground tabular-nums">上次轮询 2026-11-27 10:38 · 下次 10:39</span>
+              <button class="btn btn-outline btn-sm h-6 px-1.5 text-[12px]" data-toast="已触发同步：实例状态未变化" data-toast-type="info"><svg data-icon="refresh-cw"></svg>立即同步</button>
+            </div>
+            <div class="p-4">
+              <dl class="desc-grid">
+                <dt>流程实例</dt><dd class="mono break-all">wf.i.9d2b7c41</dd>
+                <dt>流程定义</dt><dd class="mono">mev_dispute_arbitration@1</dd>
+                <dt>当前待办</dt><dd class="flex flex-wrap items-center gap-2"><span class="pill pill-warn">专家仲裁</span><span>周正</span><span class="mono text-gray-500">wf.task.4c8e1a72</span></dd>
+                <dt>轮询方式</dt><dd>每 60 秒轮询 · 连续 3 次失败后告警</dd>
+                <dt>上次轮询</dt><dd>2026-11-27 10:38 · 耗时 0.8 秒 · HTTP 200</dd>
+                <dt>同步状态</dt><dd class="flex flex-wrap items-center gap-2"><span class="pill pill-ok">已同步</span><span class="text-[11px] text-muted-foreground">本地状态与流程实例一致，无需补偿</span></dd>
+              </dl>
+              <div class="mt-4 eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">时间</th>
+                      <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">事件</th>
+                      <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">流程节点</th>
+                      <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">同步结果</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-24 00:40</td><td class="px-3 py-2 whitespace-nowrap mono">dispute_accepted</td><td class="px-3 py-2 whitespace-nowrap">受理</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已同步</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-25 10:18</td><td class="px-3 py-2 whitespace-nowrap mono">evidence_reviewed</td><td class="px-3 py-2 whitespace-nowrap">证据审核</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已同步</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-25 14:00</td><td class="px-3 py-2 whitespace-nowrap mono">arbitration_started</td><td class="px-3 py-2 whitespace-nowrap">专家仲裁</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">已同步</span></td></tr>
+                    <tr class="border-b border-border last:border-0 hover:bg-gray-25"><td class="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">2026-11-27 09:40</td><td class="px-3 py-2 whitespace-nowrap mono">poll_timeout</td><td class="px-3 py-2 whitespace-nowrap">轮询</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">重试后同步</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-main-50 text-[12px] font-semibold text-main-600">刘</span>
+              <div class="min-w-0"><div class="text-[13px] font-semibold">申诉人信息</div><div class="truncate text-[11px] text-muted-foreground">刘节点 · 主平台</div></div>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>所在节点</dt><dd>主平台（材料中心）</dd>
+              <dt>角色</dt><dd>数据贡献方</dd>
+              <dt>身份凭证</dt><dd class="flex flex-wrap items-center gap-1.5"><span class="mono break-all">urn:mat:cred:node02:C-2026-0141</span><span class="pill pill-ok">有效</span></dd>
+              <dt>提交时间</dt><dd>2026-11-23 22:10</dd>
+              <dt>历史申诉</dt><dd>4 次 · 成立 2 · 驳回 1 · 处理中 1</dd>
+            </dl>
+            <div class="mt-3 flex gap-2">
+              <button class="btn btn-outline btn-sm flex-1" data-toast="已向 刘节点 发送站内信" data-toast-type="success"><svg data-icon="send"></svg>站内信</button>
+              <button class="btn btn-outline btn-sm flex-1" data-go="ops-nodes.html">节点详情</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4 pb-0">
+            <div class="mb-3 text-[13px] font-semibold">锁定影响</div>
+            <div class="space-y-2 text-[13px]">
+              <div class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">报告 <span class="mono">7e52b0a9@v1</span></span><span class="pill pill-warn">暂停发布</span></div>
+              <div class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">复算任务 <span class="mono">3f6d8a90</span></span><span class="pill pill-warn">挂起</span></div>
+              <div class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">价值评估 <span class="mono">c58d2f90</span></span><span class="pill pill-warn">锁定</span></div>
+              <div class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">榜单排名</span><span class="pill pill-gray">暂不计入</span></div>
+            </div>
+            <div class="alert-bar alert-bar-warn mt-3"><svg data-icon="lock" class="size-4"></svg><span>报告暂停发布与复算：仲裁结论回写前，以上对象不可变更。</span></div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">关联报告</div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3">
+              <div class="flex items-center gap-2"><span class="pill pill-main">B</span><span class="mono">mev.evalreport.7e52b0a9@v1</span></div>
+              <div class="mt-1 text-[11px] text-muted-foreground">TP2 紫铜管材高温蠕变试验数据 · 发布于 2026-11-20 16:30</div>
+              <div class="mt-2 flex items-center gap-2"><span class="pill pill-warn">暂停发布</span><span class="text-[11px] text-muted-foreground">仲裁锁定 · D-2026-1108</span></div>
+            </div>
+            <dl class="desc-grid mt-3 grid-cols-[88px_minmax(0,1fr)]">
+              <dt>总分</dt><dd>0.821 · 置信度 0.82</dd>
+              <dt>争议指标</dt><dd>REL-02 参考值偏差 · 0.71</dd>
+              <dt>命中规则</dt><dd class="flex flex-wrap items-center gap-2"><button class="badge badge-outline">R-REL-02-03</button><span class="text-[11px] text-muted-foreground">37 条记录</span></dd>
+              <dt>评价任务</dt><dd class="mono">mev.evaltask.2e7a90c4</dd>
+            </dl>
+            <button class="btn btn-outline btn-sm mt-3 w-full" data-go="eval-report-detail.html"><svg data-icon="external-link"></svg>查看报告</button>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-2 text-[13px] font-semibold">历史申诉</div>
+            <div class="divide-y divide-border">
+              <button class="flex w-full items-start gap-2 py-2 text-left text-[13px] hover:text-main-600" data-go="dispute-detail.html">
+                <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-600"><svg data-icon="gavel" class="size-3.5"></svg></span>
+                <span class="min-w-0 flex-1"><span class="flex items-center gap-2"><span class="mono">D-2026-1090</span><span class="pill pill-ok">已解决</span></span><span class="block text-[11px] text-muted-foreground">指标 REL-03 · 重新计算 · 2026-11-02 受理 · 成立</span></span>
+                <svg data-icon="chevron-right" class="size-3 text-gray-400"></svg>
+              </button>
+              <button class="flex w-full items-start gap-2 py-2 text-left text-[13px] hover:text-main-600" data-go="dispute-detail.html">
+                <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-600"><svg data-icon="gavel" class="size-3.5"></svg></span>
+                <span class="min-w-0 flex-1"><span class="flex items-center gap-2"><span class="mono">D-2026-1081</span><span class="pill pill-err">已驳回</span></span><span class="block text-[11px] text-muted-foreground">整体 · 规则复核 · 2026-10-15 受理 · 不成立</span></span>
+                <svg data-icon="chevron-right" class="size-3 text-gray-400"></svg>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：仲裁裁决 -->
+<div class="dialog" id="dlg-arbitrate" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-arbitrate-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-arbitrate-title">仲裁裁决</div>
+      <div class="dialog-description">D-2026-1108 · TP2 紫铜管材高温蠕变试验数据 · 整体申诉 · 请求撤回报告。裁决写入审计日志并回写报告状态。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">是否成立</div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-main-600 bg-main-50 px-3 py-2 text-[13px] font-semibold text-main-600"><input type="radio" name="arbitration" class="checkbox size-3.5" checked />成立</label>
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px] hover:bg-gray-25"><input type="radio" name="arbitration" class="checkbox size-3.5" />不成立</label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">重评指标</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="btn btn-primary btn-xs h-6 px-2 text-[12px]"><svg data-icon="check"></svg>REL-01</button><button class="btn btn-primary btn-xs h-6 px-2 text-[12px]"><svg data-icon="check"></svg>REL-02</button><button class="btn btn-primary btn-xs h-6 px-2 text-[12px]"><svg data-icon="check"></svg>REL-03</button><button class="btn btn-ghost btn-xs h-6 px-2 text-[12px]">TRU-04</button><button class="btn btn-ghost btn-xs h-6 px-2 text-[12px]">AIU-05</button><button class="btn btn-ghost btn-xs h-6 px-2 text-[12px]">REP-02</button>
+        </div>
+        <div class="text-[11px] text-muted-foreground">仅重算选中的指标，其余结果携带自原评价任务 mev.evaltask.2e7a90c4。</div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">裁决意见</div><textarea class="input h-24 w-full resize-none py-1.5">R-REL-02-03 参考值适用条件为高温合金 980℃ / 120 MPa 持久试验，不适用于铜合金 450℃ / 60 MPa 蠕变试验，37 条"低于参考值"判定不成立。报告 mev.evalreport.7e52b0a9@v1 予以撤回，改用铜合金蠕变规则包 mat.rulepack.copper@1.0.0 定向复评。</textarea></div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />回写报告状态并触发定向复评</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="disputes.html" data-toast="裁决已提交：申诉成立，报告已撤回，定向复评已触发" data-toast-type="success">提交裁决</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：申请延期 -->
+<div class="dialog" id="confirm-delay" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-delay-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-delay-title">将处理时限延长 48 小时？</div>
+      <div class="alert-description">延期后截止时间调整为 2026-12-01 00:40，需同步告知申请人并写入审计日志。</div>
+    </div>
+    <div class="alert-footer"><button class="btn btn-outline" data-close>取消</button><button class="btn btn-primary" data-close data-toast="已申请延期，等待运营审批" data-toast-type="success">确认延期</button></div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

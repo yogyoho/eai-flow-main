@@ -1,0 +1,147 @@
+/**
+ * 溯源域查询（数据集 / 版本 / 凭证 / 血缘图）。
+ *
+ * 后端契约（§9.3 / 任务书）：统一信封，分页 data={items,page,page_size,total}。
+ * 浏览器侧路径以 /api/mateval 为前缀（nginx 改写为后端 /api/v1/*）。
+ * 聚合详情（数据集+版本+凭证+评价历史）由 GET /trace/datasets/{id} 返回。
+ */
+import { useQuery } from "@tanstack/react-query";
+
+import { API_BASE, apiGet, type PageData } from "@/lib/api";
+
+export interface DatasetItem {
+  dataset_id: string;
+  title: string;
+  node_id?: string;
+  node_name?: string;
+  domain?: string;
+  data_class?: string;
+  current_version_no?: string;
+  record_count?: number;
+  grade?: string;
+  confidence?: number;
+  /** 高值/受限时评价不完整，列表徽标降级为"受限"。 */
+  limited?: boolean;
+  updated_at?: string;
+  /** 聚合详情里的扩展字段（可选）。 */
+  license?: string;
+  template_ref?: string;
+  fingerprint?: string;
+  registered_at?: string;
+  source_system?: string;
+  created_at?: string;
+}
+
+export interface DatasetVersion {
+  version_no?: string;
+  version?: string;
+  fingerprint?: string;
+  record_count?: number;
+  change_note?: string;
+  registered_by?: string;
+  registered_at?: string;
+  created_at?: string;
+  is_current?: boolean;
+}
+
+export interface DatasetCredential {
+  credential_id?: string;
+  cred_id?: string;
+  cred_type?: string;
+  type?: string;
+  issuer?: string;
+  issued_by?: string;
+  subject?: string;
+  subject_id?: string;
+  valid_until?: string;
+  expires_at?: string;
+  status?: string;
+  revoked?: boolean;
+  anchored?: boolean;
+  proof_seq?: number | null;
+}
+
+export interface DatasetEvalHistory {
+  report_id?: string;
+  task_id?: string;
+  version?: string;
+  grade?: string;
+  /** 受限/高值导致评价不完整时为 true。 */
+  limited?: boolean;
+  total_score?: number;
+  confidence?: number;
+  status?: string;
+  trigger_type?: string;
+  published_at?: string;
+  created_at?: string;
+}
+
+export interface DatasetDetail {
+  dataset: DatasetItem;
+  versions?: DatasetVersion[];
+  credentials?: DatasetCredential[];
+  eval_history?: DatasetEvalHistory[];
+}
+
+export interface LineageNode {
+  key: string;
+  label: string;
+  sub?: string;
+  tone?: "in" | "trans" | "out" | "warn";
+}
+
+export interface LineageEdge {
+  source: string;
+  target: string;
+  broken?: boolean;
+}
+
+export interface LineageGraph {
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+}
+
+export interface DatasetsQuery {
+  page: number;
+  pageSize: number;
+  keyword?: string;
+  nodeId?: string;
+  domain?: string;
+  dataClass?: string;
+}
+
+export function useDatasets(query: DatasetsQuery) {
+  return useQuery({
+    queryKey: ["datasets", query],
+    queryFn: () =>
+      apiGet<PageData<DatasetItem>>(`${API_BASE}/trace/datasets`, {
+        page: query.page,
+        page_size: query.pageSize,
+        keyword: query.keyword,
+        node_id: query.nodeId,
+        domain: query.domain,
+        data_class: query.dataClass,
+      }),
+  });
+}
+
+export function useDataset(id: string | undefined) {
+  return useQuery({
+    queryKey: ["dataset", id],
+    enabled: Boolean(id),
+    queryFn: () => apiGet<DatasetDetail>(`${API_BASE}/trace/datasets/${id}`),
+  });
+}
+
+export function useLineageGraph(rootId: string | undefined, direction = "both", depth = 2) {
+  return useQuery({
+    queryKey: ["lineage", rootId, direction, depth],
+    enabled: Boolean(rootId),
+    queryFn: () =>
+      apiGet<LineageGraph>(`${API_BASE}/trace/lineage/graph`, {
+        root_id: rootId,
+        direction,
+        depth,
+      }),
+  });
+}

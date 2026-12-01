@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>申诉仲裁 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/disputes">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="gavel" class="size-5"></svg></div>
+        <div>
+          <h2 class="text-base font-semibold leading-tight">申诉仲裁</h2>
+          <div class="text-xs text-muted-foreground">待办与争议 / 对评价结果的申诉、证据审核与专家仲裁</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出 24 条申诉清单" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-create"><svg data-icon="plus"></svg>提交申诉</button>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">节点：</span>
+          <button class="select-trigger w-[160px]"><span class="select-value text-[13px]">全部节点</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">请求动作：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部动作</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[240px]" placeholder="申诉号 / 报告 / 数据集" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">受理后数据集进入仲裁锁定，报告暂停发布与复算；处理时限 120 小时，证据审核后不再补交。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <span class="text-[11px] text-muted-foreground">仲裁专家：周正 · 李清源</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表卡：工具条 + 状态页签 + 表格 + 分页 -->
+      <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div class="text-[13px] font-semibold">申诉</div>
+          <span class="text-[12px] text-muted-foreground">共 24 条 · 仲裁锁定中 3 条</span>
+          <span class="flex-1"></span>
+          <span class="text-[11px] text-muted-foreground tabular-nums">SLA 剩余不足 40 小时以警示色标出</span>
+        </div>
+        <div class="flex flex-wrap items-center border-b border-border px-3">
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">24</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">待受理<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">2</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">证据审核<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">5</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">仲裁中<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">3</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">已解决<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">11</span></button>
+          <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">已驳回<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">3</span></button>
+        </div>
+
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">申诉号</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">报告</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">申诉对象</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">申请人</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">请求动作</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">SLA 截止</th>
+                <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">受理时间</th>
+                <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1119</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-26 18:30</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.c83d1e92@v1</div><div class="text-[11px] text-muted-foreground">Q235B 热轧钢板力学性能汇总 · D</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">整体</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">郑工</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">华东材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">规则复核</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">待受理</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">11-28 18:30</span><div class="mt-1 text-[11px] text-warn-700 tabular-nums">受理时限剩 8 小时</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="confirm-accept">受理</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1124</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-25 16:20</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.5b2d8c41@v3</div><div class="text-[11px] text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · A</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">指标</span><span class="ml-1.5 font-medium">GEN-02 合成占比透明度</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">吴数据</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">规则复核</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">证据审核中</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="tabular-nums">11-30 09:42</span><div class="mt-1 text-[11px] text-muted-foreground tabular-nums">剩余 71 小时</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-26 09:42</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-evidence">证据审核</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1121</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-24 11:05</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.d40a9c16@v2</div><div class="text-[11px] text-muted-foreground">6061-T6 铝合金薄板拉伸试验数据 · B</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">指标</span><span class="ml-1.5 font-medium">REL-02 参考值偏差</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">刘节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">中南材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">重新计算</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">证据审核中</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="tabular-nums">11-29 14:20</span><div class="mt-1 text-[11px] text-muted-foreground tabular-nums">剩余 52 小时</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-24 14:20</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button><button class="btn btn-ghost btn-text" data-open="dlg-evidence">证据审核</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1108</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-23 22:10</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.7e52b0a9@v1</div><div class="text-[11px] text-muted-foreground">TP2 紫铜管材高温蠕变试验数据 · B</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">整体</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">刘节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">中南材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">撤回报告</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">仲裁中</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">11-29 00:40</span><div class="mt-1 text-[11px] text-warn-700 tabular-nums">剩余 38 小时</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-24 00:40</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">仲裁</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1102</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-17 09:48</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.a17f60b3@v1</div><div class="text-[11px] text-muted-foreground">碳纤维 T300 复合材料层合板性能 · C</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">指标</span><span class="ml-1.5 font-medium">REP-02 复现成功率</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">郑工</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">华东材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">重新计算</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已解决</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-18 11:12</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1096</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-11 15:30</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.5b2d8c41@v2</div><div class="text-[11px] text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · B</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">指标</span><span class="ml-1.5 font-medium">REL-02 参考值偏差</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">吴数据</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">规则复核</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">已驳回</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-12 09:05</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button></div></td>
+              </tr>
+              <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">D-2026-1093</div><div class="text-[11px] text-muted-foreground tabular-nums">提交 11-05 10:12</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono">mev.evalreport.5b2d8c41@v2</div><div class="text-[11px] text-muted-foreground">GH4169 高温合金 900℃ 持久性能数据集 · B</div></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">指标</span><span class="ml-1.5 font-medium">TRU-04 指纹连续性</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">吴数据</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">西部材料节点</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap">重新计算</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已解决</span></td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-06 15:40</td>
+                <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="dispute-detail.html">详情</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+          <span>共 24 条</span>
+          <span class="flex-1"></span>
+          <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+          <span class="tabular-nums">第 1 / 2 页</span>
+          <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：提交申诉 -->
+<div class="dialog" id="dlg-create" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-create-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-create-title">提交申诉</div>
+      <div class="dialog-description">受理后数据集进入仲裁锁定，报告暂停发布与复算；处理时限 120 小时。请一次提交全部证据，证据审核后不再补交。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">报告</div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">mev.evalreport.5b2d8c41@v3 · GH4169 高温合金 900℃ 持久性能数据集 · A</span><svg data-icon="chevron-down"></svg></button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">申诉对象</div>
+        <div class="flex items-center gap-4 text-[13px]">
+          <label class="flex items-center gap-1.5"><input type="radio" name="dispute-target" class="checkbox accent-main-600" />整体报告</label>
+          <label class="flex items-center gap-1.5"><input type="radio" name="dispute-target" class="checkbox accent-main-600" checked />单指标</label>
+          <button class="select-trigger w-[220px]"><span class="select-value text-[13px]">REL-02 参考值偏差</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">请求动作</div>
+        <div class="flex gap-3 text-[13px]">
+          <label class="flex items-center gap-1.5"><input type="radio" name="dispute-action" class="checkbox accent-main-600" checked />重新计算</label>
+          <label class="flex items-center gap-1.5"><input type="radio" name="dispute-action" class="checkbox accent-main-600" />规则复核</label>
+          <label class="flex items-center gap-1.5"><input type="radio" name="dispute-action" class="checkbox accent-main-600" />撤回报告</label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">理由</div>
+        <textarea class="input h-24 w-full resize-none py-1.5" placeholder="说明原始数据、试验条件或参考值适用性问题">参考值适用条件为 980℃ / 120 MPa，本批试样实际应力为 110 MPa，参考值不适用，请求按实际应力条件重新比对。</textarea>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">证据</div>
+        <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-6 text-center hover:border-main-400">
+          <svg data-icon="upload" class="size-6 text-gray-500"></svg>
+          <span class="text-[13px] text-muted-foreground">点击选择文件，或拖拽到此处</span>
+          <span class="text-[11px] text-gray-500">试验委托单、原始记录等（PDF），单个文件不超过 50MB</span>
+        </label>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-go="dispute-detail.html" data-toast="申诉已受理，编号 D-2026-1127" data-toast-type="success">提交申诉</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：证据审核 -->
+<div class="dialog" id="dlg-evidence" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-evidence-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-evidence-title">证据审核</div>
+      <div class="dialog-description">D-2026-1121 · 6061-T6 铝合金薄板拉伸试验数据 · REL-02 参考值偏差 · 审核通过后分派仲裁专家。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="divide-y divide-border rounded-lg border border-border">
+        <div class="flex items-center gap-3 px-3 py-2.5">
+          <svg data-icon="file-text" class="size-4 shrink-0 text-gray-500"></svg>
+          <div class="min-w-0 flex-1"><div class="truncate text-[13px] font-medium">拉伸试验委托单_20260912.pdf</div><div class="text-[11px] text-muted-foreground">1.6MB · 上传于 2026-11-24 11:05</div></div>
+          <button class="select-trigger h-7 w-[110px] text-[13px]"><span class="select-value">有效</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+        <div class="flex items-center gap-3 px-3 py-2.5">
+          <svg data-icon="file-text" class="size-4 shrink-0 text-gray-500"></svg>
+          <div class="min-w-0 flex-1"><div class="truncate text-[13px] font-medium">原始记录_20260915.pdf</div><div class="text-[11px] text-muted-foreground">3.4MB · 上传于 2026-11-24 11:05</div></div>
+          <button class="select-trigger h-7 w-[110px] text-[13px]"><span class="select-value">部分采纳</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">总体结论</div>
+        <div class="flex gap-3 text-[13px]">
+          <label class="flex items-center gap-1.5"><input type="radio" name="evidence-result" class="checkbox accent-main-600" checked />有效</label>
+          <label class="flex items-center gap-1.5"><input type="radio" name="evidence-result" class="checkbox accent-main-600" />部分采纳</label>
+          <label class="flex items-center gap-1.5"><input type="radio" name="evidence-result" class="checkbox accent-main-600" />无效</label>
+        </div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">审核意见</div><textarea class="input h-20 w-full resize-none py-1.5">委托单试样编号与原始记录一致；原始记录未附试验机校准凭证，仅部分采纳。</textarea></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">后续处理</div><button class="select-trigger w-full"><span class="select-value text-[13px]">通过并分派仲裁</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">仲裁专家</div><button class="select-trigger w-full"><span class="select-value text-[13px]">周正</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="证据审核已提交，申诉已分派给仲裁专家 周正" data-toast-type="success">提交审核</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 确认框：受理申诉 -->
+<div class="dialog" id="confirm-accept" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="alert-content" role="alertdialog" aria-modal="true" aria-labelledby="confirm-accept-title">
+    <div class="alert-header">
+      <div class="alert-title" id="confirm-accept-title">受理申诉 D-2026-1119？</div>
+      <div class="alert-description">受理后 Q235B 热轧钢板力学性能汇总 进入仲裁锁定，报告 mev.evalreport.c83d1e92@v1 暂停复算，处理时限 120 小时。</div>
+    </div>
+    <div class="alert-footer"><button class="btn btn-outline" data-close>取消</button><button class="btn btn-primary" data-close data-toast="申诉已受理，已进入证据审核" data-toast-type="success">确认受理</button></div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>
