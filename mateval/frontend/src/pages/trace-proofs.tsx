@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { fmtDateTime, fmtNum } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { useCreateAnchor, useProof, useProofs, useVerifyProof } from "@/queries/trace";
 import type { ProofItem, ProofTimelineRow } from "@/queries/trace";
 
@@ -105,6 +106,8 @@ export function TraceProofs() {
 
   const verify = useVerifyProof();
   const createAnchor = useCreateAnchor();
+  const { can, isAdmin } = usePermissions();
+  const canAnchor = isAdmin || can("mateval:ops");
   const detail = useProof(proofId ?? undefined);
   const history = useProofs({ page: historyPage, pageSize: HISTORY_PAGE_SIZE });
   const proof = detail.data;
@@ -318,16 +321,18 @@ export function TraceProofs() {
               <History />
               核验历史
             </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={createAnchor.isPending}
-              onClick={anchorNow}
-              title="为上次锚定之后的链区间创建锚定批次（需 mateval:ops）"
-            >
-              <Link2 className="size-3.5" />
-              {createAnchor.isPending ? "锚定中…" : "创建锚定批次"}
-            </button>
+            {canAnchor && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={createAnchor.isPending}
+                onClick={anchorNow}
+                title="为上次锚定之后的链区间创建锚定批次（需 mateval:ops）"
+              >
+                <Link2 className="size-3.5" />
+                {createAnchor.isPending ? "锚定中…" : "创建锚定批次"}
+              </button>
+            )}
             <button type="button" className="btn btn-outline btn-sm" onClick={downloadBundle}>
               <PackageCheck />
               下载证据包
