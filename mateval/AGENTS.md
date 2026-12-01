@@ -41,6 +41,9 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
 - 应用中心入口由 `backend/app/extensions/database.py` 的 seed、
   `config/permissions.yaml`、`deploy/offline/config/permissions.yaml` 和
   `config/roles_custom.yaml` 共同定义；新增权限点时保持四处同步。
+- **幂等响应先编码再落 JSON 列**：`common/idempotency.save` 用
+  `json.dumps(default=str)` 预转；新端点若直接把带 `datetime` 的 dict 交给
+  幂等表，PG/SQLite 的 JSON 列都会抛 500（2026-12-01 现场复现）。
 - 容器编排在 `docker/docker-compose.mateval.yaml`，由
   `docker-compose.business.yaml` include；前端容器内 ：3040、base=/mateval/，
   不发布宿主端口。
@@ -50,8 +53,13 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
 - 设计决策 D-01～D-14 见 MatEval 详细设计文档，不在此复制；文档入库后在此
   补充路径。
 - Temporal 缺省关闭（`TEMPORAL_ENABLED=0`），争议仲裁走内置状态机
-  （`MATEVAL_DISPUTE_FLOW_MODE=builtin`）；工作流编排骨架已具备，切
-  `workflow` 模式需底座 temporal:7233 可达。
+  （`MATEVAL_DISPUTE_FLOW_MODE=builtin`）；二期 `workflow` 模式已实现，执行
+  需 EAI Workflow 在位，不可达时本地受理并标 `workflow_status=unreachable`。
+- **二期四面对外契约**：数据快照 `/api/v1/data/snapshots`（高值数据集另需
+  `mateval:highvalue`）、节点代理 `/api/v1/agent/*`（`mev_` 节点令牌）、外部
+  锚定 `POST /api/v1/trace/anchors`（`MATEVAL_EXTERNAL_ANCHOR_MODE=http`）与
+  只读 MCP（`mateval/mcp/server.py`，stdlib）。缺省关闭或降级，未配置的能力
+  如实返回不可用，不伪造分数或签名。
 - **OCR 复用平台服务**：`eai-flow-ocr:8010`（eai-docker 组，同网络直连，无鉴权、
   仅 PDF、串行 → 客户端限流 2 并发、超时 300s）。客户端在
   `app/common/ocr.py`，对外端点 `POST /api/v1/files/ocr`；不可用抛
@@ -59,12 +67,15 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
 - **LLM 复用平台推理端点**：平台网内无独立 LLM 容器（gateway 进程内
   LangChain 直连外部端点），MatEval 以 OpenAI 兼容 `/chat/completions` 直连
   同一端点（`MATEVAL_LLM_BASE_URL/_API_KEY/_MODEL`，Bearer 仅在有 key 时带）。
-  客户端在 `app/common/llm.py`；`MATEVAL_LLM_MODE` 缺省 `direct`，
-  `gateway`（Agent 通道，解释生成优先通道）二期接入。不可用抛 `LlmUnavailable`。
-- **GEN 检测器一期口径**：数值三探针（分布异常/仿真特征/复现一致性，纯统计）
+  客户端在 `app/common/llm.py`；`MATEVAL_LLM_MODE` 缺省 `direct`，`gateway`
+  （Agent 通道）优先；Agent 通道不返回 per-token logprobs，困惑度探针此时
+  回退 `direct-fallback`。不可用抛 `LlmUnavailable`。
+- **GEN 检测器口径**：数值三探针（分布异常/仿真特征/复现一致性，纯统计）
   样本源为复现回传偏差 `MevReproDeviation`（注意 Numeric 列返回 Decimal，须转
-  float）；文本两探针走 LLM 直连、样本面随数据快照二期接入；融合 weighted_logit
-  按 `mat.detector.general` 配置集。全部不可评才 failed（MEV-GEN-50301）。
+  float）；文本两探针走 LLM（gateway → direct 回退），样本面读最近文本快照；
+  图像两探针为元数据与 8×8 DCT 频域（纯标准库，仅 8 位非隔行 PNG 可评）。
+  融合 weighted_logit 按 `mat.detector.general` 配置集。全部不可评才 failed
+  （MEV-GEN-50301），不可评检测器在 `detector_scores.degraded` 如实披露。
 - **SQLite 测试/本地的并发写**：引擎统一 WAL + busy_timeout=30s
   （`app/db/engine.py` 连接事件）；血缘批量上报对 `database is locked` 的
   被拒行整批幂等重放（≤3 轮，edge_id+payload_hash 幂等）；审计取号
