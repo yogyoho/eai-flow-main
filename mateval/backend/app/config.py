@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     workflow_internal_token: str = Field(default="", validation_alias="WORKFLOW_INTERNAL_TOKEN")
     ontostudio_base_url: str = Field(default="", validation_alias="ONTOSTUDIO_BASE_URL")
     ontostudio_internal_token: str = Field(default="", validation_alias="ONTOSTUDIO_INTERNAL_AUTH_TOKEN")
+    # 本体适配（详细设计 §10.4）：未配 ONTOSTUDIO_BASE_URL 即整体停用，单位归一退回本地别名表
+    ontology_enabled: bool = Field(default=True, validation_alias="MATEVAL_ONTOLOGY_ENABLED")
+    ontology_timeout_seconds: float = Field(default=3.0, validation_alias="MATEVAL_ONTOLOGY_TIMEOUT")
+    ontology_cache_ttl_seconds: int = Field(default=300, validation_alias="MATEVAL_ONTOLOGY_CACHE_TTL")
     ocr_base_url: str = Field(default="http://eai-flow-ocr:8010", validation_alias="OCR_BASE_URL")
     signing_key_file: str = Field(default="", validation_alias="MATEVAL_SIGNING_KEY_FILE")
     credential_pubkey_file: str = Field(default="", validation_alias="MATEVAL_CREDENTIAL_PUBKEY_FILE")

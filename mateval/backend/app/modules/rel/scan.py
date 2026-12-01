@@ -9,7 +9,8 @@
 - `reference_dev`：对字段做 median ± sigma·MAD 稳健离群判定（reference=mad）；
 - `outlier`：zscore_gt；
 - `internal_consistency`：equals_field（带容差）；
-- `unit_norm`：字段单位与规则声明不一致；
+- `unit_norm`：字段单位与规则声明不一致（单位先经本体/本地别名表归一，
+   `MPa`/`Mpa`/`兆帕` 视为同一单位；归一来源见 REL check 的 `unit_source`）；
 - `replicate_agreement`：按 group_by 分组的相对极差。
 """
 
@@ -21,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.common.hashing import canonical_json
+from app.common.ontology import units_equal
 
 
 @dataclass
@@ -280,7 +282,9 @@ def _scan_internal_consistency(
     return out
 
 
-def _scan_unit_norm(rule: dict[str, Any], records: list[dict[str, Any]], cond: dict[str, Any]) -> list[ScanViolation]:
+def _scan_unit_norm(
+    rule: dict[str, Any], records: list[dict[str, Any]], cond: dict[str, Any], *, unit_map: dict[str, str] | None = None
+) -> list[ScanViolation]:
     field_path = str(rule.get("field") or "")
     expected_unit = cond.get("unit")
     if not expected_unit:
@@ -288,7 +292,9 @@ def _scan_unit_norm(rule: dict[str, Any], records: list[dict[str, Any]], cond: d
     out: list[ScanViolation] = []
     for index, record in enumerate(records):
         unit = record.get(f"{field_path}_unit") or record.get("unit")
-        if unit is not None and str(unit) != str(expected_unit):
+        # unit_map 由调用方（REL service）用本体/本地别名表预先归一；
+        # 未给则退回折叠比较（大小写与空白不敏感），不会因书写差异误报。
+        if unit is not None and not units_equal(str(unit), str(expected_unit), unit_map):
             out.append(
                 _violation(
                     rule,
@@ -350,7 +356,41 @@ _DISPATCH = {
 _RULE_TO_CHECK = {"range": "constraint"}
 
 
-def scan_records(records: list[dict[str, Any]], rules: list[dict[str, Any]], checks: list[str]) -> ScanResult:
+def collect_unit_values(records: list[dict[str, Any]], rules: list[dict[str, Any]]) -> list[str]:
+    """收集本次扫描涉及的单位（规则期望 + 样本观测），交给本体/本地别名表一次性归一。
+
+    先收集再归一，避免每条规则、每一行各打一次本体：REL check 的单次耗时从 O(行数)
+    次远端调用降到 O(不同单位数) 次（上限由 `ontology._MAX_TERM_LOOKUPS` 兜住）。
+    """
+    values: list[str] = []
+    seen: set[str] = set()
+
+    def _add(value: Any) -> None:
+        if value is None:
+            return
+        text = str(value)
+        if text and text not in seen:
+            seen.add(text)
+            values.append(text)
+
+    for rule in rules:
+        if str(rule.get("kind") or "") != "unit_norm":
+            continue
+        cond = rule.get("condition") or {}
+        _add(cond.get("unit"))
+        field_path = str(rule.get("field") or "")
+        for record in records:
+            _add(record.get(f"{field_path}_unit") or record.get("unit"))
+    return values
+
+
+def scan_records(
+    records: list[dict[str, Any]],
+    rules: list[dict[str, Any]],
+    checks: list[str],
+    *,
+    unit_map: dict[str, str] | None = None,
+) -> ScanResult:
     """按启用的校核类型执行规则；未匹配到实现或规则的规则 id 记 skipped。"""
     result = ScanResult(total=len(records), checked=len(records))
     wanted = set(checks)
@@ -365,5 +405,8 @@ def scan_records(records: list[dict[str, Any]], rules: list[dict[str, Any]], che
             continue
         if rule_id:
             result.applied_rule_ids.append(rule_id)
-        result.violations.extend(handler(rule, records, rule.get("condition") or {}))
+        if kind == "unit_norm":
+            result.violations.extend(handler(rule, records, rule.get("condition") or {}, unit_map=unit_map))
+        else:
+            result.violations.extend(handler(rule, records, rule.get("condition") or {}))
     return result

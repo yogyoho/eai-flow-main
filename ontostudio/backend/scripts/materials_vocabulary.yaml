@@ -1,0 +1,147 @@
+# 材料评价域（materials）v1 词表 — MatEval 术语归一与单位约束的种子数据
+#
+# 权威口径：本文件是 OntoStudio materials 域的实例种子，不是 MatEval 字典。
+# - 实体按 `key` 互相引用；`norm_name` 是归一化检索键（lower/去空格/全半角折叠 + 常见异写），
+#   MatEval 用 `search_objects(q=<原始术语>)` 命中即得 `canonical_name`。
+# - `attrs.aliases` 只用于人工核对与前端提示，检索命中靠 `norm_name`。
+# - 新增词条直接追加，脚本幂等（domain+etype+norm_name 唯一键 upsert）。
+version: 1
+
+entities:
+  # ── 计量单位 ──
+  - key: unit:MPa
+    etype: unit
+    canonical_name: MPa
+    norm_name: mpa 兆帕 n/mm2 兆帕斯卡 megapascal
+    attrs: { symbol: MPa, dimension: pressure, si_scale: 1000000, aliases: [Mpa, 兆帕, N/mm2] }
+  - key: unit:GPa
+    etype: unit
+    canonical_name: GPa
+    norm_name: gpa 吉帕 n/mm2*1000 gigapascal
+    attrs: { symbol: GPa, dimension: pressure, si_scale: 1000000000, aliases: [Gpa, 吉帕] }
+  - key: unit:percent
+    etype: unit
+    canonical_name: "%"
+    norm_name: "% 百分比 百分数 percent pct"
+    attrs: { symbol: "%", dimension: ratio, si_scale: 0.01, aliases: [百分比, 百分数] }
+  - key: unit:wt%
+    etype: unit
+    canonical_name: wt%
+    norm_name: wt% 质量分数 质量百分比 weight-percent
+    attrs: { symbol: wt%, dimension: mass_fraction, aliases: [质量分数, 质量百分比] }
+  - key: unit:at%
+    etype: unit
+    canonical_name: at%
+    norm_name: at% 原子分数 原子百分比 atomic-percent
+    attrs: { symbol: at%, dimension: atom_fraction, aliases: [原子分数, 原子百分比] }
+  - key: unit:hour
+    etype: unit
+    canonical_name: h
+    norm_name: h 小时 hour hrs
+    attrs: { symbol: h, dimension: time, si_scale: 3600, aliases: [小时] }
+  - key: unit:celsius
+    etype: unit
+    canonical_name: ℃
+    norm_name: ℃ °c 摄氏度 celsius
+    attrs: { symbol: ℃, dimension: temperature, aliases: [°C, 摄氏度] }
+  - key: unit:um
+    etype: unit
+    canonical_name: μm
+    norm_name: μm um 微米 micrometre
+    attrs: { symbol: μm, dimension: length, si_scale: 1e-6, aliases: [um, 微米] }
+  - key: unit:grain_grade
+    etype: unit
+    canonical_name: 级
+    norm_name: 级 grade 晶粒度级
+    attrs: { symbol: 级, dimension: ordinal, aliases: [grade] }
+
+  # ── 性能指标 ──
+  - key: metric:tensile_strength
+    etype: property_metric
+    canonical_name: 抗拉强度
+    norm_name: 抗拉强度 拉伸强度 tensile_strength rm
+    attrs: { symbol: Rm, dimension: pressure, typical_unit: MPa, direction: higher_better }
+  - key: metric:yield_strength
+    etype: property_metric
+    canonical_name: 屈服强度
+    norm_name: 屈服强度 yield_strength rp0.2
+    attrs: { symbol: Rp0.2, dimension: pressure, typical_unit: MPa, direction: higher_better }
+  - key: metric:elongation
+    etype: property_metric
+    canonical_name: 断后伸长率
+    norm_name: 断后伸长率 伸长率 elongation a
+    attrs: { symbol: A, dimension: ratio, typical_unit: "%", direction: higher_better }
+  - key: metric:stress_rupture_life
+    etype: property_metric
+    canonical_name: 持久寿命
+    norm_name: 持久寿命 蠕变断裂时间 stress_rupture_life rupture_life
+    attrs: { symbol: t, dimension: time, typical_unit: h, direction: higher_better }
+  - key: metric:grain_size
+    etype: property_metric
+    canonical_name: 晶粒度
+    norm_name: 晶粒度 grain_size grain_grade
+    attrs: { symbol: G, dimension: ordinal, typical_unit: 级, direction: higher_better }
+
+  # ── 试验标准 ──
+  - key: std:GB_T_228_1
+    etype: test_standard
+    canonical_name: GB/T 228.1
+    norm_name: gb/t 228.1 gb/t228.1 室温拉伸试验方法
+    attrs: { code: GB/T 228.1, title: 金属材料 拉伸试验 第1部分：室温试验方法, issuer: SAC, year: 2021 }
+  - key: std:GB_T_2039
+    etype: test_standard
+    canonical_name: GB/T 2039
+    norm_name: gb/t 2039 gb/t2039 单轴拉伸蠕变试验方法 持久试验
+    attrs: { code: GB/T 2039, title: 金属材料 单轴拉伸蠕变试验方法, issuer: SAC, year: 2012 }
+  - key: std:GB_T_6394
+    etype: test_standard
+    canonical_name: GB/T 6394
+    norm_name: gb/t 6394 gb/t6394 晶粒度测定方法
+    attrs: { code: GB/T 6394, title: 金属平均晶粒度测定方法, issuer: SAC, year: 2017 }
+
+  # ── 材料体系 ──
+  - key: mat:GH4169
+    etype: material_system
+    canonical_name: GH4169
+    norm_name: gh4169 镍基高温合金 高温合金gh4169 inconel718
+    attrs: { grade: GH4169, family: 镍基高温合金, standard_refs: [GB/T 14992] }
+  - key: mat:TC4
+    etype: material_system
+    canonical_name: TC4
+    norm_name: tc4 钛合金tc4 ti-6al-4v
+    attrs: { grade: TC4, family: 钛合金, standard_refs: [GB/T 3620.1] }
+
+  # ── 试验仪器 ──
+  - key: inst:universal_testing_machine
+    etype: instrument
+    canonical_name: 电子万能试验机
+    norm_name: 电子万能试验机 万能试验机 universal_testing_machine utm
+    attrs: { model: "", vendor: "", calibration_required: true }
+  - key: inst:creep_testing_machine
+    etype: instrument
+    canonical_name: 蠕变持久试验机
+    norm_name: 蠕变持久试验机 持久试验机 creep_testing_machine
+    attrs: { model: "", vendor: "", calibration_required: true }
+
+# 断言: subject -predicate-> object（主体/客体用上面的 key）
+relations:
+  # 指标 → 单位（MatEval 用这条判定「指标是否适用该单位」）
+  - { subject: metric:tensile_strength, predicate: measured_by_unit, object: unit:MPa }
+  - { subject: metric:yield_strength, predicate: measured_by_unit, object: unit:MPa }
+  - { subject: metric:elongation, predicate: measured_by_unit, object: unit:percent }
+  - { subject: metric:stress_rupture_life, predicate: measured_by_unit, object: unit:hour }
+  - { subject: metric:grain_size, predicate: measured_by_unit, object: unit:grain_grade }
+  # 指标 → 试验标准
+  - { subject: metric:tensile_strength, predicate: tested_by_standard, object: std:GB_T_228_1 }
+  - { subject: metric:yield_strength, predicate: tested_by_standard, object: std:GB_T_228_1 }
+  - { subject: metric:elongation, predicate: tested_by_standard, object: std:GB_T_228_1 }
+  - { subject: metric:stress_rupture_life, predicate: tested_by_standard, object: std:GB_T_2039 }
+  - { subject: metric:grain_size, predicate: tested_by_standard, object: std:GB_T_6394 }
+  # 标准 → 仪器
+  - { subject: std:GB_T_228_1, predicate: uses_instrument, object: inst:universal_testing_machine }
+  - { subject: std:GB_T_2039, predicate: uses_instrument, object: inst:creep_testing_machine }
+  # 材料 → 指标 / 标准
+  - { subject: mat:GH4169, predicate: has_metric, object: metric:tensile_strength }
+  - { subject: mat:GH4169, predicate: has_metric, object: metric:stress_rupture_life }
+  - { subject: mat:GH4169, predicate: conforms_to, object: std:GB_T_228_1 }
+  - { subject: mat:TC4, predicate: has_metric, object: metric:tensile_strength }

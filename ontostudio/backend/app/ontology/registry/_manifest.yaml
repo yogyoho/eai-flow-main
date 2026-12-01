@@ -7,3 +7,4 @@ files:
   - file: core_graph.yaml
   - file: eia.yaml
   - file: market.yaml
+  - file: materials.yaml

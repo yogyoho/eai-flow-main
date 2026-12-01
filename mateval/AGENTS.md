@@ -53,6 +53,12 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   `ragflow:9380`（compose 服务名），根 `.env` 的 `RAGFLOW_BASE_URL` 给宿主脚本
   用（`localhost:9380`），两者不要混用。知识源与灌库脚本：
   `deploy/ragflow/mateval-indicators.md` + `scripts/ragflow_seed.py`。
+- **材料语义只从 OntoStudio 读，不在 MatEval 建第二套写入口**：术语与单位
+  归一走 MCP（`ONTOSTUDIO_BASE_URL` + `/mcp/ontology` + `X-Internal-Auth`），
+  本体不可达时退回本地单位别名表并在 REL check 披露 `unit_source`。指标-单位
+  兼容性无法判定时返回 `None`（不可判定），**不得**当作违规。词条实例由
+  OntoStudio 的 `scripts/seed_materials_vocabulary.py` 幂等写入（`dg_*` 零
+  DDL）；改注册表后必须重启 OntoStudio，改词表后重跑脚本。
 
 ## Decisions
 

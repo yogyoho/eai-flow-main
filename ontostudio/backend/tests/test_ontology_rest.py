@@ -27,8 +27,8 @@ def test_registry_meta_and_availability(client):
     r = client.get("/api/extensions/ontology/registry")
     assert r.status_code == 200
     body = r.json()
-    # EAI-CUSTOM(2026-09-27 registry 缩编): 5 对象 / 6 链接（原 16/16 四域 yaml 已删）
-    assert body["object_type_count"] == 5 and body["link_type_count"] == 6
+    # EAI-CUSTOM(2026-12-01 materials 域): 9 对象 / 10 链接
+    assert body["object_type_count"] == 9 and body["link_type_count"] == 10
     assert body["availability"]["postgres_ext:dg_entities"] is True  # 容器内扩展库可达
 
 
@@ -36,11 +36,11 @@ def test_object_types_lists_all(client):
     r = client.get("/api/extensions/ontology/object-types")
     assert r.status_code == 200
     body = r.json()
-    assert len(body["object_types"]) == 5
+    assert len(body["object_types"]) == 9
     # 缩编后无 stub 链接（4 条跨模块 stub 随四域 yaml 退场）：全量 enabled 且不带 note
     stubs = [lk for lk in body["link_types"] if not lk["enabled"]]
     assert stubs == []
-    assert len(body["link_types"]) == 6 and all(lk["enabled"] for lk in body["link_types"])
+    assert len(body["link_types"]) == 10 and all(lk["enabled"] for lk in body["link_types"])
 
 
 def test_list_objects_pagination_and_hidden_absent(client):

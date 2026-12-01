@@ -1,0 +1,102 @@
+# 材料评价域（materials）v1——MatEval 材料数据可信度评价的语义底座
+# 设计对照: D:\knowbase\技术知识库\课题1 -MatEval-详细设计-EAI落地版.md §10.4（本体口径）
+# 建模范围: MatEval 术语归一与可语义化约束需要的五类词表——
+#           材料体系 / 性能指标 / 试验标准 / 单位 / 仪器，以及它们之间的六种关系。
+# 表模型: 同驻 dg_entities / dg_relations / dg_mentions（domain 列 = materials），零 DDL——
+#         与 market / eia 域同模式。
+# 数据接入: 词表实例由 scripts/seed_materials_vocabulary.py 幂等写入（domain=materials）；
+#           MatEval 只读消费（MCP tools/call search_objects + get_links），
+#           写入路径保持在 MatEval 的 mev_dict_item 与本域种子脚本，避免两处都可写。
+namespaces:
+  materials: "https://ontology.eai-flow.com/materials#"
+object_types:
+  - api_name: materials_entity
+    display_name: 材料评价实体
+    description: 材料评价域实体（材料体系/性能指标/试验标准/单位/仪器 v1）
+    domain: materials
+    icon: 🧪
+    access:
+      path: postgres_ext
+      table: dg_entities
+    pk:
+      column: id
+      api_name: id
+      type: uuid
+    properties:
+      - { name: id, api_name: id, type: uuid, description: 主键 }
+      - { name: domain, api_name: domain, type: string, description: 词表域, filterable: true }
+# etype 中文标注: material_system=材料体系 property_metric=性能指标 test_standard=试验标准 unit=计量单位 instrument=试验仪器
+      - { name: etype, api_name: etype, type: string, description: 实体类型, filterable: true, enum: [material_system, property_metric, test_standard, unit, instrument] }
+      - { name: canonical_name, api_name: canonicalName, type: string, description: 规范名（展示与报告引用口径）, searchable: true }
+      # 术语归一的落地位置：norm_name 存归一化键（小写/去空格/全半角折叠 + 常用别名），
+      # MatEval 用 search_objects(q=原始术语) 命中即得规范名；未命中才回退本地 mev_dict_item。
+      - { name: norm_name, api_name: normName, type: string, description: 归一化名（同义/异写/缩写，如 Mpa=MPa、兆帕=MPa）, searchable: true }
+      # attrs 约定（按 etype）:
+      #   material_system: {grade, family, standard_refs}
+      #   property_metric: {symbol, dimension, test_standard, typical_unit, direction}
+      #   test_standard:   {code, title, issuer, year}
+      #   unit:            {symbol, dimension, si_scale, aliases}
+      #   instrument:      {model, vendor, calibration_required}
+      - { name: attrs, api_name: attrs, type: json, description: 类型相关属性（符号/量纲/标准号/别名等摊平存放） }
+      - { name: confidence, api_name: confidence, type: number, description: 词条置信度, filterable: true }
+      - { name: status, api_name: status, type: string, description: 状态, filterable: true, enum: [active, pending_review, merged] }
+      - { name: valid_from, api_name: validFrom, type: datetime, description: 业务有效期起 }
+      - { name: valid_to, api_name: validTo, type: datetime, description: 业务有效期止 }
+      - { name: created_at, api_name: createdAt, type: datetime, description: 创建时间 }
+    # 动作层数据范围：同 market 域——行同驻 dg_* 表、同经 ontology 面审核/消费，
+    # 经下方 mention 链接满足 lint 的可达者必须绑定 scope。
+    scope_resource: ontology
+  - api_name: materials_relation
+    display_name: 材料评价关系
+    description: 材料评价域实体间关系（指标-单位/标准-仪器/材料-标准/别名对齐 v1）
+    domain: materials
+    icon: 🔗
+    access:
+      path: postgres_ext
+      table: dg_relations
+    pk:
+      column: id
+      api_name: id
+      type: uuid
+    properties:
+      - { name: id, api_name: id, type: uuid, description: 主键 }
+      - { name: subject_id, api_name: subjectId, type: uuid, description: 主体实体, indexed: true, filterable: true }
+# 谓词中文标注: has_metric=具有指标 measured_by_unit=计量单位 tested_by_standard=依据标准 uses_instrument=使用仪器 conforms_to=符合标准 derived_from=派生自 same_as=别名/跨系统对齐
+      - { name: predicate, api_name: predicate, type: string, description: 谓词, indexed: true, filterable: true, enum: [has_metric, measured_by_unit, tested_by_standard, uses_instrument, conforms_to, derived_from, same_as] }
+      - { name: object_id, api_name: objectId, type: uuid, description: 客体实体, indexed: true, filterable: true }
+      - { name: attrs, api_name: attrs, type: json, description: 关系属性（适用工况/版本/时间窗） }
+      - { name: confidence, api_name: confidence, type: number, description: 关系置信度, filterable: true }
+      - { name: valid_from, api_name: validFrom, type: datetime, description: 业务有效期起 }
+      - { name: valid_to, api_name: validTo, type: datetime, description: 业务有效期止 }
+      - { name: created_at, api_name: createdAt, type: datetime, description: 创建时间 }
+    scope_resource: ontology
+
+link_types:
+  # 证据链挂接（同 market/eia 先例）：materials 实体/关系行同驻 dg_* 表，
+  # graph_mention 的外键对本域行同样成立，同时满足 lint 的 scope 可达性检查。
+  - api_name: mention_of_materials_entity
+    display_name: 证据指向材料评价实体
+    source: graph_mention
+    target: materials_entity
+    cardinality: N:1
+    reverse: materials_entity_has_mentions
+    join:
+      type: foreign_key
+      source_column: entity_id
+      target_column: id
+
+  - api_name: mention_of_materials_relation
+    display_name: 证据指向材料评价关系
+    source: graph_mention
+    target: materials_relation
+    cardinality: N:1
+    reverse: materials_relation_has_mentions
+    join:
+      type: foreign_key
+      source_column: relation_id
+      target_column: id
+
+formal:
+  # 别名/跨系统对齐是等价关系：传递闭包让 "兆帕" → "MPa" → "N/mm2" 一次遍历可达，
+  # MatEval 的单位等价判定只查一跳也能覆盖常见别名链。
+  transitive: [same_as]

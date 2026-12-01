@@ -19,22 +19,29 @@ REGISTRY_DIR = Path(__file__).parent.parent / "app" / "ontology" / "registry"
 
 
 def test_load_real_registry():
-    """① 加载真实注册表（EAI-CUSTOM 2026-09-27 缩编后两文件世界）：
-    5 对象 / 6 链接（6 FK，全部 enabled——旧四域的 4 条跨模块 stub 链接随 yaml 退场，
+    """① 加载真实注册表（四文件世界：core_graph / eia / market / materials）：
+    9 对象 / 10 链接（10 FK，全部 enabled——旧四域的跨模块 stub 链接随 yaml 退场，
     D3 stub 机制由 test_ontology_engine 的合成 stub 用例守）。"""
     reg = load_registry(REGISTRY_DIR)
-    assert len(reg.object_types) == 5, sorted(reg.object_types)
-    assert len(reg.link_types) == 6, sorted(reg.link_types)
+    assert len(reg.object_types) == 9, sorted(reg.object_types)
+    assert len(reg.link_types) == 10, sorted(reg.link_types)
 
     fk = [lt for lt in reg.link_types.values() if lt.join.type == "foreign_key"]
     cross = [lt for lt in reg.link_types.values() if lt.cross_module]
-    assert len(fk) == 6
+    assert len(fk) == 10
     assert cross == []
     # 缩编后无 stub：全部链接 enabled（stub 遍历拒绝机制见 test_ontology_engine）
     assert all(lt.enabled for lt in reg.link_types.values())
-    # 域分布：幸存域 = doc_graph + eia（eia 经 mention_of_eia_* 证据链挂接，不再 orphan）
+    # 域分布：doc_graph + eia + market + materials（后两者经 mention_of_* 证据链挂接）
     domains = {obj.domain for obj in reg.object_types.values()}
-    assert domains == {"doc_graph", "eia"}
+    assert domains == {"core_graph", "eia", "market", "materials"}
+    # materials 域（MatEval 语义底座）：五类词表与六谓词齐全
+    mat = reg.object_types["materials_entity"]
+    mat_etype = next(p for p in mat.properties if p.name == "etype")
+    assert set(mat_etype.enum or []) == {"material_system", "property_metric", "test_standard", "unit", "instrument"}
+    mat_rel = reg.object_types["materials_relation"]
+    mat_pred = next(p for p in mat_rel.properties if p.name == "predicate")
+    assert "measured_by_unit" in (mat_pred.enum or []) and "tested_by_standard" in (mat_pred.enum or [])
     # eia 域 dg_* 透镜: etype 枚举齐全（抽取四类目标 + 章节结构）
     eia_obj = reg.object_types["eia_entity"]
     etype_prop = next(p for p in eia_obj.properties if p.name == "etype")
@@ -68,13 +75,13 @@ def test_malformed_yaml_rejected_with_filename(tmp_path: Path):
     """③ 坏 YAML fail-closed：带文件名拒绝，绝不半加载。
 
     EAI-CUSTOM(2026-09-27 registry 缩编): 载体从已删的 contract_price/spare_parts/
-    cross_module/bid_quote 换成幸存的 doc_graph.yaml / eia.yaml——机制断言全部不变
+    cross_module/bid_quote 换成幸存的 core_graph.yaml / eia.yaml——机制断言全部不变
     （坏写内容整文件覆盖清单内文件，加载器按清单重读才踩雷）。
     """
     # 语法错误（缩进炸）
     shutil.copytree(REGISTRY_DIR, tmp_path / "registry")
-    (tmp_path / "registry" / "doc_graph.yaml").write_text("object_types:\n  - api_name: x\n    properties: [bad", encoding="utf-8")
-    with pytest.raises(RegistryError, match="doc_graph.yaml"):
+    (tmp_path / "registry" / "core_graph.yaml").write_text("object_types:\n  - api_name: x\n    properties: [bad", encoding="utf-8")
+    with pytest.raises(RegistryError, match="core_graph.yaml"):
         load_registry(tmp_path / "registry")
 
     # schema 错误（未知字段，extra=forbid）

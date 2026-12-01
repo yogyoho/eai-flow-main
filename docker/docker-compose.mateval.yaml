@@ -62,6 +62,14 @@ x-mateval-env: &mateval-env
   MATEVAL_RAGFLOW_DATASET_ID: ${MATEVAL_RAGFLOW_DATASET_ID:-}
   # 平台 OCR 服务（compose service `ocr`，容器名 eai-flow-ocr；eai-docker 同网络直连）
   OCR_BASE_URL: ${OCR_BASE_URL:-http://eai-flow-ocr:8010}
+  # 本体语义层（OntoStudio materials 域）：MCP 只读消费，容器内用服务名。
+  # 只有地址与 token 而没有 materials 域实例时，术语归一自动回退本地别名表
+  # （source=local），不阻断 REL 扫描；token 与 ontostudio-backend 同值。
+  ONTOSTUDIO_BASE_URL: ${ONTOSTUDIO_BASE_URL:-http://ontostudio-backend:8005}
+  ONTOSTUDIO_INTERNAL_AUTH_TOKEN: ${ONTOSTUDIO_INTERNAL_AUTH_TOKEN:-}
+  MATEVAL_ONTOLOGY_ENABLED: ${MATEVAL_ONTOLOGY_ENABLED:-1}
+  MATEVAL_ONTOLOGY_TIMEOUT: ${MATEVAL_ONTOLOGY_TIMEOUT:-3}
+  MATEVAL_ONTOLOGY_CACHE_TTL: ${MATEVAL_ONTOLOGY_CACHE_TTL:-300}
   # LLM 直连：与平台 config.yaml MODELS 指向同一 OpenAI 兼容端点（平台网内无独立 LLM 容器）
   MATEVAL_LLM_MODE: ${MATEVAL_LLM_MODE:-direct}
   MATEVAL_LLM_BASE_URL: ${MATEVAL_LLM_BASE_URL:-}

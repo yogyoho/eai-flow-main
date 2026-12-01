@@ -181,6 +181,7 @@ async def create_check(
     await session.flush()
 
     # 二期：优先按数据快照（表格样本）做列式扫描；无快照时回退一期复现偏差降级证据。
+    from app.common import ontology
     from app.modules.data import service as data_service
     from app.modules.rel import scan as rel_scan
 
@@ -190,7 +191,11 @@ async def create_check(
 
     result: dict[str, Any]
     if tabular_snapshot is not None and tabular_records:
-        scanned = rel_scan.scan_records(tabular_records, (profile.payload or {}).get("rules") or [], list(body.checks))
+        # 单位归一（详细设计 §10.4）：本体 materials 域优先，不可达退回本地别名表；
+        # 只收集本次规则/样本涉及的单位，避免逐行远端调用。
+        rules = (profile.payload or {}).get("rules") or []
+        unit_map, unit_source = await ontology.canonicalize_units(rel_scan.collect_unit_values(tabular_records, rules))
+        scanned = rel_scan.scan_records(tabular_records, rules, list(body.checks), unit_map=unit_map)
         row.snapshot_id = tabular_snapshot.snapshot_id
         for seq, item in enumerate(scanned.violations, start=1):
             session.add(
@@ -220,6 +225,9 @@ async def create_check(
             **_check_dict(row),
             "evidence_source": "data_snapshot",
             "snapshot_id": tabular_snapshot.snapshot_id,
+            # 单位归一来源（ontology|local|exact|unknown）：如实披露判定依据，
+            # 本体不可达时降级为本地别名表而非阻断扫描。
+            "unit_source": unit_source,
             "applied_rule_ids": scanned.applied_rule_ids,
             "skipped_rule_ids": scanned.skipped_rule_ids,
         }

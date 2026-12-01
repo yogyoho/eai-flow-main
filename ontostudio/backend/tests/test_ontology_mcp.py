@@ -57,8 +57,8 @@ async def test_describe_compact_under_token_budget():
     """紧凑默认 <2k token；full 显式更大且含属性明细。"""
     out = await ontomcp._describe({})
     payload = json.loads(out[0].text)
-    # EAI-CUSTOM(2026-09-27 registry 缩编): 5 对象 / 6 链接（原 16/16 四域 yaml 已删）
-    assert payload["success"] and payload["object_type_count"] == 5 and payload["link_type_count"] == 6
+    # EAI-CUSTOM(2026-12-01 materials 域): 9 对象 / 10 链接（core_graph+eia+market+materials）
+    assert payload["success"] and payload["object_type_count"] == 9 and payload["link_type_count"] == 10
     assert "fingerprint" in payload and "registry_version" in payload
     compact_chars = len(out[0].text)
     full = await ontomcp._describe({"full": True})
@@ -77,7 +77,7 @@ async def test_link_types_visible_in_describe():
     """
     out = await ontomcp._describe({})
     payload = json.loads(out[0].text)
-    assert len(payload["link_types"]) == 6
+    assert len(payload["link_types"]) == 10
     assert all(lk["enabled"] for lk in payload["link_types"])
     assert {lk["name"] for lk in payload["link_types"]} >= {"mention_of_eia_entity", "mention_of_eia_relation"}
 
