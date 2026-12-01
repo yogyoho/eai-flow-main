@@ -238,6 +238,45 @@ def test_sandbox_requires_provisioner(client, auth_headers):
     assert resp.json()["code"].startswith("MEV-REP-50051")
 
 
+def test_sandbox_dispatch_uses_runner(client, auth_headers, monkeypatch):
+    from app.modules.repro import sandbox
+
+    node_id, _ = _register_node(client, auth_headers)
+    dataset_id = _register_dataset(client, auth_headers, node_id)
+    snapshot_id = _snapshot(client, auth_headers, dataset_id)
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "provisioner_url", "")
+    monkeypatch.setattr(settings, "repro_runner_url", "http://sandbox-runner.test:8041")
+    monkeypatch.setattr(settings, "repro_runner_token", "runner-token")
+
+    started: list[str] = []
+
+    def fake_start(task_id: str) -> dict:
+        started.append(task_id)
+        return {"mode": "sandbox", "control_plane": "runner", "executor_ref": task_id}
+
+    monkeypatch.setattr(sandbox, "start", fake_start)
+
+    created = client.post(
+        "/api/v1/repro/tasks",
+        json={
+            "snapshot_id": snapshot_id,
+            "executor": "sandbox",
+            "tolerance_profile_id": "mat.tolerance.mech",
+            "tolerance_profile_version": "1.1",
+        },
+        headers=auth_headers,
+    )
+
+    assert created.status_code in (200, 201, 202), created.text
+    body = created.json()["data"]
+    assert body["dispatch_mode"] == "sandbox"
+    assert started == [body["task_id"]]
+    # runner 模式下执行器句柄就是 run_id（执行器按它做幂等重放）。
+    assert body["executor_ref"] == body["task_id"]
+
+
 def test_sandbox_dispatch_reports_deviations(client, auth_headers, monkeypatch):
     from app.modules.repro import sandbox
 

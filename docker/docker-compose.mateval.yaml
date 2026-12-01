@@ -6,6 +6,7 @@
 #   - mateval-migrate: alembic upgrade head (one-shot)
 #   - mateval-backend: FastAPI API on 8040
 #   - mateval-worker:  同镜像常驻 worker（app.worker；Temporal 接 docker-compose.temporal.yaml 的 temporal:7233）
+#   - mateval-sandbox-runner: 复现执行器（唯一挂 docker socket 的进程，接口见 mateval/sandbox-runner）
 #   - mateval-frontend: 静态单页应用（nginx 容器内 :3040，不发布宿主端口）
 #
 # Temporal 接平台容器服务（docker-compose.temporal.yaml，temporal:7233，同网络可达）。争议
@@ -39,10 +40,15 @@ x-mateval-env: &mateval-env
   MATEVAL_DATA_SNAPSHOT_MAX_BYTES: ${MATEVAL_DATA_SNAPSHOT_MAX_BYTES:-52428800}
   MATEVAL_DATA_SNAPSHOT_MAX_RECORDS: ${MATEVAL_DATA_SNAPSHOT_MAX_RECORDS:-5000}
   MATEVAL_REPRO_ALLOW_LOCAL: ${MATEVAL_REPRO_ALLOW_LOCAL:-0}
-  # 执行面（二期）：沙箱供给器与镜像白名单、节点租约与在线窗口
+  # 执行面（二期）：沙箱控制面、镜像、节点租约与在线窗口。
+  # 缺省走 MateVal 自有执行器（compose service `mateval-sandbox-runner`）：URL 由
+  # compose 注入，令牌须与执行器的 MATEVAL_SANDBOX_INTERNAL_TOKEN 同值；令牌为空时
+  # 视为未启用（fail-closed，回退供给器或 422），避免半配置状态。
   PROVISIONER_URL: ${PROVISIONER_URL:-}
   PROVISIONER_API_KEY: ${PROVISIONER_API_KEY:-}
-  MATEVAL_REPRO_IMAGE_ALLOWLIST: ${MATEVAL_REPRO_IMAGE_ALLOWLIST:-}
+  MATEVAL_REPRO_RUNNER_URL: ${MATEVAL_REPRO_RUNNER_URL:-http://mateval-sandbox-runner:8041}
+  MATEVAL_REPRO_RUNNER_TOKEN: ${MATEVAL_REPRO_RUNNER_TOKEN:-}
+  MATEVAL_REPRO_RUNNER_IMAGE: ${MATEVAL_REPRO_RUNNER_IMAGE:-mateval-repro-python:3.12.7-r1}
   MATEVAL_NODE_LEASE_SECONDS: ${MATEVAL_NODE_LEASE_SECONDS:-120}
   MATEVAL_NODE_ONLINE_SECONDS: ${MATEVAL_NODE_ONLINE_SECONDS:-90}
   MATEVAL_NODE_LEASE_RENEWALS: ${MATEVAL_NODE_LEASE_RENEWALS:-2}
@@ -176,6 +182,68 @@ services:
       - eai-flow-net
     restart: unless-stopped
     init: true
+
+  mateval-repro-image:
+    # 预置复算镜像的一次性构建：`up` 时构建再立即退出（执行器不隐式拉取镜像）。
+    # 改依赖版本请换新 tag，别复用旧 tag——"同环境重跑"靠 tag 可复述。
+    build:
+      context: ../mateval/sandbox-runner
+      dockerfile: repro-base/Dockerfile
+      args:
+        PYTHON_IMAGE: ${MATEVAL_REPRO_BASE_IMAGE:-python:3.12.7-slim-bookworm}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: ${MATEVAL_REPRO_RUNNER_IMAGE:-mateval-repro-python:3.12.7-r1}
+    container_name: eai-ext-mateval-repro-image
+    entrypoint: ["/bin/true"]
+    network_mode: "none"
+    restart: "no"
+
+  mateval-sandbox-runner:
+    # 复现执行器：按任务起一次性容器跑复现脚本（NetworkMode=none、CapDrop=ALL、
+    # 非 root 65534、内存/CPU/pids 限额），只回传 result.json 与截断后的日志。
+    # 它是唯一挂载 docker socket 的进程；镜像白名单在服务侧强制，空白名单 = 全部拒绝。
+    #
+    # 依赖宿主预置白名单镜像（执行器不隐式拉取）：
+    #   docker build -f mateval/sandbox-runner/repro-base/Dockerfile \
+    #     -t ${MATEVAL_REPRO_RUNNER_IMAGE:-mateval-repro-python:3.12.7-r1} mateval/sandbox-runner/repro-base
+    #
+    # 只接内部网络、不发布宿主端口；MATEVAL_REPRO_RUNNER_TOKEN 为空时服务拒绝一切业务
+    # 请求（fail-closed），MateVal 侧也不会启用该通道。
+    build:
+      context: ../mateval/sandbox-runner
+      dockerfile: Dockerfile
+      args:
+        UV_INDEX_URL: ${UV_INDEX_URL:-https://pypi.org/simple}
+    image: eai-flow-mateval-sandbox-runner:local
+    container_name: eai-ext-mateval-sandbox-runner
+    environment:
+      MATEVAL_SANDBOX_INTERNAL_TOKEN: ${MATEVAL_REPRO_RUNNER_TOKEN:-}
+      MATEVAL_SANDBOX_ALLOWED_IMAGES: ${MATEVAL_REPRO_RUNNER_IMAGE:-mateval-repro-python:3.12.7-r1}
+      MATEVAL_SANDBOX_NETWORK_MODE: "none"
+      MATEVAL_SANDBOX_MAX_CONCURRENCY: ${MATEVAL_REPRO_RUNNER_CONCURRENCY:-2}
+      MATEVAL_SANDBOX_MAX_TIMEOUT_SECONDS: ${MATEVAL_REPRO_RUNNER_MAX_TIMEOUT:-7200}
+      MATEVAL_SANDBOX_LOG_LEVEL: ${MATEVAL_SANDBOX_LOG_LEVEL:-INFO}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      mateval-repro-image:
+        condition: service_completed_successfully
+    networks:
+      - eai-flow-net
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8041/healthz', timeout=3).status == 200 else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 
   mateval-frontend:
     # 静态单页应用：镜像由 mateval/frontend 提供（目录与 Dockerfile 由前端任务补齐，

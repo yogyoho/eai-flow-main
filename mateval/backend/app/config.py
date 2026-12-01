@@ -63,7 +63,12 @@ class Settings(BaseSettings):
     # ── 二期：执行面（§3） ──
     provisioner_url: str = Field(default="", validation_alias="PROVISIONER_URL")
     provisioner_api_key: str = Field(default="", validation_alias="PROVISIONER_API_KEY")
-    repro_image_allowlist: str = Field(default="", validation_alias="MATEVAL_REPRO_IMAGE_ALLOWLIST")
+    # MateVal 自有沙箱执行器（mateval/sandbox-runner）。配置 URL 后 sandbox 优先走它，
+    # 不再依赖平台供给器；令牌须与执行器的 MATEVAL_SANDBOX_INTERNAL_TOKEN 一致。
+    # image 是部署侧钉死的复算镜像（快照 image_ref 存 digest 时用作兜底）。
+    repro_runner_url: str = Field(default="", validation_alias="MATEVAL_REPRO_RUNNER_URL")
+    repro_runner_token: str = Field(default="", validation_alias="MATEVAL_REPRO_RUNNER_TOKEN")
+    repro_runner_image: str = Field(default="", validation_alias="MATEVAL_REPRO_RUNNER_IMAGE")
     node_lease_seconds: int = Field(default=120, validation_alias="MATEVAL_NODE_LEASE_SECONDS")
     node_online_seconds: int = Field(default=90, validation_alias="MATEVAL_NODE_ONLINE_SECONDS")
     node_lease_renewals: int = Field(default=2, validation_alias="MATEVAL_NODE_LEASE_RENEWALS")

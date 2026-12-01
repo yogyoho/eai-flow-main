@@ -2,7 +2,8 @@
 
 执行器口径：
 - offline：生成离线任务包（默认，始终可用）；
-- sandbox：经平台供给器起 K8s 沙箱执行（配置 PROVISIONER_URL，否则 422 MEV-REP-50051）；
+- sandbox：走 MateVal 自有执行器（MATEVAL_REPRO_RUNNER_URL）或平台供给器（PROVISIONER_URL），
+  两者都未配置时 422 MEV-REP-50051；
 - node：节点代理经 `/api/v1/agent/tasks/poll` 领取、本地执行并回传（节点须 active）。
 要素完备率低于阈值（默认 0.70）判"复现性不可评"（MEV-REP-42201），不判不合格。
 回传回填后出箱 repro.task.completed，并创建 scope=["REP"]、trigger_type="repro" 的定向评价任务。
@@ -256,6 +257,7 @@ async def build_task_package(session: AsyncSession, row: MevReproTask) -> dict[s
             "snapshot_id": snapshot.snapshot_id,
             "dataset_id": snapshot.dataset_id,
             "dataset_fingerprint": snapshot.dataset_fingerprint,
+            "image_ref": snapshot.image_ref,
             "elements": snapshot.elements,
             "completeness": float(snapshot.completeness),
             "bundle_fingerprint": snapshot.bundle_fingerprint,
@@ -316,13 +318,19 @@ async def create_task(
         )
     if body.executor == "node" and not body.node_id:
         raise biz(MODULE_REP, 422, 3, "executor=node 时 node_id 必填", [{"field": "node_id"}])
-    if body.executor == "sandbox" and not get_settings().provisioner_url:
-        # 二期：沙箱执行器经平台供给器；未配置时 fail-closed，不伪造执行。
+    settings = get_settings()
+    runner_ready = bool(settings.repro_runner_url and settings.repro_runner_token)
+    if body.executor == "sandbox" and not (runner_ready or settings.provisioner_url):
+        # 二期：沙箱执行器走 MateVal 自有执行器或平台供给器；都没有时 fail-closed，不伪造执行。
         raise BizError(
             err(MODULE_REP, 500, 51),
-            "执行器 sandbox 不可用：未配置平台供给器（PROVISIONER_URL），请改用 offline 离线任务包",
+            "执行器 sandbox 不可用：未配置沙箱执行器（MATEVAL_REPRO_RUNNER_URL / PROVISIONER_URL），"
+            "请改用 offline 离线任务包",
             status_code=422,
-            details=[{"field": "executor", "value": body.executor}, {"field": "env", "value": "PROVISIONER_URL"}],
+            details=[
+                {"field": "executor", "value": body.executor},
+                {"field": "env", "value": "MATEVAL_REPRO_RUNNER_URL / PROVISIONER_URL"},
+            ],
         )
     if body.executor == "node":
         node = await session.get(MevNodeRegistry, body.node_id) if body.node_id else None

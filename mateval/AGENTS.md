@@ -22,6 +22,12 @@ cd mateval/frontend
 pnpm typecheck
 pnpm build
 
+# sandbox runner（复现执行器）
+cd mateval/sandbox-runner
+uv sync
+uv run pytest -q
+uv run ruff check .
+
 # infra（仓库 backend 测试里的 nginx/compose 契约用例）
 cd backend && python -m pytest tests -q -k "nginx or compose"
 ```
@@ -59,6 +65,17 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   兼容性无法判定时返回 `None`（不可判定），**不得**当作违规。词条实例由
   OntoStudio 的 `scripts/seed_materials_vocabulary.py` 幂等写入（`dg_*` 零
   DDL）；改注册表后必须重启 OntoStudio，改词表后重跑脚本。
+- **沙箱执行器是唯一挂 docker socket 的进程**：复现 `sandbox` 缺省走
+  `mateval/sandbox-runner`（compose `mateval-sandbox-runner`，`POST /api/runs`），
+  MatEval 后端/worker 不挂 socket、也不 `docker run`。执行器只接受白名单镜像、
+  `NetworkMode=none`、非 root，接口里没有通用 exec/文件读写，**不要**为了顺手
+  跑个命令给它加 exec 端点。启用条件是 `MATEVAL_REPRO_RUNNER_URL` 与
+  `MATEVAL_REPRO_RUNNER_TOKEN` 同时非空，缺一视为未启用（回退
+  `PROVISIONER_URL`，都没有则 422 `MEV-REP-50051`）。
+- **复算镜像必须 pin tag 且预置**：`mateval-repro-python:3.12.7-r1` 由
+  `mateval/sandbox-runner/repro-base/Dockerfile` 构建，执行器不隐式拉取；改依赖
+  版本就换新 tag，别复用旧 tag（否则"同环境重跑"无法复述）。快照 `image_ref`
+  存 `sha256:` digest 时只作证据，实际镜像取 `MATEVAL_REPRO_RUNNER_IMAGE`。
 
 ## Decisions
 
