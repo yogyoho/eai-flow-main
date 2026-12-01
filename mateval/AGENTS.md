@@ -101,6 +101,11 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   表格快照推导并标 `assumed_parsed=true`。部分快照未声明只披露不扣分，无非结构化
   来源或无解析产物判不可评（卡片 `na_rule`）。历史指纹快照不参与本次计分——
   否则改版后旧解析产物会把当前版本的分数拉偏。
+- **AIU-03 标注质量按卡片公式优先**：有 `sampled_items`/`agreed_samples` 就按「一致样本 ÷
+  抽检样本」计分（不等价改写成准确率），否则准确率与 F1 等权合成
+  （`AIU03_COMPONENT_WEIGHTS`，集中一处便于按维度偏好调整）；只有一项时按该项计分并
+  披露 `missing_component`，全缺才 N/A。`normalize_summary` 的 `annotation_audit` 分支负责
+  识别计数并推导 `agreement_rate`（`sampled_items=0` 视为没抽检）。
 - **读 AIU 依赖摘要必须走 `aiu.service.dependency_summary`**：`mev_aiu_dependency.summary`
   落的是归一化完整结果 `{"summary": {...}, "missing": [...]}`，算子直接
   `dep.summary.get("accuracy")` 会对不上包装层、永远判 N/A（2026-12-01 修复）。

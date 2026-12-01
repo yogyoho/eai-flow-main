@@ -94,12 +94,25 @@ def normalize_summary(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
             else:
                 missing.append(key)
     elif kind == "annotation_audit":
-        for key in ("accuracy", "f1"):
-            v = take_number(key)
-            if v is not None:
-                summary[key] = v
-            else:
-                missing.append(key)
+        # 指标卡 AIU-03 的公式是「一致样本 ÷ 抽检样本」，来源也可能直接给准确率/F1：
+        # 有计数就落计数并推导一致率，缺什么就列进 missing，不替来源编数字。
+        sampled, agreed = take_number("sampled_items"), take_number("agreed_samples")
+        if sampled is not None and sampled > 0 and agreed is not None:
+            summary["sampled_items"] = int(sampled) if sampled.is_integer() else sampled
+            summary["agreed_samples"] = int(agreed) if agreed.is_integer() else agreed
+            summary["agreement_rate"] = round(agreed / sampled, 4)
+        accuracy = take_number("accuracy")
+        if accuracy is not None:
+            summary["accuracy"] = accuracy
+        elif "agreement_rate" in summary:
+            summary["accuracy"] = summary["agreement_rate"]
+        else:
+            missing.append("accuracy")
+        f1 = take_number("f1")
+        if f1 is not None:
+            summary["f1"] = f1
+        else:
+            missing.append("f1")
     elif kind == "modality_alignment":
         pair_total, paired = take_number("pair_total", "total_pairs"), take_number("paired")
         ratio = take_number("pair_ratio")

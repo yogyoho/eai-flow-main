@@ -7,8 +7,8 @@
   （na_reason 带算子错误码 MEV-EVL-50001），不向上抛；
 - 缺输入判 N/A 并给"等待上报/补齐"类 na_reason，不猜值、不用统计值冒充。
 
-一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/02/04/05/06、GEN-01/02；
-其余指标（AIU-03 等）统一 N/A（na_reason="一期未实现"）。
+一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/02/03/04/05/06、GEN-01/02；
+其余指标（GEN-03 等草稿卡）统一 N/A（na_reason="一期未实现"）。
 
 REL-02~05 从最近表格快照与规则包现算（`app.modules.rel.scan` 的 `*_metric`）：
 分母按校核类型各自计算，缺参考值/不确定度/重复测量/单位声明时判不可评，
@@ -442,6 +442,59 @@ async def aiu02_structure_rate(session, ctx, card, inputs) -> OperatorResult:
     if outcome.score is None:
         return _na(outcome.reason or "结构化率不可评", raw=raw)
     return _scored(outcome.score, raw=raw, hits=outcome.hits)
+
+
+# AIU-03 只有准确率与 F1 两项时按等权合成：两者同为 [0,1] 的判别质量度量，
+# 没有来源声明的权重依据，等权是不引入偏好的缺省；有权重诉求时由规则包/配置接。
+AIU03_COMPONENT_WEIGHTS = {"accuracy": 0.5, "f1": 0.5}
+
+
+@operator("AIU-03")
+async def aiu03_annotation_quality(session, ctx, card, inputs) -> OperatorResult:
+    """标注质量：金标准抽检一致率优先，其次准确率与 F1 加权（详细设计 §7.6）。
+
+    指标卡公式是「一致样本 ÷ 抽检样本」（= 一致率），所以有计数时按卡片口径计分；
+    来源只给准确率/F1 时才用加权。缺全部依据 → N/A 并写明补齐方式，不给 0/1 分。
+    """
+    dep = await _latest_aiu(session, ctx["dataset_id"], ctx["dataset_fingerprint"], "annotation_audit")
+    if dep is None:
+        return _na(NA_ANNOTATION)
+    summary = dependency_summary(dep)
+    raw: dict[str, Any] = {"external_ref": dep.external_ref, "source_version": dep.source_version}
+
+    agreement = _num(summary.get("agreement_rate"))
+    if agreement is not None:
+        sampled, agreed = _num(summary.get("sampled_items")), _num(summary.get("agreed_samples"))
+        raw.update({"formula": "agreed_samples / sampled_items", "agreement_rate": agreement})
+        hits: list[str] = []
+        if sampled and agreed is not None:
+            raw["sampled_items"], raw["agreed_samples"] = sampled, agreed
+            disagreed = max(0, int(round(sampled - agreed)))
+            if disagreed:
+                hits.append(f"annotation_disagreement:{disagreed}")
+        return _scored(agreement, raw=raw, hits=hits)
+
+    accuracy, f1 = _num(summary.get("accuracy")), _num(summary.get("f1"))
+    if accuracy is not None and f1 is not None:
+        score = accuracy * AIU03_COMPONENT_WEIGHTS["accuracy"] + f1 * AIU03_COMPONENT_WEIGHTS["f1"]
+        raw.update(
+            {
+                "formula": "accuracy * w_accuracy + f1 * w_f1",
+                "accuracy": accuracy,
+                "f1": f1,
+                "weights": dict(AIU03_COMPONENT_WEIGHTS),
+            }
+        )
+        return _scored(score, raw=raw)
+
+    # 只有一项时按该项计分并显式披露缺哪一项：少一项不等于不可评，但也不能假装两项都有。
+    for key, value in (("accuracy", accuracy), ("f1", f1)):
+        if value is None:
+            continue
+        raw.update({"formula": key, key: value, "missing_component": "f1" if key == "accuracy" else "accuracy"})
+        return _scored(value, raw=raw)
+
+    return _na("标注抽检缺少准确率/F1 摘要（补齐即可评）", raw=raw)
 
 
 @operator("AIU-04")
