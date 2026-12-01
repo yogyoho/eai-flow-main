@@ -44,6 +44,7 @@ export function useIndicators(query: {
   pageSize: number;
   dimL1?: string;
   status?: string;
+  keyword?: string;
 }) {
   return useQuery({
     queryKey: ["indicators", query],
@@ -53,7 +54,34 @@ export function useIndicators(query: {
         page_size: query.pageSize,
         dim_l1: query.dimL1,
         status: query.status,
+        keyword: query.keyword,
       }),
+  });
+}
+
+export interface IndicatorStats {
+  all: number;
+  by_status?: Record<string, number>;
+  by_dim?: Record<string, number>;
+}
+
+/** 指标卡统计：按状态与维度计数（维度菜单与列表副标题，服务端聚合）。 */
+export function useIndicatorStats() {
+  return useQuery({
+    queryKey: ["indicators-stats"],
+    queryFn: () => apiGet<IndicatorStats>(`${API_BASE}/indicators/stats`),
+  });
+}
+
+export interface OperatorStats {
+  all: number;
+  by_status?: Record<string, number>;
+}
+
+export function useOperatorStats() {
+  return useQuery({
+    queryKey: ["operators-stats"],
+    queryFn: () => apiGet<OperatorStats>(`${API_BASE}/operators/stats`),
   });
 }
 
@@ -76,6 +104,7 @@ export function useCreateIndicator() {
     }) => apiPost<IndicatorCardItem>(`${API_BASE}/indicators`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["indicators"] });
+      void qc.invalidateQueries({ queryKey: ["indicators-stats"] });
     },
   });
 }
@@ -90,6 +119,7 @@ export function usePublishIndicator() {
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["indicators"] });
+      void qc.invalidateQueries({ queryKey: ["indicators-stats"] });
     },
   });
 }
@@ -104,6 +134,7 @@ export function useDeprecateIndicator() {
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["indicators"] });
+      void qc.invalidateQueries({ queryKey: ["indicators-stats"] });
     },
   });
 }
@@ -222,6 +253,7 @@ export function useConfigProfiles(query: {
   profileType?: string;
   domain?: string;
   status?: string;
+  keyword?: string;
 }) {
   return useQuery({
     queryKey: ["config-profiles", query],
@@ -232,7 +264,22 @@ export function useConfigProfiles(query: {
         profile_type: query.profileType,
         domain: query.domain,
         status: query.status,
+        keyword: query.keyword,
       }),
+  });
+}
+
+export interface ConfigProfileStats {
+  all: number;
+  by_status?: Record<string, number>;
+  by_type?: Record<string, number>;
+}
+
+/** 配置集统计：按状态与类型计数（列表副标题，服务端聚合）。 */
+export function useConfigProfileStats() {
+  return useQuery({
+    queryKey: ["config-profiles-stats"],
+    queryFn: () => apiGet<ConfigProfileStats>(`${API_BASE}/config-profiles/stats`),
   });
 }
 
@@ -250,6 +297,7 @@ export function useCreateConfigProfile() {
     }) => apiPost<ConfigProfileItem>(`${API_BASE}/config-profiles`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["config-profiles"] });
+      void qc.invalidateQueries({ queryKey: ["config-profiles-stats"] });
     },
   });
 }
@@ -274,6 +322,7 @@ export function useProfileAction() {
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["config-profiles"] });
+      void qc.invalidateQueries({ queryKey: ["config-profiles-stats"] });
     },
   });
 }

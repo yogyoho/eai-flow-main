@@ -5,6 +5,7 @@
  */
 import {
   Award,
+  Ban,
   CircleCheck,
   FileText,
   Gauge,
@@ -26,6 +27,7 @@ import { PageHeader } from "@/components/eui/page-header";
 import { GradeBadge, Pill } from "@/components/eui/pill";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { useCrumb } from "@/components/shell/AppShell";
+import { API_BASE, apiDownload } from "@/lib/api";
 import {
   dataClassInfo,
   fmtConf,
@@ -39,13 +41,23 @@ import {
   triggerLabel,
   verdictInfo,
 } from "@/lib/format";
-import { useEvalTask } from "@/queries/eval";
-import type { EvalResult } from "@/queries/eval";
+import {
+  useCancelEvalTask,
+  useEvalTask,
+  useRetryEvalTask,
+  useTaskLogs,
+  useTaskOperators,
+} from "@/queries/eval";
+import type { EvalLogLine, EvalOperatorItem, EvalResult } from "@/queries/eval";
 
 export function EvalTaskDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const query = useEvalTask(id);
+  const operators = useTaskOperators(id);
+  const logs = useTaskLogs(id);
+  const retry = useRetryEvalTask();
+  const cancel = useCancelEvalTask();
   useCrumb("任务详情");
 
   const detail = query.data;
@@ -80,6 +92,60 @@ export function EvalTaskDetail() {
   }
 
   const completeCount = results.filter((r) => r.chain_complete).length;
+  const canRetry = ["failed", "timeout", "cancelled"].includes(task.status ?? "");
+  const canCancel = ["pending", "running", "suspended"].includes(task.status ?? "");
+  const operatorItems = operators.data?.operators ?? [];
+  const logLines = logs.data?.lines ?? [];
+
+  const downloadLogs = () => {
+    const text =
+      logs.data?.text ||
+      logLines
+        .map((line) => `[${line.ts ?? "-"}] ${line.level ?? "INFO"} ${line.stage ?? "-"} ${line.message ?? ""}`)
+        .join("\n");
+    if (!text) {
+      toast.info("日志尚未生成");
+      return;
+    }
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${task.task_id}.log`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success("任务日志已开始下载");
+  };
+
+  const downloadEvidence = () => {
+    if (task.report_id) {
+      void apiDownload(`${API_BASE}/eval/reports/${encodeURIComponent(task.report_id)}/file`, `${task.report_id}.json`)
+        .then(() => toast.success("证据包已开始下载"))
+        .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "下载失败"));
+      return;
+    }
+    void navigate("/trace/proofs");
+  };
+
+  const doRetry = () => {
+    retry.mutate(task.task_id, {
+      onSuccess: (data) => {
+        toast.success("已按原配置重新发起评价");
+        if (data?.task_id) void navigate(`/eval/tasks/${data.task_id}`);
+      },
+      onError: (error) => toast.error(error instanceof Error ? error.message : "重试失败"),
+    });
+  };
+
+  const doCancel = () => {
+    if (!window.confirm("确认取消任务？已产生的指标结果与证据对象只打标作废，不删除存证；已发布的报告不受影响。")) {
+      return;
+    }
+    cancel.mutate(task.task_id, {
+      onSuccess: () => toast.success("任务已取消，补偿标记已写入审计"),
+      onError: (error) => toast.error(error instanceof Error ? error.message : "取消失败"),
+    });
+  };
 
   return (
     <div className="p-5">
@@ -103,7 +169,7 @@ export function EvalTaskDetail() {
         }
         actions={
           <>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => toast.info("任务日志下载待接入")}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={downloadLogs}>
               <FileText />
               下载日志
             </button>
@@ -196,6 +262,37 @@ export function EvalTaskDetail() {
             </div>
             <ResultsTable results={results} />
           </div>
+
+          {/* 维度与算子 */}
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <GitFork className="size-4 text-main-600" />
+              <span className="text-sm font-semibold">维度与算子</span>
+              <span className="text-[12px] text-muted-foreground">
+                {operatorItems.length} 个算子 · 输出 {results.length} 项指标 · 不可评{" "}
+                {results.filter((r) => r.na_flag).length} 项
+              </span>
+              <span className="flex-1" />
+              <button type="button" className="btn btn-ghost btn-text" onClick={() => void navigate("/config/operators")}>
+                算子目录
+              </button>
+            </div>
+            <OperatorsTable items={operatorItems} />
+          </div>
+
+          {/* 任务日志 */}
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <ListChecks className="size-4 text-main-600" />
+              <span className="text-sm font-semibold">任务日志</span>
+              <span className="text-[12px] text-muted-foreground">{logLines.length} 行</span>
+              <span className="flex-1" />
+              <button type="button" className="btn btn-ghost btn-text" onClick={downloadLogs}>
+                下载
+              </button>
+            </div>
+            <LogsTable lines={logLines} />
+          </div>
         </div>
 
         {/* 右侧栏 */}
@@ -254,13 +351,44 @@ export function EvalTaskDetail() {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="text-[13px] font-semibold">失败与补偿</span>
+              <Pill tone={task.error_code ? "err" : "ok"} className="ml-auto">
+                {task.error_code ? "有失败" : "无"}
+              </Pill>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg bg-gray-25 p-2">
+                <div className="text-[11px] text-muted-foreground">算子失败</div>
+                <div className="text-lg font-bold tabular-nums">{task.error_code ? 1 : 0}</div>
+              </div>
+              <div className="rounded-lg bg-gray-25 p-2">
+                <div className="text-[11px] text-muted-foreground">自动重试</div>
+                <div className="text-lg font-bold tabular-nums">
+                  {logLines.filter((line) => (line.message ?? "").includes("重试")).length}
+                </div>
+              </div>
+              <div className="rounded-lg bg-gray-25 p-2">
+                <div className="text-[11px] text-muted-foreground">补偿打标</div>
+                <div className="text-lg font-bold tabular-nums">{task.status === "cancelled" ? 1 : 0}</div>
+              </div>
+            </div>
+            {task.error_code && (
+              <div className="mt-3 rounded-lg bg-gray-25 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                {task.error_code}
+                {task.status === "failed" || task.status === "timeout" ? "：可在下方按原配置重试。" : ""}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 text-[13px] font-semibold">动作</div>
             <div className="space-y-2">
               {task.report_id ? (
                 <button
                   type="button"
                   className="btn btn-primary w-full"
-                  onClick={() => void navigate(`/eval/reports/${task.report_id}`)}
+                  onClick={() => void navigate(`/eval/reports/${encodeURIComponent(task.report_id as string)}`)}
                 >
                   <FileText />
                   查看报告
@@ -271,15 +399,23 @@ export function EvalTaskDetail() {
                   报告尚未生成
                 </button>
               )}
-              <button type="button" className="btn btn-outline w-full" onClick={() => void navigate("/trace/proofs")}>
+              <button type="button" className="btn btn-outline w-full" onClick={downloadEvidence}>
                 <PackageCheck />
-                核验证据包
+                下载证据包
               </button>
-              <button
-                type="button"
-                className="btn btn-outline w-full"
-                onClick={() => void query.refetch()}
-              >
+              {canRetry && (
+                <button type="button" className="btn btn-outline w-full" disabled={retry.isPending} onClick={doRetry}>
+                  <RefreshCw />
+                  {retry.isPending ? "重试中…" : "重试任务"}
+                </button>
+              )}
+              {canCancel && (
+                <button type="button" className="btn btn-destructive w-full" disabled={cancel.isPending} onClick={doCancel}>
+                  <Ban />
+                  {cancel.isPending ? "取消中…" : "取消任务"}
+                </button>
+              )}
+              <button type="button" className="btn btn-outline w-full" onClick={() => void query.refetch()}>
                 <RefreshCw />
                 刷新任务状态
               </button>
@@ -291,8 +427,94 @@ export function EvalTaskDetail() {
   );
 }
 
-function ResultsTable({ results }: { results: EvalResult[] }) {
-  const columns: DataColumn<EvalResult>[] = [
+function OperatorsTable({ items }: { items: EvalOperatorItem[] }) {
+  const columns: DataColumn<EvalOperatorItem>[] = [
+    { key: "dim", header: "维度", render: (row) => <Pill tone="gray">{row.operator_id.split("-")[0]?.toUpperCase() || "—"}</Pill> },
+    {
+      key: "operator",
+      header: "算子@版本",
+      render: (row) => (
+        <div>
+          <div className="mono text-[12px]">
+            {row.operator_id}
+            {row.operator_version ? `@${row.operator_version}` : ""}
+          </div>
+          <div className="text-[11px] text-muted-foreground">{row.name ?? "—"}</div>
+        </div>
+      ),
+    },
+    {
+      key: "resource",
+      header: "资源",
+      render: (row) =>
+        row.needs_gpu ? (
+          <Pill tone="info">GPU · {row.resource_class ?? "—"}</Pill>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">{row.resource_class ?? "cpu"}</span>
+        ),
+    },
+    {
+      key: "duration",
+      header: "平均耗时",
+      headerClassName: "text-right",
+      className: "px-3 py-2 text-right tabular-nums",
+      render: (row) => (row.duration_ms != null ? fmtDuration(row.duration_ms / 1000) : "—"),
+    },
+    {
+      key: "status",
+      header: "状态",
+      render: (row) => {
+        const info = stageStatusInfo(row.status);
+        return <Pill tone={info.tone}>{info.label}</Pill>;
+      },
+    },
+    {
+      key: "outputs",
+      header: "输出指标",
+      headerClassName: "text-right",
+      className: "px-3 py-2 text-right tabular-nums",
+      render: (row) => (
+        <span>
+          {row.output_count ?? 0}
+          {(row.na_count ?? 0) > 0 && <span className="ml-1 text-[11px] text-warn-700">不可评 {row.na_count}</span>}
+        </span>
+      ),
+    },
+  ];
+  return (
+    <DataTable
+      columns={columns}
+      rows={items}
+      rowKey={(row) => `${row.operator_id}@${row.operator_version ?? ""}`}
+      empty={<EmptyState icon={GitFork} title="暂无算子执行记录" hint="指标计算开始后在此展示算子@版本与耗时" />}
+    />
+  );
+}
+
+function LogsTable({ lines }: { lines: EvalLogLine[] }) {
+  const columns: DataColumn<EvalLogLine>[] = [
+    { key: "ts", header: "时间", className: "px-3 py-1.5 whitespace-nowrap tabular-nums", render: (row) => fmtDateTime(row.ts) },
+    {
+      key: "level",
+      header: "级别",
+      render: (row) => (
+        <Pill tone={row.level === "ERROR" ? "err" : row.level === "WARN" ? "warn" : "gray"}>{row.level ?? "INFO"}</Pill>
+      ),
+    },
+    { key: "stage", header: "阶段", render: (row) => <span className="mono text-[12px]">{row.stage ?? "—"}</span> },
+    { key: "message", header: "内容", className: "px-3 py-1.5 whitespace-normal", render: (row) => row.message ?? "—" },
+  ];
+  return (
+    <DataTable
+      columns={columns}
+      rows={lines}
+      rowKey={(_row, i) => `log-${i}`}
+      empty={<EmptyState icon={ListChecks} title="暂无日志" hint="任务执行后在此展示阶段与错误日志" />}
+    />
+  );
+}
+
+function ResultsTable({ results }: { results: EvalResult[] }) {  const columns: DataColumn<EvalResult>[] = [
     { key: "dim", header: "维度", render: (row) => <Pill tone="gray">{row.dim ?? "—"}</Pill> },
     {
       key: "indicator",

@@ -39,9 +39,36 @@ export interface GenAssayItem {
   evidence_uri?: string | null;
   created_at?: string;
   finished_at?: string;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  duration_ms?: number | null;
+  dataset_title?: string | null;
 }
 
-export function useGenAssays(query: { page: number; pageSize: number; datasetId?: string; status?: string }) {
+export interface GenAssaySummary {
+  all: number;
+  pending_review?: number;
+  conflict?: number;
+  done?: number;
+}
+
+export function useGenAssaySummary() {
+  return useQuery({
+    queryKey: ["gen-assays-summary"],
+    queryFn: () => apiGet<GenAssaySummary>(`${API_BASE}/gen/assays/summary`),
+  });
+}
+
+export function useGenAssays(query: {
+  page: number;
+  pageSize: number;
+  datasetId?: string;
+  status?: string;
+  modality?: string;
+  verdict?: string;
+  reviewStatus?: string;
+  keyword?: string;
+}) {
   return useQuery({
     queryKey: ["gen-assays", query],
     queryFn: () =>
@@ -50,7 +77,92 @@ export function useGenAssays(query: { page: number; pageSize: number; datasetId?
         page_size: query.pageSize,
         dataset_id: query.datasetId,
         status: query.status,
+        modality: query.modality,
+        verdict: query.verdict,
+        review_status: query.reviewStatus,
+        keyword: query.keyword,
       }),
+  });
+}
+
+export function useCreateGenAssay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      dataset_id: string;
+      modalities: Array<"text" | "image" | "numeric" | "mixed">;
+      sample_size: number;
+      sampling?: "stratified" | "random" | "full";
+      detector_profile_id?: string | null;
+      detector_profile_version?: string | null;
+      eval_task_id?: string | null;
+    }) => apiPost<GenAssayItem>(`${API_BASE}/gen/assays`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["gen-assays"] });
+      void qc.invalidateQueries({ queryKey: ["gen-assays-summary"] });
+    },
+  });
+}
+
+export interface GenAssaySampleItem {
+  sample_id: number;
+  assay_id?: string;
+  sample_key?: string;
+  modality?: string;
+  record_fingerprint?: string | null;
+  scores?: { score?: number; detail?: unknown } | null;
+  machine_verdict?: string | null;
+  human_verdict?: string | null;
+  in_review_set?: boolean;
+  evidence_uri?: string | null;
+}
+
+export function useGenAssaySamples(assayId: string | undefined, query: { page: number; pageSize: number }) {
+  return useQuery({
+    queryKey: ["gen-assay-samples", assayId, query],
+    enabled: Boolean(assayId),
+    queryFn: () =>
+      apiGet<PageData<GenAssaySampleItem>>(`${API_BASE}/gen/assays/${assayId}/samples`, {
+        page: query.page,
+        page_size: query.pageSize,
+      }),
+  });
+}
+
+export interface GenAssayAnalysis {
+  assay_id?: string;
+  labeled_count?: number;
+  sample_count?: number;
+  confusion?: { tp: number; fp: number; fn: number; tn: number; total: number };
+  rates?: {
+    false_positive_rate?: number | null;
+    false_negative_rate?: number | null;
+    precision?: number | null;
+    recall?: number | null;
+  };
+  inconsistent?: number;
+  consistent?: number;
+  note?: string;
+  metrics?: Array<{
+    profile_id?: string;
+    profile_version?: string;
+    modality?: string;
+    review_set_size?: number;
+    tp?: number;
+    fp?: number;
+    fn?: number;
+    tn?: number;
+    false_positive_rate?: number | null;
+    false_negative_rate?: number | null;
+    computed_at?: string | null;
+  }>;
+}
+
+export function useGenAssayAnalysis(assayId: string | undefined) {
+  return useQuery({
+    queryKey: ["gen-assay-analysis", assayId],
+    enabled: Boolean(assayId),
+    queryFn: () => apiGet<GenAssayAnalysis>(`${API_BASE}/gen/assays/${assayId}/analysis`),
   });
 }
 
@@ -120,7 +232,7 @@ export interface RelCheckItem {
   finished_at?: string;
 }
 
-export function useRelChecks(query: { page: number; pageSize: number; datasetId?: string; status?: string }) {
+export function useRelChecks(query: { page: number; pageSize: number; datasetId?: string; status?: string; keyword?: string }) {
   return useQuery({
     queryKey: ["rel-checks", query],
     queryFn: () =>
@@ -129,7 +241,24 @@ export function useRelChecks(query: { page: number; pageSize: number; datasetId?
         page_size: query.pageSize,
         dataset_id: query.datasetId,
         status: query.status,
+        keyword: query.keyword,
       }),
+  });
+}
+
+export interface RelChecksSummary {
+  all: number;
+  pending?: number;
+  running?: number;
+  succeeded?: number;
+  failed?: number;
+  not_evaluable?: number;
+}
+
+export function useRelChecksSummary() {
+  return useQuery({
+    queryKey: ["rel-checks-summary"],
+    queryFn: () => apiGet<RelChecksSummary>(`${API_BASE}/rel/checks/stats`),
   });
 }
 
@@ -148,10 +277,62 @@ export interface RelViolationItem {
   rule_id?: string;
   rule_set_version?: string;
   severity?: string;
-  field?: string;
-  record_ref?: string;
-  detail?: unknown;
-  created_at?: string;
+  field_path?: string | null;
+  record_fingerprint?: string | null;
+  observed?: unknown;
+  expected?: unknown;
+  message?: string | null;
+  evidence_uri?: string | null;
+  occurred_at?: string | null;
+}
+
+export interface RelRuleAggregate {
+  rule_id: string;
+  severity?: string;
+  count: number;
+}
+
+export interface RelReferenceComparison {
+  rule_id?: string;
+  field_path?: string | null;
+  record_fingerprint?: string | null;
+  observed?: unknown;
+  expected?: unknown;
+  message?: string | null;
+  severity?: string;
+}
+
+export interface RelCheckAnalysis {
+  check?: RelCheckItem;
+  summary?: {
+    error_count?: number;
+    warn_count?: number;
+    total_records?: number;
+    checked_records?: number;
+    elapsed_seconds?: number | null;
+    rel_score?: number | null;
+  };
+  by_rule?: RelRuleAggregate[];
+  reference_comparison?: RelReferenceComparison[];
+}
+
+export function useRelCheckAnalysis(id: string | undefined) {
+  return useQuery({
+    queryKey: ["rel-check-analysis", id],
+    enabled: Boolean(id),
+    queryFn: () => apiGet<RelCheckAnalysis>(`${API_BASE}/rel/checks/${id}/analysis`),
+  });
+}
+
+export function useRerunRelCheck() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (checkId: string) => apiPost<RelCheckItem>(`${API_BASE}/rel/checks/${checkId}/rerun`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["rel-checks"] });
+      void qc.invalidateQueries({ queryKey: ["rel-checks-summary"] });
+    },
+  });
 }
 
 export function useRelViolations(checkId: string | undefined, query: { page: number; pageSize: number }) {
@@ -209,6 +390,7 @@ export interface ReproTaskItem {
   created_at?: string;
   started_at?: string;
   finished_at?: string;
+  heartbeat_at?: string | null;
 }
 
 export function useReproTasks(query: { page: number; pageSize: number; datasetId?: string; status?: string }) {
@@ -246,6 +428,33 @@ export function useReproResult(id: string | undefined) {
     queryKey: ["repro-result", id],
     enabled: Boolean(id),
     queryFn: () => apiGet<ReproTaskItem & { deviations?: ReproDeviationItem[] }>(`${API_BASE}/repro/tasks/${id}/result`),
+  });
+}
+
+export interface ReproStageItem {
+  stage: string;
+  at?: string | null;
+  status?: string;
+  progress?: number | null;
+}
+
+export interface ReproTimeline {
+  task_id: string;
+  status?: string;
+  stages: ReproStageItem[];
+  heartbeat_count: number;
+  last_heartbeat_at?: string | null;
+  max_interval_seconds?: number | null;
+  now?: string;
+}
+
+export function useReproTimeline(id: string | undefined) {
+  return useQuery({
+    queryKey: ["repro-timeline", id],
+    enabled: Boolean(id),
+    refetchInterval: (query) =>
+      query.state.data?.status === "running" || query.state.data?.status === "dispatched" ? 8000 : false,
+    queryFn: () => apiGet<ReproTimeline>(`${API_BASE}/repro/tasks/${id}/timeline`),
   });
 }
 
@@ -291,6 +500,63 @@ export interface ValueAssessmentItem {
   finished_at?: string;
   disclaimer?: string;
   cohort_effective?: string;
+  dataset_title?: string | null;
+  dataset_domain?: string | null;
+  peers?: ValuePeerItem[];
+  peer_stats?: ValuePeerStats;
+  usage?: ValueUsageSummary;
+  enablement?: ValueEnablementSummary;
+}
+
+export interface ValuePeerItem {
+  rank: number;
+  total: number;
+  dataset_id: string;
+  dataset_title?: string | null;
+  value_score?: number | null;
+  quality_grade?: string | null;
+  confidence?: number | null;
+  cohort?: string;
+  is_self?: boolean;
+}
+
+export interface ValuePeerStats {
+  cohort?: string | null;
+  scenario?: string;
+  total?: number;
+  sampled?: number;
+  mean?: number | null;
+  median?: number | null;
+}
+
+export interface ValueUsageSummary {
+  window_start?: string;
+  window_end?: string;
+  months?: number;
+  download?: number;
+  view?: number;
+  cite?: number;
+  reuse?: number;
+  train_job?: number;
+  total?: number;
+  by_type?: Record<string, number>;
+}
+
+export interface ValueEnablementSummary {
+  count?: number;
+  model_gain?: number | null;
+  cycle_shortening?: number | null;
+  latest_at?: string | null;
+  sources?: string[];
+  items?: Array<{
+    id?: number;
+    source_system?: string;
+    external_ref?: string;
+    model_gain?: number | null;
+    cycle_shortening?: number | null;
+    evidence_uri?: string | null;
+    received_at?: string | null;
+  }>;
 }
 
 export function useValueAssessments(query: {

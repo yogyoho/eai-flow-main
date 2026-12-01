@@ -41,6 +41,17 @@ class SampleRecomputeCreate(BaseModel):
     ratio: float = 0.1
 
 
+class TaskBatchCreate(BaseModel):
+    """POST /tasks/batch：一次对多个数据集发起评价（数据集列表页多选）。"""
+
+    dataset_ids: list[str] = Field(min_length=1, max_length=50)
+    scope: list[str] = Field(default_factory=lambda: ["TRU", "GEN", "REL", "REP", "AIU"])
+    trigger_type: str = "manual"
+    priority: str = "normal"
+    weight_profile_id: str | None = None
+    weight_profile_version: str | None = None
+
+
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
@@ -77,14 +88,20 @@ def task_to_dict(task: Any) -> dict:
 
 
 def stage_to_dict(stage: Any) -> dict:
+    duration = None
+    if stage.started_at and stage.finished_at:
+        duration = round((stage.finished_at - stage.started_at).total_seconds(), 1)
+    detail = stage.detail or {}
     return {
         "task_id": stage.task_id,
         "stage": stage.stage,
         "status": stage.status,
         "started_at": _iso(stage.started_at),
         "finished_at": _iso(stage.finished_at),
+        "duration_seconds": duration,
+        "note": detail.get("note") if isinstance(detail, dict) else None,
         "error_code": stage.error_code,
-        "detail": stage.detail or {},
+        "detail": detail,
     }
 
 

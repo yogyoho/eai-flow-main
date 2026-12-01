@@ -115,3 +115,22 @@ class ProofVerifyIn(BaseModel):
 
     target_type: str = Field(min_length=1)
     target_id: str = Field(min_length=1)
+
+
+class AnchorCreateIn(BaseModel):
+    """POST /trace/anchors：运维为链区间创建锚定批次。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    from_seq: int | None = Field(default=None, ge=1)
+    to_seq: int | None = Field(default=None, ge=1)
+    anchor_type: Literal["internal", "external"] = "internal"
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class CredentialBatchVerifyIn(BaseModel):
+    """POST /trace/credentials/batch-verify：批量验签。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cred_ids: list[str] = Field(min_length=1, max_length=200)

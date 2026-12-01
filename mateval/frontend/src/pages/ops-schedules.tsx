@@ -19,6 +19,7 @@ import { Select } from "@/components/eui/select";
 import { SCOPE_DIMS, dimLabel, fmtDateTime } from "@/lib/format";
 import { useDictItems } from "@/queries/dict";
 import {
+  useBatchScheduleSummary,
   useBatchSchedules,
   useCreateBatchSchedule,
   useDeleteBatchSchedule,
@@ -291,6 +292,7 @@ export function OpsSchedules() {
 
   const policies = useReevalPolicies();
   const schedules = useBatchSchedules({ page: schedulePage, pageSize: PAGE_SIZE });
+  const scheduleSummary = useBatchScheduleSummary();
   const nodes = useNodes({ page: 1, pageSize: 100 });
   const domainDict = useDictItems("domain");
   const domains = (domainDict.data?.items ?? []).map((d) => ({ code: d.item_code, label: d.item_label }));
@@ -456,7 +458,7 @@ export function OpsSchedules() {
         }
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="text-[11px] text-muted-foreground">复评策略</div>
           <div className="mt-1 text-xl font-bold tabular-nums">{policyRows.length}</div>
@@ -468,7 +470,13 @@ export function OpsSchedules() {
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="text-[11px] text-muted-foreground">批量排程 / 启用</div>
           <div className="mt-1 text-xl font-bold tabular-nums">
-            {scheduleTotal} / {scheduleRows.filter((row) => row.enabled).length}
+            {scheduleSummary.data?.all ?? scheduleTotal} / {scheduleSummary.data?.enabled ?? 0}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-4">
+          <div className="text-[11px] text-muted-foreground">最近一次排程执行</div>
+          <div className="mt-1 text-[13px] font-semibold tabular-nums">
+            {fmtDateTime(scheduleSummary.data?.last_run_at)}
           </div>
         </div>
       </div>

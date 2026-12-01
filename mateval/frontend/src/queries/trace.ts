@@ -34,6 +34,8 @@ export interface CredentialsQuery {
   subjectId?: string;
   subjectType?: string;
   type?: string;
+  status?: string;
+  keyword?: string;
   revoked?: boolean;
 }
 
@@ -47,8 +49,63 @@ export function useCredentials(query: CredentialsQuery) {
         subject_id: query.subjectId,
         subject_type: query.subjectType,
         type: query.type,
+        status: query.status,
+        keyword: query.keyword,
         revoked: query.revoked === undefined ? undefined : String(query.revoked),
       }),
+  });
+}
+
+export interface CredentialSummary {
+  all: number;
+  valid: number;
+  expiring: number;
+  expired: number;
+  revoked: number;
+}
+
+export function useCredentialSummary() {
+  return useQuery({
+    queryKey: ["credential-summary"],
+    queryFn: () => apiGet<CredentialSummary>(`${API_BASE}/trace/credentials/summary`),
+  });
+}
+
+export interface CredentialRegisterBody {
+  subject_type: "dataset" | "node" | "org" | "instrument" | "literature";
+  subject_id: string;
+  type: "org_qualification" | "instrument_calibration" | "literature_doi" | "node_signature";
+  payload_uri?: string | null;
+  payload_fingerprint?: string | null;
+  payload_b64?: string | null;
+  issuer_signature?: string | null;
+  issued_by?: string | null;
+  issued_at: string;
+  expires_at?: string | null;
+}
+
+export function useRegisterCredential() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CredentialRegisterBody) => apiPost<CredentialItem>(`${API_BASE}/trace/credentials`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["credentials"] });
+      void qc.invalidateQueries({ queryKey: ["credential-summary"] });
+    },
+  });
+}
+
+export function useBatchVerifyCredentials() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (credIds: string[]) =>
+      apiPost<{ checked?: number; passed?: string[]; failed?: Array<{ cred_id: string; reason?: string }> }>(
+        `${API_BASE}/trace/credentials/batch-verify`,
+        { cred_ids: credIds },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["credentials"] });
+    },
   });
 }
 
@@ -124,6 +181,10 @@ export interface LineageEventsQuery {
   datasetId?: string;
   eventType?: string;
   source?: string;
+  proofStatus?: string;
+  keyword?: string;
+  occurredFrom?: string;
+  occurredTo?: string;
 }
 
 export function useLineageEvents(query: LineageEventsQuery) {
@@ -136,6 +197,29 @@ export function useLineageEvents(query: LineageEventsQuery) {
         dataset_id: query.datasetId,
         event_type: query.eventType,
         source: query.source,
+        proof_status: query.proofStatus,
+        keyword: query.keyword,
+        occurred_from: query.occurredFrom,
+        occurred_to: query.occurredTo,
+      }),
+  });
+}
+
+export interface LineageEventSummary {
+  total: number;
+  anchored: number;
+  missing_proof: number;
+  broken: number;
+  manual: number;
+  voided: number;
+}
+
+export function useLineageEventSummary(query?: { datasetId?: string }) {
+  return useQuery({
+    queryKey: ["lineage-event-summary", query],
+    queryFn: () =>
+      apiGet<LineageEventSummary>(`${API_BASE}/trace/lineage/events/summary`, {
+        dataset_id: query?.datasetId,
       }),
   });
 }
@@ -169,9 +253,135 @@ export function useVoidLineageEdge() {
 
 // ── 存证核验 ────────────────────────────────────────────────────────────────
 
+export interface ProofTimelineRow {
+  seq: number;
+  event_type?: string;
+  target_type?: string;
+  target_id?: string;
+  payload_hash?: string;
+  prev_hash?: string | null;
+  hash?: string;
+  anchor_id?: string | null;
+  created_at?: string | null;
+}
+
+export interface ProofAnchor {
+  anchor_id?: string;
+  first_seq?: number;
+  last_seq?: number;
+  merkle_root?: string;
+  head_hash?: string;
+  signature_alg?: string;
+  signature?: string | null;
+  signature_ok?: boolean | null;
+  head_ok?: boolean;
+  merkle_ok?: boolean;
+  anchor_type?: string;
+  external_ref?: string | null;
+  created_at?: string | null;
+}
+
+export interface ProofBundleDetail {
+  proof_id: string;
+  target_type?: string;
+  target_id?: string;
+  from_seq?: number;
+  to_seq?: number;
+  chain_verified?: boolean;
+  head_hash_ok?: boolean;
+  merkle_verified?: boolean;
+  signature_status?: "valid" | "invalid" | "missing";
+  verified?: boolean;
+  anchor_count?: number;
+  created_at?: string;
+  download_url?: string;
+  bundle?: {
+    proof_id?: string;
+    generated_at?: string;
+    chain_verified?: boolean;
+    head_hash_ok?: boolean;
+    merkle_verified?: boolean;
+    signature_status?: "valid" | "invalid" | "missing";
+    verified?: boolean;
+    interval?: { from_seq?: number; to_seq?: number };
+    anchors?: ProofAnchor[];
+    timeline?: ProofTimelineRow[];
+  };
+}
+
+export interface ProofItem {
+  proof_id: string;
+  target_type?: string;
+  target_id?: string;
+  from_seq?: number;
+  to_seq?: number;
+  verified?: boolean;
+  chain_verified?: boolean;
+  head_hash_ok?: boolean;
+  anchor_count?: number;
+  created_at?: string;
+}
+
 export function useVerifyProof() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { target_type: string; target_id: string }) =>
-      apiPost<unknown>(`${API_BASE}/trace/proofs/verify`, body),
+      apiPost<{ proof_id?: string; verified?: boolean; download_url?: string }>(`${API_BASE}/trace/proofs/verify`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["proofs"] });
+      void qc.invalidateQueries({ queryKey: ["proof"] });
+    },
+  });
+}
+
+/** 证据包登记列表（按目标回看历次核验）。 */
+export function useProofs(query: { page?: number; pageSize?: number; targetType?: string; targetId?: string }) {
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 10;
+  return useQuery({
+    queryKey: ["proofs", { page, pageSize, targetType: query.targetType, targetId: query.targetId }],
+    queryFn: () =>
+      apiGet<PageData<ProofItem>>(`${API_BASE}/trace/proofs`, {
+        page,
+        page_size: pageSize,
+        target_type: query.targetType || undefined,
+        target_id: query.targetId || undefined,
+      }),
+  });
+}
+
+/** 证据包详情：登记行 + 对象存储整包（时间线与锚定）+ 下载地址。 */
+export function useProof(proofId: string | undefined) {
+  return useQuery({
+    queryKey: ["proof", proofId],
+    enabled: Boolean(proofId),
+    queryFn: () => apiGet<ProofBundleDetail>(`${API_BASE}/trace/proofs/${proofId}`),
+  });
+}
+
+export interface AnchorCreateResult {
+  anchor_id?: number;
+  first_seq?: number;
+  last_seq?: number;
+  row_count?: number;
+  merkle_root?: string;
+  head_hash?: string;
+  signature_alg?: string;
+  signature?: string | null;
+  signature_status?: "valid" | "missing";
+  anchor_type?: string;
+  created_at?: string;
+}
+
+/** 运维创建锚定批次（缺省区间：上次锚定之后到链尾）。 */
+export function useCreateAnchor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { from_seq?: number; to_seq?: number; anchor_type?: "internal" | "external"; external_ref?: string }) =>
+      apiPost<AnchorCreateResult>(`${API_BASE}/trace/anchors`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["proofs"] });
+      void qc.invalidateQueries({ queryKey: ["proof"] });
+    },
   });
 }

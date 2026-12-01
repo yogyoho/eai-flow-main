@@ -100,10 +100,20 @@ export function Workbench() {
 
   const dashValue = (v: number | undefined): string => (failed || v === undefined ? "—" : fmtNum(v));
 
-  // 待办：后端给计数对象（open_disputes / pending_reviews / overdue_reviews）。
+  // 待办：优先用后端逐条明细（复核/申诉/待确认），缺失时回退为计数条。
   const todoItems: Array<{ tag: string; tone: PillTone; title: string; to: string; action_label: string }> = [];
   const todoCounts = dash?.todos;
-  if (todoCounts) {
+  for (const item of todoCounts?.items ?? []) {
+    if (!item.title || !item.link) continue;
+    todoItems.push({
+      tag: item.tag ?? "待办",
+      tone: (item.tone as PillTone) ?? "warn",
+      title: item.title,
+      to: item.link,
+      action_label: item.action_label ?? "去处理",
+    });
+  }
+  if (todoItems.length === 0 && todoCounts) {
     if ((todoCounts.pending_reviews ?? 0) > 0) {
       todoItems.push({
         tag: "待复核",

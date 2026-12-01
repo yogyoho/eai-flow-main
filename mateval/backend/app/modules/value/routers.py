@@ -14,7 +14,8 @@ from app.common.idempotency import check as idem_check
 from app.common.idempotency import request_hash
 from app.common.responses import created, ok, paged
 from app.db.engine import get_db
-from app.modules.value import schemas, service
+from app.models.value import MevValueAssessment
+from app.modules.value import extras, schemas, service
 
 router = APIRouter(prefix="/api/v1/value", tags=["价值"])
 
@@ -73,7 +74,11 @@ async def get_assessment(
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
-    return ok(await service.get_assessment(session, request, ctx, assess_id))
+    data = await service.get_assessment(session, request, ctx, assess_id)
+    row = await session.get(MevValueAssessment, assess_id)
+    if row is not None:
+        data.update(await extras.assessment_insights(session, request, ctx, row, data))
+    return ok(data)
 
 
 @router.get("/peer-comparison")

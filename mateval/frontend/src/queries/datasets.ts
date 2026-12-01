@@ -5,9 +5,9 @@
  * 浏览器侧路径以 /api/mateval 为前缀（nginx 改写为后端 /api/v1/*）。
  * 聚合详情（数据集+版本+凭证+评价历史）由 GET /trace/datasets/{id} 返回。
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { API_BASE, apiGet, type PageData } from "@/lib/api";
+import { API_BASE, apiGet, apiPost, type PageData } from "@/lib/api";
 
 export interface DatasetItem {
   dataset_id: string;
@@ -23,6 +23,11 @@ export interface DatasetItem {
   /** 高值/受限时评价不完整，列表徽标降级为"受限"。 */
   limited?: boolean;
   updated_at?: string;
+  /** 生效报告的总分与报告号（列表接口附加）。 */
+  total_score?: number | null;
+  report_id?: string | null;
+  /** 评价状态：evaluated/evaluating/pending_evidence/unevaluated。 */
+  eval_status?: string;
   /** 聚合详情里的扩展字段（可选）。 */
   license?: string;
   template_ref?: string;
@@ -108,6 +113,7 @@ export interface DatasetsQuery {
   nodeId?: string;
   domain?: string;
   dataClass?: string;
+  evalStatus?: string;
 }
 
 export function useDatasets(query: DatasetsQuery) {
@@ -121,7 +127,81 @@ export function useDatasets(query: DatasetsQuery) {
         node_id: query.nodeId,
         domain: query.domain,
         data_class: query.dataClass,
+        eval_status: query.evalStatus,
       }),
+  });
+}
+
+export interface DatasetStats {
+  all: number;
+  evaluated: number;
+  evaluating: number;
+  pending_evidence: number;
+  unevaluated: number;
+}
+
+export function useDatasetStats() {
+  return useQuery({
+    queryKey: ["dataset-stats"],
+    queryFn: () => apiGet<DatasetStats>(`${API_BASE}/trace/datasets/stats`),
+  });
+}
+
+export interface DatasetRegisterBody {
+  node_id: string;
+  domain: string;
+  title?: string | null;
+  template_ref?: string | null;
+  data_class?: "public" | "internal" | "high_value";
+  license?: string | null;
+  fingerprint: string;
+  record_count?: number | null;
+  size_bytes?: number | null;
+  snapshot_uri?: string | null;
+  change_note?: string | null;
+  external_ref?: string | null;
+  source_system?: string | null;
+}
+
+export function useRegisterDataset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DatasetRegisterBody) =>
+      apiPost<{ dataset_id?: string }>(`${API_BASE}/trace/datasets`, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["datasets"] });
+      void queryClient.invalidateQueries({ queryKey: ["dataset-stats"] });
+    },
+  });
+}
+
+export function useRegisterDatasetVersion(datasetId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      fingerprint: string;
+      record_count?: number | null;
+      size_bytes?: number | null;
+      snapshot_uri?: string | null;
+      change_note?: string | null;
+    }) => apiPost<unknown>(`${API_BASE}/trace/datasets/${encodeURIComponent(datasetId ?? "")}/versions`, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId] });
+      void queryClient.invalidateQueries({ queryKey: ["datasets"] });
+    },
+  });
+}
+
+export function useIngestLineageEvents() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (events: Array<Record<string, unknown>>) =>
+      apiPost<{ accepted?: number; rejected?: Array<{ reason?: string }> }>(`${API_BASE}/trace/lineage/events`, events),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["lineage-events"] });
+      void queryClient.invalidateQueries({ queryKey: ["lineage-graph"] });
+      void queryClient.invalidateQueries({ queryKey: ["lineage"] });
+    },
   });
 }
 

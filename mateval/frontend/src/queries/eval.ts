@@ -21,8 +21,120 @@ export interface EvalTaskItem {
   progress?: number;
   status?: string;
   confidence?: number;
+  error_code?: string | null;
   created_at?: string;
   finished_at?: string;
+}
+
+export interface EvalTaskStats {
+  total: number;
+  pending: number;
+  running: number;
+  waiting_review: number;
+  suspended: number;
+  today_succeeded: number;
+  today_failed: number;
+}
+
+export function useEvalTaskStats() {
+  return useQuery({
+    queryKey: ["eval-task-stats"],
+    queryFn: () => apiGet<EvalTaskStats>(`${API_BASE}/eval/tasks/stats`),
+  });
+}
+
+export interface EvalOperatorItem {
+  operator_id: string;
+  operator_version?: string;
+  name?: string;
+  resource_class?: string;
+  needs_gpu?: boolean;
+  duration_ms?: number | null;
+  output_count?: number;
+  na_count?: number;
+  status?: string;
+}
+
+export interface EvalOperatorSet {
+  task_id: string;
+  operator_set_version?: string;
+  workflow_id?: string | null;
+  run_id?: string | null;
+  operators: EvalOperatorItem[];
+}
+
+export function useTaskOperators(id: string | undefined) {
+  return useQuery({
+    queryKey: ["eval-task-operators", id],
+    enabled: Boolean(id),
+    queryFn: () => apiGet<EvalOperatorSet>(`${API_BASE}/eval/tasks/${id}/operators`),
+  });
+}
+
+export interface EvalLogLine {
+  ts?: string | null;
+  level?: string;
+  stage?: string | null;
+  message?: string;
+}
+
+export interface EvalLogs {
+  task_id: string;
+  workflow_id?: string | null;
+  run_id?: string | null;
+  lines: EvalLogLine[];
+  text?: string;
+}
+
+export function useTaskLogs(id: string | undefined) {
+  return useQuery({
+    queryKey: ["eval-task-logs", id],
+    enabled: Boolean(id),
+    queryFn: () => apiGet<EvalLogs>(`${API_BASE}/eval/tasks/${id}/logs`),
+  });
+}
+
+export function useRetryEvalTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: string) => apiPost<{ task_id?: string }>(`${API_BASE}/eval/tasks/${taskId}/retry`, {}),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["eval-tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-task-stats"] });
+    },
+  });
+}
+
+export function useCancelEvalTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: string) => apiPost<unknown>(`${API_BASE}/eval/tasks/${taskId}/cancel`, {}),
+    onSuccess: (_data, taskId) => {
+      void queryClient.invalidateQueries({ queryKey: ["eval-task", taskId] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-task-stats"] });
+    },
+  });
+}
+
+export interface BatchCreateResult {
+  requested: number;
+  created: number;
+  failed_count: number;
+  items: Array<{ dataset_id: string; task_id?: string; status?: string }>;
+  failed: Array<{ dataset_id: string; reason?: string }>;
+}
+
+export function useBatchCreateEvalTasks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { dataset_ids: string[]; scope?: string[]; trigger_type?: string; priority?: string }) =>
+      apiPost<BatchCreateResult>(`${API_BASE}/eval/tasks/batch`, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["eval-tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-task-stats"] });
+    },
+  });
 }
 
 export interface EvalStage {
@@ -188,11 +300,13 @@ export interface ReportDetail {
   report: ReportItem & {
     dim_scores?: DimScore[];
     explanation?: string | ReportExplanation;
+    explanation_confirmed_by?: string | null;
     improvement_plan?: ImprovementItem[];
     version_chain?: VersionChainItem[];
     weight_coverage?: number;
     evidence_complete?: number;
     evidence_total?: number;
+    evidence_complete_count?: number;
     dataset_fingerprint?: string;
     node_id?: string;
     node_name?: string;
@@ -205,6 +319,23 @@ export interface ReportDetail {
     report_no?: string;
   };
   results?: EvalResult[];
+  gates?: Array<{ code: string; status: string }>;
+}
+
+export interface ReportStats {
+  total: number;
+  published: number;
+  in_review: number;
+  draft: number;
+  gate_hits_30d: number;
+  avg_confidence?: number | null;
+}
+
+export function useReportStats() {
+  return useQuery({
+    queryKey: ["report-stats"],
+    queryFn: () => apiGet<ReportStats>(`${API_BASE}/eval/reports/stats`),
+  });
 }
 
 export interface ReportsQuery {
@@ -252,8 +383,18 @@ export function usePublishReport() {
   });
 }
 
-export function useRecomputeReport() {
+export function useConfirmExplanation() {
   const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reportId: string) =>
+      apiPost<unknown>(`${API_BASE}/eval/reports/${reportId}/explanation/confirm`, {}),
+    onSuccess: (_data, reportId) => {
+      void queryClient.invalidateQueries({ queryKey: ["eval-report", reportId] });
+    },
+  });
+}
+
+export function useRecomputeReport() {  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       reportId,

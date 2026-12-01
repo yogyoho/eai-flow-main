@@ -5,7 +5,20 @@
  * GET  /api/mateval/value/assessments/{assess_id}
  * POST /api/mateval/value/assessments  引用已发布 A/B 级质量报告发起评估
  */
-import { Calculator, Plus, Search, Scale } from "lucide-react";
+import {
+  Award,
+  Calculator,
+  Coins,
+  Download,
+  Gauge,
+  GitBranch,
+  Plus,
+  Scale,
+  Search,
+  Target,
+  TrendingUp,
+  Trophy,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,11 +29,12 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
-import { fmtConf, fmtDateTime, fmtScore, scenarioLabel, valueDimLabel, valueStatusInfo } from "@/lib/format";
+import { StatCard, StatRow } from "@/components/eui/stat";
+import { fmtConf, fmtDateTime, fmtNum, fmtScore, scenarioLabel, valueDimLabel, valueStatusInfo } from "@/lib/format";
 import { useDatasets } from "@/queries/datasets";
 import { useEvalReports } from "@/queries/eval";
 import { useCreateValueAssessment, useValueAssessment, useValueAssessments } from "@/queries/modules";
-import type { ValueAssessmentItem } from "@/queries/modules";
+import type { ValueAssessmentItem, ValuePeerItem } from "@/queries/modules";
 
 const PAGE_SIZE = 15;
 
@@ -404,22 +418,94 @@ function CreateAssessmentDialog({ onClose }: { onClose: () => void }) {
 
 export function ValueAssessmentDetail() {
   const params = useParams();
+  const navigate = useNavigate();
   const id = params.id ?? "";
   const detail = useValueAssessment(id || undefined);
   const row = detail.data;
   const rows = attributionRows(row);
   const statusInfo = valueStatusInfo(row?.status);
+  const peers = row?.peers ?? [];
+  const usage = row?.usage;
+  const enablement = row?.enablement;
 
   return (
     <div className="p-5">
       <PageHeader
         icon={Scale}
-        title="价值评估详情"
+        title="价值评估"
         backTo="/value/assessments"
         backLabel="返回价值评估列表"
-        subtitle={row ? `${row.assess_id} · ${datasetShort(row.dataset_id)}` : id}
-        extras={row ? <Pill tone={statusInfo.tone}>{statusInfo.label}</Pill> : null}
+        subtitle={
+          row
+            ? `${row.dataset_title ?? datasetShort(row.dataset_id)} · ${row.assess_id} · ${fmtDateTime(row.finished_at ?? row.created_at)}`
+            : id
+        }
+        extras={
+          row ? (
+            <>
+              <Pill tone={statusInfo.tone}>{statusInfo.label}</Pill>
+              <Pill tone="main">{scenarioLabel(row.scenario)}</Pill>
+            </>
+          ) : null
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() =>
+                toast.info("评分卡导出按 A4 打印交付：请在报告详情使用“打印 / 另存为 PDF”，价值评估沿用同一口径")
+              }
+            >
+              <Download />
+              导出评分卡
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() =>
+                toast.info("赋能成效由课题三治理流水线经服务令牌回传（POST /value/feedback），本页只读展示")
+              }
+            >
+              <TrendingUp />
+              上报赋能成效
+            </button>
+          </>
+        }
       />
+
+      {row?.disclaimer && (
+        <div className="mb-4 rounded-lg border border-info-200 bg-info-50 px-3 py-2 text-[12px] text-info-800">
+          {row.disclaimer}；价值分受统计窗口与场景权重影响，不作为唯一交易定价依据。
+        </div>
+      )}
+
+      <StatRow>
+        <StatCard icon={Coins} tone="gray" label="价值分" value={fmtScore(row?.value_score ?? undefined)} />
+        <StatCard icon={Target} tone="info" label="场景" value={scenarioLabel(row?.scenario)} />
+        <StatCard
+          icon={Award}
+          tone="ok"
+          label={`质量分${row?.quality_grade ? ` · ${row.quality_grade} 级` : ""}`}
+          value={fmtScore(row?.quality_score)}
+        />
+        <StatCard
+          icon={Trophy}
+          tone="gray"
+          label="同类排名"
+          value={
+            row?.peer_rank == null
+              ? "—"
+              : `${row.peer_rank}${row.peer_total != null ? ` / ${row.peer_total}` : ""}`
+          }
+        />
+        <StatCard
+          icon={Gauge}
+          tone={row?.low_confidence ? "warn" : "ok"}
+          label={`置信度${row?.low_confidence ? " · 低" : ""}`}
+          value={fmtConf(row?.confidence)}
+        />
+      </StatRow>
 
       {detail.isLoading ? (
         <div className="rounded-lg border border-border bg-card p-6 text-[13px] text-muted-foreground">加载中…</div>
@@ -465,7 +551,17 @@ export function ValueAssessmentDetail() {
                         <td className="px-2 py-2 text-right tabular-nums">
                           {item.weight === undefined ? "—" : item.weight.toFixed(3)}
                         </td>
-                        <td className="px-2 py-2 text-right tabular-nums">{fmtScore(item.score)}</td>
+                        <td className="px-2 py-2">
+                          <div className="flex items-center justify-end gap-2">
+                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className={`h-full rounded-full ${(item.score ?? 0) < 60 ? "bg-warn-600" : "bg-main-500"}`}
+                                style={{ width: `${Math.max(0, Math.min(100, item.score ?? 0))}%` }}
+                              />
+                            </div>
+                            <span className="w-10 text-right tabular-nums">{fmtScore(item.score)}</span>
+                          </div>
+                        </td>
                         <td className="px-2 py-2 text-right tabular-nums">
                           {item.contribution === undefined ? "—" : item.contribution.toFixed(2)}
                         </td>
@@ -475,6 +571,131 @@ export function ValueAssessmentDetail() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+                <Trophy className="size-4 text-main-600" />
+                <span className="text-[13px] font-semibold">同类对标</span>
+                <span className="text-[12px] text-muted-foreground">
+                  {row?.dataset_domain ? `${row.dataset_domain} · ` : ""}
+                  {scenarioLabel(row?.scenario)} · 共 {row?.peer_stats?.total ?? peers.length} 个数据集
+                </span>
+                <span className="flex-1" />
+                <span className="text-[12px] text-muted-foreground tabular-nums">
+                  同类均值 {fmtScore(row?.peer_stats?.mean ?? undefined)} · 中位数{" "}
+                  {fmtScore(row?.peer_stats?.median ?? undefined)}
+                </span>
+              </div>
+              {peers.length === 0 ? (
+                <div className="px-4 py-6 text-center text-[13px] text-muted-foreground">
+                  暂无同类对标快照；得分为本数据集首次评估时仅按自身口径计算。
+                </div>
+              ) : (
+                <table className="w-full text-[13px]">
+                  <thead>
+                    <tr className="border-b border-border bg-gray-25">
+                      <th className="w-14 px-3 py-2 text-left text-xs font-medium text-muted-foreground">排名</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">数据集</th>
+                      <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground">价值分</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">质量等级</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">置信度</th>
+                      <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {peers.map((peer: ValuePeerItem) => (
+                      <tr
+                        key={`${peer.cohort}-${peer.dataset_id}`}
+                        className={`border-b border-border last:border-0 ${peer.is_self ? "bg-main-50/50" : ""}`}
+                      >
+                        <td className={`px-3 py-2 tabular-nums ${peer.is_self ? "font-semibold text-main-600" : "text-muted-foreground"}`}>
+                          {peer.rank}
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          <span className={peer.is_self ? "font-semibold" : "font-medium"}>
+                            {peer.dataset_title ?? peer.dataset_id}
+                          </span>
+                          {peer.is_self && <Pill tone="main" className="ml-2">本数据集</Pill>}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">{fmtScore(peer.value_score ?? undefined)}</td>
+                        <td className="px-3 py-2">
+                          <Pill tone={peer.quality_grade === "A" ? "ok" : "main"}>{peer.quality_grade ?? "—"}</Pill>
+                        </td>
+                        <td className={`px-3 py-2 tabular-nums ${peer.confidence != null && peer.confidence < 0.6 ? "text-warn-700" : "text-muted-foreground"}`}>
+                          {fmtConf(peer.confidence)}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-text"
+                            onClick={() => void navigate(`/datasets/${encodeURIComponent(peer.dataset_id)}`)}
+                          >
+                            详情
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <div className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+                同类 = 相同材料大类与相同场景的已生效评估；排名按价值分降序，低置信评估参与排名但不参与均值计算。
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <TrendingUp className="size-4 text-main-600" />
+                <span className="text-[13px] font-semibold">赋能成效</span>
+                <Pill tone={(enablement?.count ?? 0) > 0 ? "ok" : "gray"}>
+                  {(enablement?.count ?? 0) > 0 ? "已回传" : "待回传"}
+                </Pill>
+                <span className="flex-1" />
+                <span className="text-[12px] text-muted-foreground">
+                  统计窗口 {usage?.window_start ?? "—"} 至 {usage?.window_end ?? "—"}
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-border bg-gray-25 p-3">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <TrendingUp className="size-3.5" />
+                    模型增益
+                  </div>
+                  <div className="mt-1 text-lg font-bold leading-[1.15] tabular-nums">
+                    {enablement?.model_gain == null
+                      ? "—"
+                      : `${enablement.model_gain > 0 ? "+" : ""}${(enablement.model_gain * 100).toFixed(1)}`}
+                    <span className="ml-0.5 text-sm font-medium text-muted-foreground">pp</span>
+                  </div>
+                  <div className="mt-1 text-[11px] leading-4 text-muted-foreground">
+                    {enablement?.latest_at ? `最近回传 ${fmtDateTime(enablement.latest_at)}` : "暂无反馈记录"}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-gray-25 p-3">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Gauge className="size-3.5" />
+                    研发周期缩短
+                  </div>
+                  <div className="mt-1 text-lg font-bold leading-[1.15] tabular-nums">
+                    {enablement?.cycle_shortening == null ? "—" : (enablement.cycle_shortening * 100).toFixed(1)}
+                    <span className="ml-0.5 text-sm font-medium text-muted-foreground">%</span>
+                  </div>
+                  <div className="mt-1 text-[11px] leading-4 text-muted-foreground">来自课题三治理流水线</div>
+                </div>
+                <div className="rounded-lg border border-border bg-gray-25 p-3">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <GitBranch className="size-3.5" />
+                    来源
+                  </div>
+                  <div className="mt-1 text-[13px] font-semibold leading-[1.3]">
+                    {enablement?.sources?.length ? enablement.sources.join(" / ") : "暂无"}
+                  </div>
+                  <div className="mt-1 text-[11px] leading-4 text-muted-foreground">
+                    共 {enablement?.count ?? 0} 条反馈 · 计入下一次计算
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="rounded-lg border border-border bg-card p-4">
@@ -523,6 +744,41 @@ export function ValueAssessmentDetail() {
                 <dt>评估时间</dt>
                 <dd className="tabular-nums">{fmtDateTime(row?.finished_at ?? row?.created_at)}</dd>
               </dl>
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 text-[13px] font-semibold">复用事件数</div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-lg border border-border bg-gray-25 p-3">
+                  <div className="text-[11px] text-muted-foreground">下载</div>
+                  <div className="text-lg font-bold tabular-nums">{fmtNum(usage?.download ?? 0)}</div>
+                </div>
+                <div className="rounded-lg border border-border bg-gray-25 p-3">
+                  <div className="text-[11px] text-muted-foreground">引用</div>
+                  <div className="text-lg font-bold tabular-nums">{fmtNum(usage?.cite ?? 0)}</div>
+                </div>
+                <div className="rounded-lg border border-border bg-gray-25 p-3">
+                  <div className="text-[11px] text-muted-foreground">复用</div>
+                  <div className="text-lg font-bold tabular-nums">{fmtNum(usage?.reuse ?? 0)}</div>
+                </div>
+              </div>
+              <div className="mt-3 space-y-1.5 text-[12px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">浏览</span>
+                  <span className="tabular-nums">{fmtNum(usage?.view ?? 0)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">训练作业</span>
+                  <span className="tabular-nums">{fmtNum(usage?.train_job ?? 0)}</span>
+                </div>
+                <div className="flex items-center justify-between border-t border-border pt-1.5">
+                  <span className="text-muted-foreground">合计</span>
+                  <span className="font-semibold tabular-nums">{fmtNum(usage?.total ?? 0)}</span>
+                </div>
+              </div>
+              <div className="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
+                置信度由统计窗口内的复用事件数决定：0 次为低，1–9 次为中，10 次及以上为高。
+              </div>
             </div>
 
             {row?.disclaimer && (

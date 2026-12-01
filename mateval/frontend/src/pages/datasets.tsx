@@ -4,8 +4,9 @@
  * GET /api/v1/trace/datasets?page&page_size&keyword&node_id&domain&data_class。
  * 「发起评价」弹窗 POST /api/v1/eval/tasks，成功跳任务详情。
  */
-import { Database, Download, LayoutGrid, List, Plus, Search, Upload } from "lucide-react";
+import { Database, Download, LayoutGrid, List, Plus, Search } from "lucide-react";
 import { useState } from "react";
+import type { ChangeEvent } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -15,15 +16,26 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { GradeBadge, Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { StatCard, StatRow } from "@/components/eui/stat";
 import type { PillTone } from "@/lib/format";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { EvaluateDialog } from "@/components/mev/evaluate-dialog";
 import type { DatasetItem } from "@/queries/datasets";
-import { useDatasets } from "@/queries/datasets";
+import { useDatasetStats, useDatasets, useRegisterDataset } from "@/queries/datasets";
 import { useDictItems } from "@/queries/dict";
+import { useNodes } from "@/queries/ops";
 import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum } from "@/lib/format";
 
 const PAGE_SIZE = 15;
 type ViewMode = "table" | "cards";
+
+const EVAL_TABS = [
+  { value: "", label: "全部" },
+  { value: "evaluated", label: "已评价" },
+  { value: "evaluating", label: "评价中" },
+  { value: "pending_evidence", label: "待补证" },
+  { value: "unevaluated", label: "未评价" },
+];
 
 export function Datasets() {
   const navigate = useNavigate();
@@ -36,6 +48,8 @@ export function Datasets() {
   const [evaluateOpen, setEvaluateOpen] = useState(false);
   const [evaluateTarget, setEvaluateTarget] = useState<DatasetItem | null>(null);
   const [view, setView] = useState<ViewMode>("table");
+  const [evalStatus, setEvalStatus] = useState("");
+  const [registerOpen, setRegisterOpen] = useState(false);
 
   // 领域 / 分级选项与中文名来自数据字典（单表分类字典；code 兼容既有枚举值）
   const domainDict = useDictItems("domain");
@@ -67,9 +81,31 @@ export function Datasets() {
     nodeId: applied.nodeId,
     domain: applied.domain,
     dataClass: applied.dataClass,
+    evalStatus,
   });
+  const stats = useDatasetStats();
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
+
+  const statsCount: Record<string, number | undefined> = {
+    "": stats.data?.all,
+    evaluated: stats.data?.evaluated,
+    evaluating: stats.data?.evaluating,
+    pending_evidence: stats.data?.pending_evidence,
+    unevaluated: stats.data?.unevaluated,
+  };
+
+  const exportList = () => {
+    void apiDownload(`${API_BASE}/trace/datasets/export`, "datasets.csv", {
+      keyword: applied.keyword,
+      node_id: applied.nodeId,
+      domain: applied.domain,
+      data_class: applied.dataClass,
+      eval_status: evalStatus,
+    })
+      .then(() => toast.success("数据集清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const applyFilters = () => {
     setPage(1);
@@ -183,21 +219,26 @@ export function Datasets() {
         subtitle="可信度评价 / 已注册的数据集、版本与评价状态"
         actions={
           <>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => toast.info("批量导入在原型中未展开，交互稿见 datasets.html")}
-            >
-              <Upload />
-              批量导入
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportList}>
+              <Download />
+              导出清单
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => openEvaluate(null)}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setRegisterOpen(true)}>
               <Plus />
-              发起评价
+              注册数据集
             </button>
           </>
         }
       />
+
+      {/* 统计条（全量口径：/trace/datasets/stats） */}
+      <StatRow>
+        <StatCard icon={Database} tone="gray" label="全部数据集" value={fmtNum(stats.data?.all)} />
+        <StatCard icon={Database} tone="ok" label="已评价" value={fmtNum(stats.data?.evaluated)} />
+        <StatCard icon={Database} tone="info" label="评价中" value={fmtNum(stats.data?.evaluating)} />
+        <StatCard icon={Database} tone="warn" label="待补证" value={fmtNum(stats.data?.pending_evidence)} />
+        <StatCard icon={Database} tone="gray" label="未评价" value={fmtNum(stats.data?.unevaluated)} />
+      </StatRow>
 
       {/* 筛选卡 */}
       <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
@@ -248,13 +289,13 @@ export function Datasets() {
             指纹变化会生成新版本并触发复评；同指纹重复注册会被拒绝。
           </span>
           <div className="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => toast.info("导出清单由后端文件接口提供，待接入")}
-            >
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportList}>
               <Download />
               导出清单
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => openEvaluate(null)}>
+              <Plus />
+              批量评价
             </button>
           </div>
         </div>
@@ -286,13 +327,36 @@ export function Datasets() {
           </div>
         </div>
         <div className="flex flex-wrap items-center border-b border-border px-3">
-          <button
-            type="button"
-            className="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600"
-          >
-            全部
-            <span className="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">{fmtNum(total)}</span>
-          </button>
+          {EVAL_TABS.map((item) => {
+            const on = evalStatus === item.value;
+            const count = statsCount[item.value];
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => {
+                  setEvalStatus(item.value);
+                  setPage(1);
+                }}
+                className={`-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 px-3.5 text-[13px] ${
+                  on
+                    ? "border-main-600 font-semibold text-main-600"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+                {count !== undefined && (
+                  <span
+                    className={`rounded-full px-1.5 text-[10.5px] leading-4 tabular-nums ${
+                      on ? "bg-main-50 text-main-600" : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {fmtNum(count)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {view === "table" ? (
@@ -339,6 +403,190 @@ export function Datasets() {
         dataset={evaluateTarget}
         candidates={rows}
       />
+      {registerOpen && <RegisterDatasetDialog onClose={() => setRegisterOpen(false)} />}
+    </div>
+  );
+}
+
+/** 注册数据集弹窗（POST /trace/datasets；标识由系统签发，指纹重复会被拒绝）。 */
+function RegisterDatasetDialog({ onClose }: { onClose: () => void }) {
+  const mutation = useRegisterDataset();
+  const nodes = useNodes({ page: 1, pageSize: 100 });
+  const domainDict = useDictItems("domain");
+  const classDict = useDictItems("data_class");
+  const [form, setForm] = useState({
+    node_id: "",
+    domain: "",
+    title: "",
+    template_ref: "",
+    data_class: "internal",
+    fingerprint: "",
+    license: "",
+    record_count: "",
+    change_note: "",
+  });
+  const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const nodeOptions = [
+    { value: "", label: "选择节点" },
+    ...(nodes.data?.items ?? []).map((n) => ({ value: n.node_id, label: n.name ?? n.node_id })),
+  ];
+  const domainOptions = [
+    { value: "", label: "选择领域" },
+    ...(domainDict.data?.items ?? []).map((i) => ({ value: i.item_code, label: i.item_label })),
+  ];
+  const classOptions = [
+    ...(classDict.data?.items ?? []).map((i) => ({ value: i.item_code, label: i.item_label })),
+    ...(classDict.data?.items?.length ? [] : [
+      { value: "public", label: "公开" },
+      { value: "internal", label: "内部" },
+      { value: "high_value", label: "高值" },
+    ]),
+  ];
+
+  const submit = () => {
+    if (!form.node_id) return toast.error("请选择节点");
+    if (!form.domain) return toast.error("请选择领域");
+    if (!/^sha256:[0-9a-f]{64}$/.test(form.fingerprint.trim())) {
+      return toast.error("指纹需为 sha256: 加 64 位小写十六进制");
+    }
+    mutation.mutate(
+      {
+        node_id: form.node_id,
+        domain: form.domain,
+        title: form.title.trim() || null,
+        template_ref: form.template_ref.trim() || null,
+        data_class: form.data_class as "public" | "internal" | "high_value",
+        fingerprint: form.fingerprint.trim(),
+        license: form.license.trim() || null,
+        record_count: form.record_count.trim() ? Number(form.record_count) : null,
+        change_note: form.change_note.trim() || null,
+      },
+      {
+        onSuccess: () => {
+          toast.success("数据集已注册，标识已签发");
+          onClose();
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "注册失败"),
+      },
+    );
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-register-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-register-title">
+            注册数据集
+          </div>
+          <div className="dialog-description">
+            标识由系统按 urn:mat:ds:&lt;节点&gt;:&lt;领域&gt;:&lt;序号&gt; 签发；指纹重复会被拒绝。
+          </div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">节点</div>
+              <Select
+                ariaLabel="节点"
+                value={form.node_id}
+                onChange={(v) => setForm((prev) => ({ ...prev, node_id: v }))}
+                options={nodeOptions}
+                width="w-full"
+                placeholder="选择节点"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">领域</div>
+              <Select
+                ariaLabel="领域"
+                value={form.domain}
+                onChange={(v) => setForm((prev) => ({ ...prev, domain: v }))}
+                options={domainOptions}
+                width="w-full"
+                placeholder="选择领域"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">名称</div>
+            <input className="input" placeholder="数据集名称" value={form.title} onChange={set("title")} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">模板标识（课题 2）</div>
+              <input
+                className="input mono"
+                placeholder="mat.steel.tpl.mechanical@1.2.0"
+                value={form.template_ref}
+                onChange={set("template_ref")}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">数据分级</div>
+              <Select
+                ariaLabel="数据分级"
+                value={form.data_class}
+                onChange={(v) => setForm((prev) => ({ ...prev, data_class: v }))}
+                options={classOptions}
+                width="w-full"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">数据指纹</div>
+            <input
+              className="input mono"
+              placeholder="sha256:…"
+              value={form.fingerprint}
+              onChange={set("fingerprint")}
+            />
+            <div className="text-[11px] text-muted-foreground">
+              高值数据只登记指纹与元数据，不接收明细文件；指纹须为 sha256: 加 64 位十六进制。
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">记录数</div>
+              <input
+                className="input tabular-nums"
+                inputMode="numeric"
+                placeholder="可选"
+                value={form.record_count}
+                onChange={set("record_count")}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">许可</div>
+              <input
+                className="input"
+                placeholder="如 CC BY 4.0 / 内部授权 / 受限"
+                value={form.license}
+                onChange={set("license")}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">变更说明</div>
+            <textarea
+              className="textarea h-16 w-full text-[13px]"
+              placeholder="来源、采集批次或处理说明"
+              value={form.change_note}
+              onChange={set("change_note")}
+            />
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="btn btn-primary" disabled={mutation.isPending} onClick={submit}>
+            {mutation.isPending ? "注册中…" : "确定"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

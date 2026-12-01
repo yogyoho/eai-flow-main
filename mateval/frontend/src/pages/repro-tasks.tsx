@@ -4,9 +4,10 @@
  * GET /api/mateval/repro/tasks?dataset_id&status&page&page_size
  * GET /api/mateval/repro/tasks/{id}/result  任务 + 逐条偏差
  */
-import { RefreshCw, Repeat2, Search } from "lucide-react";
+import { Download, RefreshCw, Repeat2, Search } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { DataTable, TablePagination } from "@/components/eui/data-table";
 import type { DataColumn } from "@/components/eui/data-table";
@@ -14,9 +15,10 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
-import { fmtConf, fmtDateTime, fmtNum, taskStatusInfo, verdictInfo } from "@/lib/format";
-import { useReproResult, useReproTasks } from "@/queries/modules";
-import type { ReproDeviationItem, ReproTaskItem } from "@/queries/modules";
+import { API_BASE, apiDownload } from "@/lib/api";
+import { fmtConf, fmtDateTime, fmtDuration, fmtNum, stageStatusInfo, taskStatusInfo, verdictInfo } from "@/lib/format";
+import { useReproResult, useReproTasks, useReproTimeline } from "@/queries/modules";
+import type { ReproDeviationItem, ReproStageItem, ReproTaskItem } from "@/queries/modules";
 
 const PAGE_SIZE = 15;
 
@@ -148,14 +150,30 @@ export function ReproTasks() {
         title="复现评测"
         subtitle="可信度评价 / 按容差配置复跑样本并回传逐条偏差"
         actions={
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => void navigate("/datasets")}
-          >
-            <RefreshCw />
-            发起复现
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() =>
+                void apiDownload(`${API_BASE}/repro/tasks/export`, "repro-tasks.csv", {
+                  status: applied.status || undefined,
+                })
+                  .then(() => toast.success("复现任务已导出"))
+                  .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"))
+              }
+            >
+              <Download />
+              导出
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => void navigate("/datasets")}
+            >
+              <RefreshCw />
+              发起复现
+            </button>
+          </>
         }
       />
 
@@ -238,6 +256,7 @@ export function ReproTaskDetail() {
   const id = params.id ?? "";
   const [page, setPage] = useState(1);
   const detail = useReproResult(id || undefined);
+  const timeline = useReproTimeline(id || undefined);
   const row = detail.data;
   const deviations = row?.deviations ?? [];
   const pageSize = PAGE_SIZE;
@@ -306,6 +325,67 @@ export function ReproTaskDetail() {
         </div>
       ) : (
         <>
+          <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="text-[13px] font-semibold">执行时间线</span>
+                <span className="text-[12px] text-muted-foreground">
+                  心跳 {timeline.data?.heartbeat_count ?? 0} 次
+                  {timeline.data?.max_interval_seconds != null
+                    ? ` · 最长间隔 ${fmtDuration(timeline.data.max_interval_seconds)}`
+                    : ""}
+                </span>
+                <span className="flex-1" />
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  最近心跳 {fmtDateTime(timeline.data?.last_heartbeat_at ?? row?.heartbeat_at)}
+                </span>
+              </div>
+              {timeline.isLoading ? (
+                <div className="text-[13px] text-muted-foreground">时间线加载中…</div>
+              ) : (timeline.data?.stages ?? []).length === 0 ? (
+                <div className="text-[13px] text-muted-foreground">暂无阶段记录。</div>
+              ) : (
+                <ol className="space-y-3">
+                  {(timeline.data?.stages ?? []).map((stage: ReproStageItem, index) => {
+                    const info = stageStatusInfo(stage.status);
+                    return (
+                      <li key={`${stage.stage}-${index}`} className="relative ml-5 border-l border-border pl-4 last:border-transparent">
+                        <span
+                          className={`absolute top-1 -left-[5px] size-2.5 rounded-full ring-4 ring-main-50 ${
+                            stage.status === "running" ? "bg-main-600" : stage.status === "succeeded" ? "bg-success-500" : "bg-gray-300"
+                          }`}
+                        />
+                        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                          <span className="font-semibold">{stage.stage}</span>
+                          <Pill tone={info.tone}>{info.label}</Pill>
+                          {stage.progress != null && <span className="text-[11px] text-muted-foreground">进度 {Math.round(stage.progress)}%</span>}
+                          <span className="text-[11px] text-muted-foreground tabular-nums">{fmtDateTime(stage.at)}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 text-[13px] font-semibold">心跳与超时</div>
+              <dl className="desc-grid">
+                <dt>心跳次数</dt>
+                <dd className="tabular-nums">{timeline.data?.heartbeat_count ?? 0}</dd>
+                <dt>最近心跳</dt>
+                <dd className="tabular-nums">{fmtDateTime(timeline.data?.last_heartbeat_at ?? row?.heartbeat_at)}</dd>
+                <dt>开始时间</dt>
+                <dd className="tabular-nums">{fmtDateTime(row?.started_at)}</dd>
+                <dt>超时配置</dt>
+                <dd className="tabular-nums">{row?.timeout_minutes ?? "—"} 分钟</dd>
+              </dl>
+              <div className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+                超过 2 个心跳周期未上报视为执行异常，可在复现列表按任务状态发起重跑；偏差明细回传后自动触发复现维度重评。
+              </div>
+            </div>
+          </div>
+
           <div className="mb-4 rounded-lg border border-border bg-card p-4">
             <div className="mb-3 text-[13px] font-semibold">复现信息</div>
             <dl className="desc-grid">

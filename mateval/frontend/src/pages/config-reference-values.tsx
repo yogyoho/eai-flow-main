@@ -5,7 +5,7 @@
  *
  * REL-02 参考值偏差按数据集登记时锁定的参考值版本比对；单位按换算表归一后入库。
  */
-import { BookOpen, Pencil, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Download, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,12 +15,15 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { useDictItems } from "@/queries/dict";
 import {
+  useBatchImportReferenceValues,
   useCreateReferenceValue,
   useDeleteReferenceValue,
   useReferenceValues,
+  useReferenceValueStats,
   useUpdateReferenceValue,
 } from "@/queries/refs";
 import type { ReferenceValueItem } from "@/queries/refs";
@@ -286,9 +289,11 @@ export function ConfigReferenceValues() {
   const [materialSystem, setMaterialSystem] = useState("");
   const [property, setProperty] = useState("");
   const [sourceType, setSourceType] = useState("");
-  const [applied, setApplied] = useState({ material: "", property: "" });
+  const [keywordInput, setKeywordInput] = useState("");
+  const [applied, setApplied] = useState({ material: "", property: "", keyword: "" });
   const [editing, setEditing] = useState<ReferenceValueItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const domains = useDictItems("domain");
   const query = useReferenceValues({
@@ -297,12 +302,39 @@ export function ConfigReferenceValues() {
     domain: domain || undefined,
     materialSystem: applied.material || undefined,
     property: applied.property || undefined,
+    sourceType: sourceType || undefined,
+    keyword: applied.keyword || undefined,
   });
+  const stats = useReferenceValueStats();
   const remove = useDeleteReferenceValue();
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
-  const filtered = rows.filter((row) => !sourceType || row.source_type === sourceType);
   const domainMap = new Map((domains.data?.items ?? []).map((d) => [d.item_code, d.item_label]));
+
+  const apply = () => {
+    setApplied({ material: materialSystem.trim(), property: property.trim(), keyword: keywordInput.trim() });
+    setPage(1);
+  };
+
+  const exportValues = () => {
+    const params = new URLSearchParams();
+    if (domain) params.set("domain", domain);
+    if (applied.material) params.set("material_system", applied.material);
+    if (applied.property) params.set("property", applied.property);
+    if (sourceType) params.set("source_type", sourceType);
+    if (applied.keyword) params.set("keyword", applied.keyword);
+    const queryString = params.toString();
+    void apiDownload(
+      `${API_BASE}/rel/reference-values/export${queryString ? `?${queryString}` : ""}`,
+      "reference-values.csv",
+    )
+      .then(() => toast.success("参考值清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
+
+  const sourceSummary = SOURCE_TYPES.filter((item) => (stats.data?.by_source?.[item.value] ?? 0) > 0)
+    .map((item) => `${item.label} ${fmtNum(stats.data?.by_source?.[item.value] ?? 0)}`)
+    .join(" · ");
 
   const columns: DataColumn<ReferenceValueItem>[] = [
     { key: "domain", header: "领域", render: (row) => domainMap.get(row.domain) ?? row.domain },
@@ -393,17 +425,23 @@ export function ConfigReferenceValues() {
         title="参考值库"
         subtitle="规则治理 / 性能指标参考值、不确定度与来源"
         actions={
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => {
-              setEditing(null);
-              setDialogOpen(true);
-            }}
-          >
-            <Plus />
-            新增参考值
-          </button>
+          <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setImportOpen(true)}>
+              <Upload />
+              批量导入
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setEditing(null);
+                setDialogOpen(true);
+              }}
+            >
+              <Plus />
+              新增参考值
+            </button>
+          </>
         }
       />
 
@@ -427,10 +465,7 @@ export function ConfigReferenceValues() {
             value={materialSystem}
             onChange={(e) => setMaterialSystem(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                setApplied({ material: materialSystem.trim(), property: property.trim() });
-                setPage(1);
-              }
+              if (e.key === "Enter") apply();
             }}
           />
           <span className="text-[13px] text-muted-foreground">性能指标：</span>
@@ -440,22 +475,31 @@ export function ConfigReferenceValues() {
             value={property}
             onChange={(e) => setProperty(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                setApplied({ material: materialSystem.trim(), property: property.trim() });
-                setPage(1);
-              }
+              if (e.key === "Enter") apply();
             }}
           />
           <span className="text-[13px] text-muted-foreground">来源类型：</span>
-          <Select ariaLabel="来源类型" value={sourceType} onChange={setSourceType} options={SOURCE_OPTIONS} width="w-[110px]" />
-          <button
-            type="button"
-            className="btn btn-primary h-8"
-            onClick={() => {
-              setApplied({ material: materialSystem.trim(), property: property.trim() });
+          <Select
+            ariaLabel="来源类型"
+            value={sourceType}
+            onChange={(v) => {
+              setSourceType(v);
               setPage(1);
             }}
-          >
+            options={SOURCE_OPTIONS}
+            width="w-[110px]"
+          />
+          <input
+            className="input w-[200px]"
+            placeholder="标准号 / DOI / 模板字段"
+            value={keywordInput}
+            onChange={(e) => setKeywordInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") apply();
+            }}
+          />
+          <button type="button" className="btn btn-primary h-8" onClick={apply}>
+            <Search className="size-3.5" />
             查询
           </button>
           <button
@@ -466,26 +510,41 @@ export function ConfigReferenceValues() {
               setMaterialSystem("");
               setProperty("");
               setSourceType("");
-              setApplied({ material: "", property: "" });
+              setKeywordInput("");
+              setApplied({ material: "", property: "", keyword: "" });
               setPage(1);
             }}
           >
             重置
           </button>
         </div>
-        <div className="mt-2 text-[11px] text-muted-foreground">
-          REL-02 参考值偏差按数据集登记时锁定的参考值版本比对；参考值变更须经审批，单位按换算表归一后入库。
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-muted-foreground">
+            REL-02 参考值偏差按数据集登记时锁定的参考值版本比对；参考值变更须经审批，单位按换算表归一后入库。
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportValues}>
+              <Download />
+              导出
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
           <div className="text-[13px] font-semibold">参考值</div>
-          <span className="text-[12px] text-muted-foreground">共 {total} 条</span>
+          <span className="text-[12px] text-muted-foreground">
+            共 {fmtNum(stats.data?.all ?? total)} 条{sourceSummary ? ` · ${sourceSummary}` : ""}
+          </span>
+          <span className="flex-1" />
+          <span className="text-[11px] text-muted-foreground">
+            最近入库 {fmtDateTime(stats.data?.updated_at)}
+          </span>
         </div>
         <DataTable
           columns={columns}
-          rows={filtered}
+          rows={rows}
           loading={query.isLoading}
           rowKey={(row) => String(row.id)}
           empty={
@@ -509,6 +568,134 @@ export function ConfigReferenceValues() {
           }}
         />
       )}
+      {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
+    </div>
+  );
+}
+
+const IMPORT_SAMPLE = `[
+  {
+    "domain": "frontier",
+    "material_system": "GH4169 高温合金",
+    "property": "持久寿命",
+    "value": 32,
+    "uncertainty": 2.1,
+    "unit": "h",
+    "conditions": { "temperature": "980℃", "stress": "120 MPa" },
+    "template_field": "stress_rupture.life_h",
+    "source_type": "standard",
+    "source_ref": "GB/T 2039-2012"
+  }
+]`;
+
+type ImportRow = {
+  domain: string;
+  material_system: string;
+  property: string;
+  value: number;
+  uncertainty?: number;
+  unit: string;
+  conditions?: Record<string, unknown>;
+  template_field?: string;
+  source_type: string;
+  source_ref: string;
+  valid_from?: string;
+  valid_to?: string;
+};
+
+/** 批量导入：粘贴 JSON 数组，逐行入库；重复与非法行按行回传原因，不阻塞其余行。 */
+function ImportDialog({ onClose }: { onClose: () => void }) {
+  const batch = useBatchImportReferenceValues();
+  const [text, setText] = useState("");
+  const [rejected, setRejected] = useState<Array<{ row: number; message?: string }>>([]);
+
+  const submit = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      toast.error("内容不是合法 JSON");
+      return;
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      toast.error("需要一个非空的 JSON 数组");
+      return;
+    }
+    if (parsed.length > 500) {
+      toast.error("单次最多导入 500 条");
+      return;
+    }
+    batch.mutate(parsed as ImportRow[], {
+      onSuccess: (data) => {
+        setRejected(data.rejected ?? []);
+        if ((data.rejected ?? []).length === 0) {
+          toast.success(`已导入 ${data.created} 条参考值`);
+          onClose();
+        } else {
+          toast.warning(`已导入 ${data.created} 条，${data.rejected.length} 条被拒绝`);
+        }
+      },
+      onError: (error) => toast.error(error instanceof Error ? error.message : "批量导入失败"),
+    });
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-import-rv">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-import-rv">
+            批量导入参考值
+          </div>
+          <div className="dialog-description">
+            粘贴 JSON 数组，单次最多 500 条；同域/材料体系/指标/来源号/条件组合重复的行会被拒绝并列出。
+          </div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="label text-[13px]">JSON 数组</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-text ml-auto"
+                onClick={() => setText(IMPORT_SAMPLE)}
+              >
+                填入示例
+              </button>
+            </div>
+            <textarea
+              className="input mono min-h-[200px] w-full text-[12px]"
+              placeholder={IMPORT_SAMPLE}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              spellCheck={false}
+            />
+          </div>
+          {rejected.length > 0 && (
+            <div className="rounded-lg border border-error-200 bg-error-50 p-3 text-[12px] text-error-800">
+              <div className="mb-1 font-semibold">被拒绝的行</div>
+              <ul className="space-y-1">
+                {rejected.map((item) => (
+                  <li key={item.row}>
+                    第 {item.row} 行：{item.message ?? "校验失败"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            关闭
+          </button>
+          <button type="button" className="btn btn-primary" disabled={batch.isPending} onClick={submit}>
+            {batch.isPending ? "导入中…" : "开始导入"}
+          </button>
+        </div>
+        <button type="button" className="btn btn-ghost btn-icon-sm absolute top-2 right-2" onClick={onClose} aria-label="关闭">
+          <X />
+        </button>
+      </div>
     </div>
   );
 }

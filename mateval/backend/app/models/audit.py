@@ -126,3 +126,28 @@ class MevProofChain(Base):
         sa.UniqueConstraint("hash", name="uk_proof_hash"),
         sa.Index("idx_proof_target", "target_type", "target_id", "seq"),
     )
+
+
+class MevProofBundle(Base):
+    """存证证据包登记（§9.3 `GET /trace/proofs/{id}`）：整包在对象存储，库内只存可追溯的定位与结论。
+
+    只追加不更新：同一目标每次校验生成新的 proof_id，便于按时间回看当时链区间的校验结论。
+    """
+
+    __tablename__ = "mev_proof_bundle"
+
+    proof_id = sa.Column(sa.Text, primary_key=True)
+    target_type = sa.Column(sa.Text, nullable=False)
+    target_id = sa.Column(sa.Text, nullable=False)
+    from_seq = sa.Column(sa.BigInteger, nullable=False)
+    to_seq = sa.Column(sa.BigInteger, nullable=False)
+    chain_verified = sa.Column(sa.Boolean, nullable=False)
+    head_hash_ok = sa.Column(sa.Boolean, nullable=False)
+    verified = sa.Column(sa.Boolean, nullable=False)
+    anchor_count = sa.Column(sa.Integer, nullable=False, server_default=sa.text("0"))
+    object_key = sa.Column(sa.Text, nullable=False)
+    object_fingerprint = sa.Column(sa.Text)
+    created_by = sa.Column(sa.Uuid)
+    created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (sa.Index("idx_proof_bundle_target", "target_type", "target_id", "created_at"),)

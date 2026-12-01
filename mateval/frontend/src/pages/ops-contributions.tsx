@@ -6,7 +6,7 @@
  *
  * 贡献分按自然月结算；门控命中的生效报告 q=0，贡献分记 0 且不计入结算。
  */
-import { Calculator, HandCoins, RefreshCw, X } from "lucide-react";
+import { Calculator, Download, HandCoins, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -16,9 +16,10 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum, fmtScore, gradeTone } from "@/lib/format";
 import { useDatasets } from "@/queries/datasets";
-import { useContributions, useNodes, useRecomputeContributions } from "@/queries/ops";
+import { useContributions, useContributionsSummary, useNodes, useRecomputeContributions } from "@/queries/ops";
 import type { ContributionItem } from "@/queries/ops";
 
 const PAGE_SIZE = 20;
@@ -50,16 +51,27 @@ export function OpsContributions() {
     period: appliedPeriod || undefined,
   });
   const datasets = useDatasets({ page: 1, pageSize: 200 });
+  const summary = useContributionsSummary({ nodeId: nodeId || undefined, period: appliedPeriod || undefined });
   const recompute = useRecomputeContributions();
 
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const datasetTitles = new Map((datasets.data?.items ?? []).map((d) => [d.dataset_id, d.title]));
   const nodeNames = new Map((nodes.data?.items ?? []).map((n) => [n.node_id, n.name ?? n.node_id]));
+  const topNodeName = summary.data?.top_node ? (nodeNames.get(summary.data.top_node.node_id) ?? summary.data.top_node.node_id) : null;
 
-  const pageScore = rows.reduce((sum, row) => sum + Number(row.score ?? 0), 0);
-  const pageNodes = new Set(rows.map((row) => row.node_id)).size;
-  const pageDatasets = new Set(rows.map((row) => row.dataset_id)).size;
+  const exportRows = () => {
+    const params = new URLSearchParams();
+    if (nodeId) params.set("node_id", nodeId);
+    if (appliedPeriod) params.set("period", appliedPeriod);
+    const queryString = params.toString();
+    void apiDownload(
+      `${API_BASE}/ops/contributions/export${queryString ? `?${queryString}` : ""}`,
+      "mateval-contributions.csv",
+    )
+      .then(() => toast.success("贡献明细已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const columns: DataColumn<ContributionItem>[] = [
     {
@@ -134,25 +146,47 @@ export function OpsContributions() {
         title="贡献计量"
         subtitle="运营 / 各节点数据集的复用、引用、下载与模型增益贡献计量"
         actions={
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setRecomputeOpen(true)}>
-            <RefreshCw />
-            重算本期贡献
-          </button>
+          <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportRows}>
+              <Download />
+              导出本期
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setRecomputeOpen(true)}>
+              <RefreshCw />
+              重算本期贡献
+            </button>
+          </>
         }
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="text-[11px] text-muted-foreground">当前页贡献分合计</div>
-          <div className="mt-1 text-xl font-bold tabular-nums">{fmtScore(pageScore)}</div>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="text-[11px] text-muted-foreground">当前页参与节点</div>
-          <div className="mt-1 text-xl font-bold tabular-nums">{pageNodes}</div>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="text-[11px] text-muted-foreground">当前页数据集</div>
-          <div className="mt-1 text-xl font-bold tabular-nums">{pageDatasets}</div>
+      <div className="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="grid grid-cols-2 divide-x divide-border lg:grid-cols-4">
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">{fmtScore(summary.data?.total_score ?? 0)}</div>
+            <div className="text-[11px] text-muted-foreground">本期总贡献分</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(summary.data?.nodes ?? 0)}</div>
+            <div className="text-[11px] text-muted-foreground">参与节点 · {fmtNum(summary.data?.datasets ?? 0)} 个数据集</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="truncate text-lg font-bold leading-tight">{topNodeName ?? "—"}</div>
+            <div className="truncate text-[11px] text-muted-foreground">
+              Top 节点{summary.data?.top_node ? ` · ${summary.data.top_node.node_id}` : ""}
+            </div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">
+              {summary.data?.change_pct === null || summary.data?.change_pct === undefined
+                ? "—"
+                : `${summary.data.change_pct > 0 ? "+" : ""}${summary.data.change_pct}%`}
+            </div>
+            <div className="truncate text-[11px] text-muted-foreground">
+              {summary.data?.previous
+                ? `较上期 ${summary.data.previous.period}（${fmtScore(summary.data.previous.total_score)}）`
+                : "较上期 · 无上期数据"}
+            </div>
+          </div>
         </div>
       </div>
 

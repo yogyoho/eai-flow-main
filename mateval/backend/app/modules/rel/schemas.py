@@ -49,6 +49,12 @@ class ReferenceValueCreate(BaseModel):
     valid_to: date | None = None
 
 
+class ReferenceValueBatchIn(BaseModel):
+    """批量导入参考值：逐行校验，重复/非法行整批拒绝并回传原因。"""
+
+    items: list[ReferenceValueCreate] = Field(min_length=1, max_length=500)
+
+
 class ReferenceValueUpdate(BaseModel):
     id: int
     value: float | None = None

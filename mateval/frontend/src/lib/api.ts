@@ -108,8 +108,56 @@ export async function apiDelete<T>(path: string, body?: unknown): Promise<T> {
   });
 }
 
-function newIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+/**
+ * 下载文件（GET）：带 cookie 会话与 CSRF 无关（只读）；失败按统一信封抛错。
+ * 返回服务端 Content-Disposition 里的文件名（缺省用 fallbackName）。
+ */
+export async function apiDownload(path: string, fallbackName: string, params?: Record<string, QueryValue>): Promise<string> {
+  let url = path;
+  if (params) {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value === null || value === undefined || value === "") continue;
+      search.set(key, String(value));
+    }
+    const qs = search.toString();
+    if (qs) url = `${path}?${qs}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, { method: "GET", credentials: "include" });
+  } catch (cause) {
+    throw new ApiError("网络请求失败，请稍后重试", { status: 0, details: cause });
+  }
+  if (res.status === 401) {
+    throw new UnauthorizedApiError(undefined, res.headers.get("x-trace-id") ?? undefined);
+  }
+  if (!res.ok) {
+    let message = `下载失败（HTTP ${res.status}）`;
+    try {
+      const envelope = (await res.json()) as Envelope<unknown>;
+      message = envelope.message || message;
+    } catch {
+      // 非 JSON 错误体：沿用 HTTP 状态
+    }
+    throw new ApiError(message, { status: res.status });
+  }
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const filename = match?.[1] ? decodeURIComponent(match[1]) : fallbackName;
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+  return filename;
+}
+
+function newIdempotencyKey(): string {  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
   return `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;

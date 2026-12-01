@@ -7,9 +7,10 @@
  *
  * 门控命中的数据集保留排名并标红，但不进入交易用价值榜；评价受限的数据集不计价值分。
  */
-import { BarChart3, ListOrdered, Trophy } from "lucide-react";
+import { BarChart3, Download, ListOrdered, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 import { DataTable, TablePagination } from "@/components/eui/data-table";
 import type { DataColumn } from "@/components/eui/data-table";
@@ -17,7 +18,7 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
-import { fmtConf, fmtScore, gradeDistColor, gradeLabel, gradeTone } from "@/lib/format";
+import { fmtConf, fmtScore, gradeDistColor, gradeLabel, gradeTone, scenarioLabel } from "@/lib/format";
 import { useDatasets } from "@/queries/datasets";
 import { useEvalReports } from "@/queries/eval";
 import type { ReportItem } from "@/queries/eval";
@@ -141,6 +142,45 @@ export function Leaderboard() {
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const topRows = rows.slice(0, 10);
   const maxScore = Math.max(...topRows.map((row) => Number(row.report.total_score ?? 0)), 0.0001);
+  const newCount = rows.filter((row) => row.delta === undefined).length;
+  const changedCount = rows.filter((row) => row.delta !== undefined && Math.abs(row.delta) >= 0.0005).length;
+
+  /**
+   * 导出榜单：后端未提供榜单聚合端点（榜单由报告按数据集归并后排序），
+   * 因此按当前筛选与排序在前端生成 CSV，口径与表格一致。
+   */
+  const exportBoard = () => {
+    if (rows.length === 0) {
+      toast.error("当前筛选下没有可导出的榜单数据");
+      return;
+    }
+    const header = ["排名", "数据集标识", "数据集名称", "节点", "领域", "总分", "等级", "受限", "价值分", "价值场景", "置信度", "较上期"];
+    const lines = rows.map((row) => [
+      row.rank,
+      row.report.dataset_id ?? "",
+      row.datasetTitle,
+      row.nodeName ?? "",
+      row.domain ?? "",
+      row.report.total_score ?? "",
+      row.report.grade ?? "",
+      row.report.limited ? "是" : "否",
+      tab === "trust" ? "" : (row.value?.value_score ?? ""),
+      tab === "trust" ? "" : scenarioLabel(row.value?.scenario),
+      tab === "trust" ? (row.report.confidence ?? "") : (row.value?.confidence ?? ""),
+      row.delta === undefined ? "" : row.delta.toFixed(3),
+    ]);
+    const csv = [header, ...lines]
+      .map((cells) => cells.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
+      .join("\r\n");
+    const blob = new Blob([`\ufeff${csv}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mateval-leaderboard-${tab}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success(`榜单已导出：${TABS.find((item) => item.value === tab)?.label ?? ""} · ${rows.length} 个数据集`);
+  };
 
   const columns: DataColumn<BoardRow>[] = [
     {
@@ -210,12 +250,13 @@ export function Leaderboard() {
       headerClassName: "text-right",
       className: "px-3 py-2 text-right tabular-nums",
       render: (row) =>
-        tab === "trust" ? (
-          <span className="text-muted-foreground">—</span>
-        ) : row.value?.value_score === null || row.value?.value_score === undefined ? (
+        row.value?.value_score === null || row.value?.value_score === undefined ? (
           <Pill tone="gray">不可评</Pill>
         ) : (
-          fmtScore(row.value.value_score)
+          <div>
+            <div className="font-medium tabular-nums">{fmtScore(row.value.value_score)}</div>
+            <div className="text-[11px] text-muted-foreground">{scenarioLabel(row.value.scenario)}</div>
+          </div>
         ),
     },
     {
@@ -279,15 +320,20 @@ export function Leaderboard() {
         actions={
           <>
             <Pill tone="main">入榜 {total}</Pill>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/eval/reports")}>
-              查看报告
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportBoard}>
+              <Download />
+              导出榜单
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/datasets")}>
+              <BarChart3 />
+              发起评价
             </button>
           </>
         }
       />
 
-      <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
           <span className="text-[13px] text-muted-foreground">领域：</span>
           <Select
             ariaLabel="榜单领域"
@@ -311,25 +357,35 @@ export function Leaderboard() {
             width="w-[170px]"
           />
           <span className="flex-1" />
-          <div className="flex items-center gap-1">
-            {TABS.map((item) => (
+          <span className="text-[11px] text-muted-foreground">
+            入榜 {total} · 新上榜 {newCount} · 较上期变动 {changedCount}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center border-b border-border px-3">
+          {TABS.map((item) => {
+            const on = tab === item.value;
+            return (
               <button
                 key={item.value}
                 type="button"
-                className={`btn btn-sm ${tab === item.value ? "btn-primary" : "btn-ghost"}`}
                 onClick={() => {
                   setTab(item.value);
                   setPage(1);
                 }}
+                className={`-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 px-3.5 text-[13px] ${
+                  on ? "border-main-600 font-semibold text-main-600" : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
               >
                 {item.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
+          <span className="ml-auto py-1.5 text-[11px] text-muted-foreground">
+            按报告总分降序，同分按置信度；门控命中的数据集保留排名并标红
+          </span>
         </div>
-        <div className="mt-2 text-[11px] text-muted-foreground">
-          按报告总分降序，同分按置信度；门控命中的数据集保留排名并标红，但不进入交易用价值榜；评价受限的数据集不计价值分。
-          榜单按已加载的前 100 份报告排序。
+        <div className="px-4 py-2 text-[11px] text-muted-foreground">
+          清单按已加载的前 100 份报告聚合，每个数据集取总分最高的一份；评价受限的数据集不计价值分。
         </div>
       </div>
 

@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -276,6 +276,9 @@ async def list_disputes(
     ctx: RequestContext,
     *,
     status: str | None = None,
+    node_id: str | None = None,
+    requested_action: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict], int]:
@@ -285,6 +288,19 @@ async def list_disputes(
     conds = []
     if status:
         conds.append(MevDispute.status == status)
+    if node_id:
+        conds.append(MevDataset.node_id == node_id)
+    if requested_action:
+        conds.append(MevDispute.requested_action == requested_action)
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(
+            or_(
+                MevDispute.dispute_id.ilike(like),
+                MevDispute.report_id.ilike(like),
+                MevDispute.reason.ilike(like),
+            )
+        )
     if node_ids is not None:
         conds.append(MevDataset.node_id.in_(node_ids))
     base = (
@@ -311,7 +327,65 @@ async def list_disputes(
         .scalars()
         .all()
     )
-    return [dump(r) for r in rows], int(total)
+    items = [dump(r) for r in rows]
+    if items:
+        report_ids = {it["report_id"] for it in items}
+        reports = {
+            r.report_id: r
+            for r in (await session.execute(select(MevEvalReport).where(MevEvalReport.report_id.in_(report_ids))))
+            .scalars()
+            .all()
+        }
+        dataset_ids = {r.dataset_id for r in reports.values()}
+        datasets = {}
+        if dataset_ids:
+            datasets = {
+                d.dataset_id: d
+                for d in (await session.execute(select(MevDataset).where(MevDataset.dataset_id.in_(dataset_ids))))
+                .scalars()
+                .all()
+            }
+        for it in items:
+            rep = reports.get(it["report_id"])
+            if rep is not None:
+                ds = datasets.get(rep.dataset_id)
+                it["dataset_id"] = rep.dataset_id
+                it["dataset_title"] = ds.title if ds else rep.dataset_id
+                it["node_id"] = ds.node_id if ds else None
+                it["grade"] = rep.grade
+                it["total_score"] = float(rep.total_score) if rep.total_score is not None else None
+    return items, int(total)
+
+
+async def dispute_stats(session: AsyncSession, request: Any, ctx: RequestContext) -> dict[str, int]:
+    """申诉页签计数（全量口径，按数据范围过滤）。"""
+    node_ids = await scoped_node_ids(session, request, ctx)
+    if node_ids == []:
+        return {
+            "all": 0,
+            "open": 0,
+            "evidence_review": 0,
+            "arbitrating": 0,
+            "resolved": 0,
+            "rejected": 0,
+            "withdrawn": 0,
+        }
+    base = (
+        select(MevDispute.status, func.count())
+        .select_from(MevDispute)
+        .join(MevEvalReport, MevEvalReport.report_id == MevDispute.report_id)
+        .join(MevDataset, MevDataset.dataset_id == MevEvalReport.dataset_id)
+    )
+    if node_ids is not None:
+        base = base.where(MevDataset.node_id.in_(node_ids))
+    base = base.group_by(MevDispute.status)
+    counts = {status: int(n) for status, n in (await session.execute(base)).all()}
+    out = {
+        key: counts.get(key, 0)
+        for key in ("open", "evidence_review", "arbitrating", "resolved", "rejected", "withdrawn")
+    }
+    out["all"] = sum(counts.values())
+    return out
 
 
 async def _dispute_review_records(session: AsyncSession, dispute_id: str) -> list[dict]:
@@ -354,7 +428,19 @@ async def get_dispute(session: AsyncSession, request: Any, ctx: RequestContext, 
     dataset = await _dispute_dataset(session, dispute)
     if node_ids == [] or (node_ids is not None and dataset is not None and dataset.node_id not in node_ids):
         raise not_found(MODULE_OPS, "申诉")
-    return dump(dispute, {"review_records": await _dispute_review_records(session, dispute_id)})
+    report = (
+        await session.execute(select(MevEvalReport).where(MevEvalReport.report_id == dispute.report_id))
+    ).scalar_one_or_none()
+    extra = {
+        "review_records": await _dispute_review_records(session, dispute_id),
+        "dataset_id": dataset.dataset_id if dataset else None,
+        "dataset_title": dataset.title if dataset else None,
+        "node_id": dataset.node_id if dataset else None,
+        "report_grade": report.grade if report else None,
+        "report_status": report.status if report else None,
+        "report_score": float(report.total_score) if report is not None and report.total_score is not None else None,
+    }
+    return dump(dispute, extra)
 
 
 async def evidence_review(session: AsyncSession, ctx: RequestContext, dispute_id: str, req: Any) -> dict[str, Any]:
@@ -524,6 +610,9 @@ async def list_review_tasks(
     *,
     status: str | None = None,
     kind: str | None = None,
+    overdue: bool = False,
+    mine: bool = False,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict], int]:
@@ -535,6 +624,17 @@ async def list_review_tasks(
         conds.append(MevReviewTask.status == status)
     if kind:
         conds.append(MevReviewTask.kind == kind)
+    if overdue:
+        conds.append(MevReviewTask.status.in_(("pending", "assigned")))
+        conds.append(MevReviewTask.sla_due_at < _now())
+    if mine:
+        user_id = _uuid(ctx.user_id) if ctx.user_id else None
+        if user_id is None:
+            return [], 0
+        conds.append(MevReviewTask.assignee_id == user_id)
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(or_(MevReviewTask.title.ilike(like), MevReviewTask.review_id.ilike(like)))
     joins = [
         MevEvalTask.task_id == MevReviewTask.task_id,
         MevDataset.dataset_id == MevEvalTask.dataset_id,
@@ -1083,6 +1183,32 @@ async def list_batch_schedules(
     return [dump(r) for r in rows], int(total)
 
 
+async def batch_schedule_summary(session: AsyncSession, request: Any, ctx: RequestContext) -> dict[str, Any]:
+    """排程统计条（全部/启用/停用）与最近一次执行时间。"""
+    node_ids = await scoped_node_ids(session, request, ctx)
+    if node_ids == []:
+        return {"all": 0, "enabled": 0, "disabled": 0, "last_run_at": None}
+    conds = []
+    if node_ids is not None:
+        conds.append(or_(MevBatchSchedule.node_id.is_(None), MevBatchSchedule.node_id.in_(node_ids)))
+    base = select(
+        func.count(),
+        func.sum(case((MevBatchSchedule.enabled.is_(True), 1), else_=0)),
+        func.max(MevBatchSchedule.last_run_at),
+    ).select_from(MevBatchSchedule)
+    if conds:
+        base = base.where(*conds)
+    total, enabled, last_run = (await session.execute(base)).one()
+    total = int(total or 0)
+    enabled = int(enabled or 0)
+    return {
+        "all": total,
+        "enabled": enabled,
+        "disabled": total - enabled,
+        "last_run_at": _jsonable(last_run),
+    }
+
+
 async def create_batch_schedule(session: AsyncSession, ctx: RequestContext, req: Any) -> dict[str, Any]:
     _validate_cron(req.cron)
     if req.node_id is not None:
@@ -1177,18 +1303,19 @@ def _match_schedule_filter(ds: MevDataset, flt: dict[str, Any]) -> bool:
     return True
 
 
-async def run_batch_schedule(
-    session: AsyncSession, request: Any, ctx: RequestContext, schedule_id: int
-) -> dict[str, Any]:
-    """手动"立即运行"：对筛选命中的数据集批量建评价任务，限流 200。"""
-    schedule = (
-        await session.execute(select(MevBatchSchedule).where(MevBatchSchedule.id == schedule_id))
-    ).scalar_one_or_none()
-    if schedule is None:
-        raise not_found(MODULE_OPS, "批量排程")
-    node_ids = await scoped_node_ids(session, request, ctx)
-    if node_ids == []:
-        return {"schedule_id": schedule_id, "created": 0, "task_ids": [], "skipped": [], "limit": BATCH_RUN_LIMIT}
+async def _batch_create_tasks(
+    session: AsyncSession,
+    ctx: RequestContext,
+    *,
+    node_ids: list[str] | None,
+    node_id: str | None,
+    flt: dict[str, Any],
+    scope: list[str] | None,
+) -> tuple[list[str], list[dict]]:
+    """批量建评价任务（排程立即运行与节点批量评价共用）：返回 (created, skipped)。
+
+    只取 active 且未被仲裁锁定的数据集；同一数据集已有在途任务时跳过，单条失败不阻断。
+    """
     datasets = (
         (
             await session.execute(
@@ -1196,7 +1323,7 @@ async def run_batch_schedule(
                 .where(
                     MevDataset.status == "active",
                     MevDataset.eval_lock == "none",
-                    *([] if schedule.node_id is None else [MevDataset.node_id == schedule.node_id]),
+                    *([] if node_id is None else [MevDataset.node_id == node_id]),
                     *([] if node_ids is None else [MevDataset.node_id.in_(node_ids)]),
                 )
                 .order_by(MevDataset.dataset_id)
@@ -1223,7 +1350,7 @@ async def run_batch_schedule(
     for ds in datasets:
         if len(created) >= BATCH_RUN_LIMIT:
             break
-        if not _match_schedule_filter(ds, schedule.filter if isinstance(schedule.filter, dict) else {}):
+        if not _match_schedule_filter(ds, flt):
             continue
         if ds.dataset_id in active_ds:
             skipped.append({"dataset_id": ds.dataset_id, "reason": "已有进行中的评价任务"})
@@ -1232,9 +1359,7 @@ async def run_batch_schedule(
             task = await engine_create_task(
                 session,
                 dataset_id=ds.dataset_id,
-                scope=schedule.scope
-                if isinstance(schedule.scope, list) and schedule.scope
-                else ["TRU", "GEN", "REL", "REP", "AIU"],
+                scope=scope if isinstance(scope, list) and scope else ["TRU", "GEN", "REL", "REP", "AIU"],
                 trigger_type="manual",
                 priority="low",
                 requested_by=ctx.user_id,
@@ -1243,6 +1368,29 @@ async def run_batch_schedule(
             active_ds.add(ds.dataset_id)
         except Exception as exc:  # noqa: BLE001 —— 批量场景单条失败不阻断
             skipped.append({"dataset_id": ds.dataset_id, "reason": str(exc)[:200]})
+    return created, skipped
+
+
+async def run_batch_schedule(
+    session: AsyncSession, request: Any, ctx: RequestContext, schedule_id: int
+) -> dict[str, Any]:
+    """手动"立即运行"：对筛选命中的数据集批量建评价任务，限流 200。"""
+    schedule = (
+        await session.execute(select(MevBatchSchedule).where(MevBatchSchedule.id == schedule_id))
+    ).scalar_one_or_none()
+    if schedule is None:
+        raise not_found(MODULE_OPS, "批量排程")
+    node_ids = await scoped_node_ids(session, request, ctx)
+    if node_ids == []:
+        return {"schedule_id": schedule_id, "created": 0, "task_ids": [], "skipped": [], "limit": BATCH_RUN_LIMIT}
+    created, skipped = await _batch_create_tasks(
+        session,
+        ctx,
+        node_ids=node_ids,
+        node_id=schedule.node_id,
+        flt=schedule.filter if isinstance(schedule.filter, dict) else {},
+        scope=schedule.scope if isinstance(schedule.scope, list) else None,
+    )
     schedule.last_run_at = _now()
     await audit.record(
         session,
@@ -1254,6 +1402,46 @@ async def run_batch_schedule(
     await session.commit()
     return {
         "schedule_id": schedule_id,
+        "created": len(created),
+        "task_ids": created,
+        "skipped": skipped,
+        "limit": BATCH_RUN_LIMIT,
+    }
+
+
+async def batch_eval_node(
+    session: AsyncSession, request: Any, ctx: RequestContext, node_id: str, req: Any
+) -> dict[str, Any]:
+    """节点批量评价（§9.3 `POST /ops/nodes/{id}/batch-eval`）：对该节点下可评价数据集建任务。
+
+    与排程立即运行同一套口径（active、未锁定、无在途任务），限流 200；空范围直接返回 0。
+    """
+    from app.models.lineage import MevNodeRegistry
+
+    node = (
+        await session.execute(select(MevNodeRegistry).where(MevNodeRegistry.node_id == node_id))
+    ).scalar_one_or_none()
+    if node is None:
+        raise not_found(MODULE_OPS, "节点")
+    await _require_dataset_node_scope(session, request, ctx, node_id)
+    created, skipped = await _batch_create_tasks(
+        session,
+        ctx,
+        node_ids=None,
+        node_id=node_id,
+        flt=req.filter if isinstance(req.filter, dict) else {},
+        scope=list(req.scope or []),
+    )
+    await audit.record(
+        session,
+        action="node.batch_eval",
+        target_type="node",
+        target_id=node_id,
+        detail={"created": len(created), "skipped": len(skipped), "limit": BATCH_RUN_LIMIT},
+    )
+    await session.commit()
+    return {
+        "node_id": node_id,
         "created": len(created),
         "task_ids": created,
         "skipped": skipped,
@@ -1326,7 +1514,79 @@ async def metrics_overview(session: AsyncSession, request: Any, ctx: RequestCont
         "gate_hit_rate": gate_hit_rate,
         "gate_hits_count": gate_hits_count,
         "recompute_avg_deviation": avg_deviation,
+        "recompute_deviation": avg_deviation,
+        "misjudge_rate": await _misjudge_rate(session, request, ctx),
     }
+
+
+async def _misjudge_rate(session: AsyncSession, request: Any, ctx: RequestContext) -> float | None:
+    """GEN 鉴定误判率 = FP ÷ (FP + TN)（人工复核与机器结论冲突为 FP）。无可复核样本返回 None。"""
+    from app.models.gen import MevGenAssay
+
+    node_ids = await scoped_node_ids(session, request, ctx)
+    if node_ids == []:
+        return None
+    conds = [MevGenAssay.reviewed_at.is_not(None), MevGenAssay.reviewed_at >= _now() - timedelta(days=90)]
+    if node_ids is not None:
+        conds.append(MevGenAssay.dataset_id.in_(select(MevDataset.dataset_id).where(MevDataset.node_id.in_(node_ids))))
+    rows = (await session.execute(select(MevGenAssay).where(*conds))).scalars().all()
+    fp = tn = 0
+    for row in rows:
+        decision = row.review_decision if isinstance(row.review_decision, dict) else {}
+        human = str(decision.get("human_verdict") or decision.get("verdict") or "").lower()
+        if not human:
+            continue
+        machine_pos = str(row.verdict or "").lower() in ("suspected", "likely", "generated")
+        human_pos = human in ("suspected", "likely", "generated", "yes", "positive")
+        if human_pos:
+            continue
+        if machine_pos:
+            fp += 1
+        else:
+            tn += 1
+    total = fp + tn
+    return round(fp / total, 4) if total else None
+
+
+async def operator_duration_top(
+    session: AsyncSession, request: Any, ctx: RequestContext, *, days: int = 30, limit: int = 5
+) -> dict[str, Any]:
+    """算子耗时 Top N：近 N 天指标结果按算子聚合平均耗时（含调用次数）。"""
+    from app.models.eval import MevIndicatorResult
+
+    node_ids = await scoped_node_ids(session, request, ctx)
+    if node_ids == []:
+        return {"window_days": days, "items": []}
+    conds = [MevIndicatorResult.computed_at >= _now() - timedelta(days=days)]
+    if node_ids is not None:
+        conds.append(
+            MevIndicatorResult.dataset_id.in_(select(MevDataset.dataset_id).where(MevDataset.node_id.in_(node_ids)))
+        )
+    rows = (
+        await session.execute(
+            select(
+                MevIndicatorResult.operator_id,
+                MevIndicatorResult.operator_version,
+                func.count(),
+                func.avg(MevIndicatorResult.duration_ms),
+                func.max(MevIndicatorResult.duration_ms),
+            )
+            .where(*conds)
+            .group_by(MevIndicatorResult.operator_id, MevIndicatorResult.operator_version)
+        )
+    ).all()
+    items = [
+        {
+            "operator_id": operator_id,
+            "operator_version": version,
+            "calls": int(calls),
+            "avg_duration_ms": round(float(avg_ms), 1) if avg_ms is not None else 0.0,
+            "max_duration_ms": int(max_ms) if max_ms is not None else 0,
+        }
+        for operator_id, version, calls, avg_ms, max_ms in rows
+    ]
+    items.sort(key=lambda x: x["avg_duration_ms"], reverse=True)
+    return {"window_days": days, "items": items[:limit]}
 
 
 async def gate_hits_stats(session: AsyncSession, request: Any, ctx: RequestContext) -> dict[str, Any]:
@@ -1362,10 +1622,17 @@ async def list_audit_logs(
     action: str | None = None,
     target_type: str | None = None,
     target_id: str | None = None,
+    trace_id: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict], int]:
     conds = []
+    if occurred_from is not None:
+        conds.append(MevAuditLog.occurred_at >= occurred_from)
+    if occurred_to is not None:
+        conds.append(MevAuditLog.occurred_at <= occurred_to)
     if actor_id:
         u = _uuid(actor_id)
         conds.append(MevAuditLog.actor_id == u if u else MevAuditLog.actor_name == actor_id)
@@ -1375,6 +1642,8 @@ async def list_audit_logs(
         conds.append(MevAuditLog.target_type == target_type)
     if target_id:
         conds.append(MevAuditLog.target_id == target_id)
+    if trace_id:
+        conds.append(MevAuditLog.trace_id.ilike(f"%{trace_id}%"))
     base = select(MevAuditLog)
     count_base = select(func.count()).select_from(MevAuditLog)
     if conds:
@@ -1396,14 +1665,15 @@ async def list_audit_logs(
 
 
 async def export_audit_logs(session: AsyncSession, ctx: RequestContext, filters: dict[str, Any]) -> list[dict]:
-    """导出 JSON（上限 10000 条）；导出行为本身记审计，与业务同事务。"""
+    """导出快照（上限 10000 条）；导出行为本身记审计，与业务同事务。"""
     items, _total = await list_audit_logs(session, page=1, page_size=10000, **filters)
+    recorded = {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in filters.items() if v not in (None, "")}
     await audit.record(
         session,
         action="audit.export",
         target_type="audit_log",
         target_id=None,
-        detail={"filters": {k: v for k, v in filters.items() if v}, "count": len(items)},
+        detail={"filters": recorded, "count": len(items)},
     )
     await session.commit()
     return items
@@ -1448,25 +1718,32 @@ async def ops_dashboard(session: AsyncSession, request: Any, ctx: RequestContext
 
     metrics = await metrics_overview(session, request, ctx)
 
-    # 近 30 天趋势：labels = 最近 30 天（含今天），series 成功/失败
+    # 近 30 天趋势（原型：评价任务 / 发布报告）：按天聚合创建任务数与发布报告数
     tasks = await _task_window_rows(session, request, ctx, days=30)
     today = _now().date()
     labels = [(today - timedelta(days=29 - i)).isoformat() for i in range(30)]
-    ok_map = {lab: 0 for lab in labels}
-    fail_map = {lab: 0 for lab in labels}
+    task_map = {lab: 0 for lab in labels}
+    report_map = {lab: 0 for lab in labels}
     for t in tasks:
         lab = t.created_at.date().isoformat() if t.created_at is not None else None
-        if lab not in ok_map:
-            continue
-        if t.status == "succeeded":
-            ok_map[lab] += 1
-        elif t.status in ("failed", "timeout", "cancelled"):
-            fail_map[lab] += 1
+        if lab in task_map:
+            task_map[lab] += 1
+    if node_ids != []:
+        r_conds = [MevEvalReport.published_at >= _now() - timedelta(days=30), MevEvalReport.status == "published"]
+        if node_ids is not None:
+            r_conds.append(
+                MevEvalReport.dataset_id.in_(select(MevDataset.dataset_id).where(MevDataset.node_id.in_(node_ids)))
+            )
+        published = (await session.execute(select(MevEvalReport.published_at).where(*r_conds))).scalars().all()
+        for ts in published:
+            lab = ts.date().isoformat() if ts is not None else None
+            if lab in report_map:
+                report_map[lab] += 1
     trend = {
         "labels": labels,
         "series": [
-            {"name": "成功", "data": [ok_map[lab] for lab in labels]},
-            {"name": "失败", "data": [fail_map[lab] for lab in labels]},
+            {"name": "评价任务", "data": [task_map[lab] for lab in labels]},
+            {"name": "发布报告", "data": [report_map[lab] for lab in labels]},
         ],
     }
 
@@ -1490,6 +1767,97 @@ async def ops_dashboard(session: AsyncSession, request: Any, ctx: RequestContext
         "pending_reviews": int(pending_reviews),
         "overdue_reviews": int(overdue_reviews),
     }
+
+    # 我的待办明细（原型工作台逐条列出）：复核任务、待仲裁申诉、待确认解释。
+    todo_items: list[dict] = []
+    review_conds = [MevReviewTask.status.in_(("pending", "assigned"))]
+    if node_ids is not None:
+        review_conds.append(
+            MevReviewTask.target_id.in_(
+                select(MevEvalReport.report_id)
+                .join(MevDataset, MevDataset.dataset_id == MevEvalReport.dataset_id)
+                .where(MevDataset.node_id.in_(node_ids))
+            )
+        )
+    review_rows = (
+        (
+            await session.execute(
+                select(MevReviewTask)
+                .where(*review_conds)
+                .order_by(MevReviewTask.sla_due_at.asc().nulls_last())
+                .limit(5)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for rt in review_rows:
+        overdue_flag = rt.sla_due_at is not None and rt.sla_due_at < _now()
+        todo_items.append(
+            {
+                "tag": "复核超时" if overdue_flag else "待复核",
+                "tone": "err" if overdue_flag else "warn",
+                "title": rt.title,
+                "link": f"/reviews/{rt.review_id}",
+                "action_label": "去复核",
+                "at": _jsonable(rt.created_at),
+            }
+        )
+    dispute_conds = [MevDispute.status.in_(OPEN_STATUSES)]
+    if node_ids is not None:
+        dispute_conds.append(
+            MevDispute.report_id.in_(
+                select(MevEvalReport.report_id)
+                .join(MevDataset, MevDataset.dataset_id == MevEvalReport.dataset_id)
+                .where(MevDataset.node_id.in_(node_ids))
+            )
+        )
+    dispute_rows = (
+        (
+            await session.execute(
+                select(MevDispute).where(*dispute_conds).order_by(MevDispute.created_at.desc()).limit(5)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for dp in dispute_rows:
+        todo_items.append(
+            {
+                "tag": "证据审核" if dp.status in ("open", "evidence_review") else "仲裁中",
+                "tone": "warn",
+                "title": f"申诉 {dp.dispute_id} · {dp.reason[:80]}",
+                "link": f"/disputes/{dp.dispute_id}",
+                "action_label": "去处理",
+                "at": _jsonable(dp.created_at),
+            }
+        )
+    confirm_conds = [MevEvalReport.status == "in_review", MevEvalReport.explanation.is_not(None)]
+    if node_ids is not None:
+        confirm_conds.append(
+            MevEvalReport.dataset_id.in_(select(MevDataset.dataset_id).where(MevDataset.node_id.in_(node_ids)))
+        )
+    confirm_rows = (
+        (
+            await session.execute(
+                select(MevEvalReport).where(*confirm_conds).order_by(MevEvalReport.created_at.desc()).limit(5)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for rp in confirm_rows:
+        todo_items.append(
+            {
+                "tag": "待确认",
+                "tone": "info",
+                "title": f"报告 {rp.report_id} 的解释与整改建议待确认",
+                "link": f"/eval/reports/{rp.report_id}",
+                "action_label": "去确认",
+                "at": _jsonable(rp.created_at),
+            }
+        )
+    todos["items"] = todo_items[:8]
 
     # 告警：出箱死信 + 复核超时 + 申诉超 SLA
     alerts: list[dict] = []
@@ -1582,3 +1950,486 @@ async def ops_dashboard(session: AsyncSession, request: Any, ctx: RequestContext
         "todos": todos,
         "alerts": alerts,
     }
+
+
+# —— 人工复核工作台：列表、上下文与批量认领/转派（原型 reviews）。
+
+
+async def list_review_tasks_enriched(
+    session: AsyncSession,
+    request: Any,
+    ctx: RequestContext,
+    *,
+    status: str | None = None,
+    kind: str | None = None,
+    overdue: bool = False,
+    mine: bool = False,
+    keyword: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[dict], int]:
+    """复核列表：补数据集标题、等级/可信度、SLA 剩余与超时标记。"""
+    items, total = await list_review_tasks(
+        session,
+        request,
+        ctx,
+        status=status,
+        kind=kind,
+        overdue=overdue,
+        mine=mine,
+        keyword=keyword,
+        page=page,
+        page_size=page_size,
+    )
+    now = _now()
+    titles = await _review_target_titles(session, items)
+    for it in items:
+        it.update(titles.get(it["target_id"], {}))
+        due = _parse_dt(it.get("sla_due_at"))
+        if due and it.get("status") in ("pending", "assigned"):
+            it["overdue"] = due < now
+            it["sla_remaining_hours"] = round((due - now).total_seconds() / 3600, 1)
+        else:
+            it["overdue"] = False
+            it["sla_remaining_hours"] = None
+    return items, total
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+async def _review_target_titles(session: AsyncSession, items: list[dict]) -> dict[str, dict]:
+    """按 target_id 批量取报告等级/可信度与数据集标题（避免逐条查询）。"""
+    report_ids = {it["target_id"] for it in items if it.get("target_type") in ("report", "eval_report")}
+    task_ids = {it["task_id"] for it in items if it.get("task_id")}
+    out: dict[str, dict] = {}
+    reports: dict[str, Any] = {}
+    if report_ids:
+        reports = {
+            r.report_id: r
+            for r in (await session.execute(select(MevEvalReport).where(MevEvalReport.report_id.in_(report_ids))))
+            .scalars()
+            .all()
+        }
+        dataset_ids = {r.dataset_id for r in reports.values()}
+        datasets = {}
+        if dataset_ids:
+            datasets = {
+                d.dataset_id: d
+                for d in (await session.execute(select(MevDataset).where(MevDataset.dataset_id.in_(dataset_ids))))
+                .scalars()
+                .all()
+            }
+        for rid, r in reports.items():
+            ds = datasets.get(r.dataset_id)
+            out[rid] = {
+                "target_title": ds.title if ds else r.dataset_id,
+                "dataset_id": r.dataset_id,
+                "grade": r.grade,
+                "total_score": float(r.total_score) if r.total_score is not None else None,
+                "confidence": float(r.confidence) if r.confidence is not None else None,
+                "coverage": float(r.coverage) if r.coverage is not None else None,
+                "target_status": r.status,
+                "limited": bool(r.limited),
+            }
+    if task_ids:
+        tasks = {
+            t.task_id: t
+            for t in (await session.execute(select(MevEvalTask).where(MevEvalTask.task_id.in_(task_ids))))
+            .scalars()
+            .all()
+        }
+        dataset_ids = {t.dataset_id for t in tasks.values()}
+        datasets = {}
+        if dataset_ids:
+            datasets = {
+                d.dataset_id: d
+                for d in (await session.execute(select(MevDataset).where(MevDataset.dataset_id.in_(dataset_ids))))
+                .scalars()
+                .all()
+            }
+        for it in items:
+            tid = it.get("task_id")
+            if tid and tid in tasks and it["target_id"] not in out:
+                t = tasks[tid]
+                ds = datasets.get(t.dataset_id)
+                out[it["target_id"]] = {"target_title": ds.title if ds else t.dataset_id, "dataset_id": t.dataset_id}
+    return out
+
+
+async def review_context(session: AsyncSession, review_id: str) -> dict[str, Any]:
+    """复核上下文聚合：报告摘要 + 待确认项 + 关联指标 + 操作时间线（原型 reviews 详情）。"""
+    review = await get_review_task(session, review_id)
+    summary: dict[str, Any] = {}
+    pending: list[dict] = []
+    samples: list[dict] = []
+    timeline: list[dict] = []
+
+    report = None
+    if review.get("target_type") in ("report", "eval_report"):
+        report = (
+            await session.execute(select(MevEvalReport).where(MevEvalReport.report_id == review["target_id"]))
+        ).scalar_one_or_none()
+    if report is None and review.get("task_id"):
+        report = (
+            await session.execute(select(MevEvalReport).where(MevEvalReport.task_id == review["task_id"]))
+        ).scalar_one_or_none()
+    dataset = None
+    if report is not None:
+        dataset = await session.get(MevDataset, report.dataset_id)
+        summary = {
+            "report_id": report.report_id,
+            "dataset_id": report.dataset_id,
+            "dataset_title": dataset.title if dataset else report.dataset_id,
+            "grade": report.grade,
+            "total_score": float(report.total_score) if report.total_score is not None else None,
+            "confidence": float(report.confidence) if report.confidence is not None else None,
+            "coverage": float(report.coverage) if report.coverage is not None else None,
+            "limited": bool(report.limited),
+            "status": report.status,
+            "gate_hits": report.gate_hits or [],
+            "dim_scores": report.dim_scores or {},
+            "evidence_complete": bool(report.evidence_complete),
+            "published_at": _jsonable(report.published_at),
+            "sample_count": 0,
+            "abnormal_count": 0,
+        }
+        from app.models.eval import MevIndicatorResult
+
+        results = (
+            (
+                await session.execute(
+                    select(MevIndicatorResult)
+                    .where(MevIndicatorResult.task_id == report.task_id)
+                    .order_by(MevIndicatorResult.indicator_id.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        summary["sample_count"] = len(results)
+        for r in results:
+            item = {
+                "result_id": int(r.result_id),
+                "indicator_id": r.indicator_id,
+                "indicator_version": r.indicator_version,
+                "score": float(r.score) if r.score is not None else None,
+                "verdict": r.verdict,
+                "na_flag": bool(r.na_flag),
+                "na_reason": r.na_reason,
+                "audit_required": bool(r.audit_required),
+                "chain_complete": bool(r.chain_complete),
+                "rule_hits": r.rule_hits or [],
+                "computed_at": _jsonable(r.computed_at),
+            }
+            samples.append(item)
+            if item["audit_required"] or item["na_flag"] or (item["score"] is not None and item["score"] < 0.6):
+                pending.append(item)
+        summary["abnormal_count"] = len(pending)
+    elif review.get("task_id"):
+        task = await session.get(MevEvalTask, review["task_id"])
+        if task is not None:
+            dataset = await session.get(MevDataset, task.dataset_id)
+            summary = {
+                "task_id": task.task_id,
+                "dataset_id": task.dataset_id,
+                "dataset_title": dataset.title if dataset else task.dataset_id,
+                "status": task.status,
+                "progress": float(task.progress) if task.progress is not None else None,
+            }
+
+    timeline.append({"at": review.get("created_at"), "event": "复核任务创建", "actor": "system"})
+    if review.get("decided_at"):
+        timeline.append(
+            {
+                "at": review.get("decided_at"),
+                "event": f"复核结论 {review.get('status')}",
+                "actor": str(review.get("decided_by") or ""),
+            }
+        )
+    audit_rows = (
+        (
+            await session.execute(
+                select(MevAuditLog)
+                .where(MevAuditLog.target_type == "review_task", MevAuditLog.target_id == review_id)
+                .order_by(MevAuditLog.occurred_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for row in audit_rows:
+        timeline.append(
+            {
+                "at": _jsonable(row.occurred_at),
+                "event": row.action,
+                "actor": row.actor_name or (str(row.actor_id) if row.actor_id else ""),
+                "detail": row.detail or {},
+            }
+        )
+    return {
+        "review": review,
+        "summary": summary,
+        "pending_items": pending,
+        "samples": samples,
+        "timeline": timeline,
+    }
+
+
+async def bulk_claim_reviews(session: AsyncSession, ctx: RequestContext, review_ids: list[str]) -> dict[str, Any]:
+    """批量认领：pending/assigned → assigned，assignee 置为当前用户。"""
+    if not review_ids:
+        raise biz(MODULE_OPS, 422, 1, "review_ids 不能为空")
+    now = _now()
+    rows = (await session.execute(select(MevReviewTask).where(MevReviewTask.review_id.in_(review_ids)))).scalars().all()
+    claimed = []
+    for row in rows:
+        if row.status in ("pending", "assigned"):
+            row.assignee_id = _uuid(ctx.user_id)
+            row.status = "assigned"
+            claimed.append(row.review_id)
+            await audit.record(
+                session,
+                action="review.claim",
+                target_type="review_task",
+                target_id=row.review_id,
+                detail={"claimed_at": now.isoformat()},
+            )
+    await session.commit()
+    return {"claimed": claimed, "count": len(claimed)}
+
+
+async def assign_review(
+    session: AsyncSession, ctx: RequestContext, review_id: str, assignee_id: str | None, assignee_role: str | None
+) -> dict[str, Any]:
+    """转派：按 assignee_id/assignee_role 转派，未结束的任务状态置 assigned。"""
+    row = (
+        await session.execute(select(MevReviewTask).where(MevReviewTask.review_id == review_id))
+    ).scalar_one_or_none()
+    if row is None:
+        raise not_found(MODULE_OPS, "复核任务")
+    if row.status not in ("pending", "assigned"):
+        raise biz(MODULE_OPS, 409, 5, "复核任务已处理或已关闭", [{"field": "status", "value": row.status}])
+    row.assignee_id = _uuid(assignee_id)
+    row.assignee_role = assignee_role
+    row.status = "assigned"
+    await audit.record(
+        session,
+        action="review.assign",
+        target_type="review_task",
+        target_id=review_id,
+        detail={"assignee_id": assignee_id, "assignee_role": assignee_role},
+    )
+    await session.commit()
+    return dump(row)
+
+
+# —— 节点清单：增强卡片、贡献与删除（原型 ops-nodes / ops-contributions / ops-schedules）。
+
+
+async def list_nodes_enriched(
+    session: AsyncSession, *, page: int = 1, page_size: int = 20, status: str | None = None, keyword: str | None = None
+) -> tuple[list[dict], int]:
+    """节点列表：补数据集数量、有效率、任务等分布与最近活跃时间。"""
+    conds = []
+    if status:
+        conds.append(MevNodeRegistry.status == status)
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(or_(MevNodeRegistry.node_id.ilike(like), MevNodeRegistry.name.ilike(like)))
+    count_q = select(func.count()).select_from(MevNodeRegistry)
+    if conds:
+        count_q = count_q.where(*conds)
+    total = (await session.execute(count_q)).scalar_one()
+    q = select(MevNodeRegistry)
+    if conds:
+        q = q.where(*conds)
+    rows = (
+        (
+            await session.execute(
+                q.order_by(MevNodeRegistry.registered_at.desc()).offset((page - 1) * page_size).limit(page_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    node_ids = {r.node_id for r in rows}
+    ds_counts: dict[str, int] = {}
+    report_counts: dict[str, int] = {}
+    last_active: dict[str, Any] = {}
+    grades: dict[str, dict[str, int]] = {}
+    if node_ids:
+        for node_id, count in (
+            await session.execute(
+                select(MevDataset.node_id, func.count())
+                .where(MevDataset.node_id.in_(node_ids))
+                .group_by(MevDataset.node_id)
+            )
+        ).all():
+            ds_counts[node_id] = int(count)
+        for node_id, count in (
+            await session.execute(
+                select(MevDataset.node_id, func.count())
+                .select_from(MevEvalReport)
+                .join(MevDataset, MevDataset.dataset_id == MevEvalReport.dataset_id)
+                .where(MevDataset.node_id.in_(node_ids), MevEvalReport.status == "published")
+                .group_by(MevDataset.node_id)
+            )
+        ).all():
+            report_counts[node_id] = int(count)
+        for node_id, updated in (
+            await session.execute(
+                select(MevDataset.node_id, func.max(MevDataset.updated_at))
+                .where(MevDataset.node_id.in_(node_ids))
+                .group_by(MevDataset.node_id)
+            )
+        ).all():
+            last_active[node_id] = _jsonable(updated)
+        for node_id, grade, count in (
+            await session.execute(
+                select(MevDataset.node_id, MevEvalReport.grade, func.count())
+                .select_from(MevEvalReport)
+                .join(MevDataset, MevDataset.dataset_id == MevEvalReport.dataset_id)
+                .where(MevDataset.node_id.in_(node_ids), MevEvalReport.status == "published")
+                .group_by(MevDataset.node_id, MevEvalReport.grade)
+            )
+        ).all():
+            grades.setdefault(node_id, {})[grade] = int(count)
+    items = []
+    for r in rows:
+        item = dump(r)
+        item["dataset_count"] = ds_counts.get(r.node_id, 0)
+        item["published_report_count"] = report_counts.get(r.node_id, 0)
+        item["grade_distribution"] = grades.get(r.node_id, {})
+        item["last_active_at"] = last_active.get(r.node_id)
+        token_hash = getattr(r, "agent_token_hash", None)
+        item["token_fingerprint"] = f"{token_hash[:12]}…" if token_hash else None
+        item.pop("agent_token_hash", None)
+        items.append(item)
+    return items, int(total)
+
+
+async def node_stats(session: AsyncSession) -> dict[str, Any]:
+    """节点统计条：总数与状态分布、数据集/生效报告总量、近 24 小时活跃与沉默节点。
+
+    节点尚无独立心跳表，以血缘事件 ``reported_by`` 的近 24 小时上报作为活跃判据；
+    无上报的已接入节点计入 ``stale``（原型“心跳异常”）。
+    """
+    from app.models.lineage import MevLineageEdge
+
+    rows = (await session.execute(select(MevNodeRegistry.status, func.count()).group_by(MevNodeRegistry.status))).all()
+    counts = {status: int(n) for status, n in rows}
+    datasets = (await session.execute(select(func.count()).select_from(MevDataset))).scalar_one()
+    published = (
+        await session.execute(
+            select(func.count())
+            .select_from(MevEvalReport)
+            .where(MevEvalReport.status == "published", MevEvalReport.superseded_by.is_(None))
+        )
+    ).scalar_one()
+    cutoff = _now() - timedelta(hours=24)
+    active_rows = (
+        await session.execute(
+            select(MevLineageEdge.reported_by, func.max(MevLineageEdge.occurred_at))
+            .where(MevLineageEdge.occurred_at >= cutoff)
+            .group_by(MevLineageEdge.reported_by)
+        )
+    ).all()
+    active_nodes = {str(node) for node, _seen in active_rows if node}
+    all_nodes = {node_id for (node_id,) in (await session.execute(select(MevNodeRegistry.node_id))).all()}
+    stale = len(all_nodes - active_nodes)
+    return {
+        "all": sum(counts.values()),
+        **counts,
+        "datasets": int(datasets),
+        "published_reports": int(published),
+        "active_24h": len(active_nodes & all_nodes),
+        "stale": stale,
+    }
+
+
+async def contributions_summary(
+    session: AsyncSession, request: Any, ctx: RequestContext, *, period: str | None = None, node_id: str | None = None
+) -> dict[str, Any]:
+    """本期贡献汇总：总贡献分、参与节点、参与数据集、Top 节点与较上期变化。
+
+    未指定 ``period`` 时取最近一个有贡献记录的结算周期（与原型“本期”一致），
+    避免把历史各期混加进总额。
+    """
+    node_ids = await scoped_node_ids(session, request, ctx)
+    empty: dict[str, Any] = {
+        "period": period,
+        "total_score": 0.0,
+        "nodes": 0,
+        "datasets": 0,
+        "top_node": None,
+        "previous": None,
+        "change_pct": None,
+    }
+    if node_ids == []:
+        return empty
+    base_conds = []
+    if node_id:
+        base_conds.append(MevContribution.node_id == node_id)
+    if node_ids is not None:
+        base_conds.append(MevContribution.node_id.in_(node_ids))
+    effective: date | None
+    if period:
+        effective = _parse_period(period)
+        if effective is None:
+            raise biz(MODULE_OPS, 422, 4, "period 格式非法，应为 YYYY-MM", [{"field": "period", "value": period}])
+    else:
+        effective = (await session.execute(select(func.max(MevContribution.period)).where(*base_conds))).scalar_one()
+    if effective is None:
+        return empty
+    rows = (
+        (await session.execute(select(MevContribution).where(*base_conds, MevContribution.period == effective)))
+        .scalars()
+        .all()
+    )
+    total = sum(float(r.score or 0) for r in rows)
+    by_node: dict[str, float] = {}
+    for r in rows:
+        by_node[r.node_id] = by_node.get(r.node_id, 0.0) + float(r.score or 0)
+    top = max(by_node.items(), key=lambda kv: kv[1]) if by_node else None
+    prev_month = (effective.replace(day=1) - timedelta(days=1)).replace(day=1)
+    prev_rows = (
+        (await session.execute(select(MevContribution).where(*base_conds, MevContribution.period == prev_month)))
+        .scalars()
+        .all()
+    )
+    prev_total = sum(float(r.score or 0) for r in prev_rows)
+    previous = {"period": prev_month.isoformat()[:7], "total_score": round(prev_total, 2)}
+    change_pct = None
+    if prev_total:
+        change_pct = round((total - prev_total) / prev_total * 100, 1)
+    return {
+        "period": effective.isoformat()[:7],
+        "total_score": round(total, 2),
+        "nodes": len(by_node),
+        "datasets": len({r.dataset_id for r in rows}),
+        "top_node": {"node_id": top[0], "score": round(top[1], 2)} if top else None,
+        "previous": previous,
+        "change_pct": change_pct,
+    }
+
+
+async def delete_reeval_policy(session: AsyncSession, ctx: RequestContext, policy_id: int) -> dict[str, Any]:
+    row = await session.get(MevReevalPolicy, policy_id)
+    if row is None:
+        raise not_found(MODULE_OPS, "复评策略")
+    await session.delete(row)
+    await audit.record(
+        session, action="reeval_policy.delete", target_type="reeval_policy", target_id=str(policy_id), detail={}
+    )
+    await session.commit()
+    return {"policy_id": policy_id, "deleted": True}

@@ -7,14 +7,14 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from app.auth.core import RequestContext
 from app.auth.deps import require, require_read, require_service
 from app.common.responses import accepted, created, ok, paged
 from app.db.engine import get_db
 from app.modules.repro import service
-from app.modules.repro.schemas import ReproTaskCreate, ReproTaskReport, SnapshotCreate
+from app.modules.repro.schemas import ReproTaskCreate, ReproTaskHeartbeat, ReproTaskReport, SnapshotCreate
 
 router = APIRouter(prefix="/api/v1/repro", tags=["复现"])
 
@@ -106,6 +106,22 @@ async def list_tasks(
     return paged(items, total, page, page_size)
 
 
+@router.get("/tasks/export")
+async def export_tasks(
+    request: Request,
+    status: str | None = None,
+    session=Depends(get_db),
+    ctx: RequestContext = Depends(require_read),
+):
+    """复现任务清单 CSV。"""
+    content = await service.export_tasks_csv(session, request=request, ctx=ctx, status=status)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="repro-tasks.csv"'},
+    )
+
+
 @router.get("/tasks/{task_id}")
 async def get_task(
     task_id: str,
@@ -114,6 +130,17 @@ async def get_task(
     ctx: RequestContext = Depends(require_read),
 ):
     return ok(await service.get_task(session, request=request, ctx=ctx, task_id=task_id))
+
+
+@router.get("/tasks/{task_id}/timeline")
+async def get_task_timeline(
+    task_id: str,
+    request: Request,
+    session=Depends(get_db),
+    ctx: RequestContext = Depends(require_read),
+):
+    """执行阶段时间线与心跳统计。"""
+    return ok(await service.task_timeline(session, request=request, ctx=ctx, task_id=task_id))
 
 
 @router.get("/tasks/{task_id}/result")
@@ -144,6 +171,17 @@ async def report_task(
     ctx: RequestContext = Depends(require_service),
 ):
     return ok(await service.report_task(session, ctx=ctx, task_id=task_id, body=body))
+
+
+@router.post("/tasks/{task_id}/heartbeat")
+async def heartbeat_task(
+    task_id: str,
+    body: ReproTaskHeartbeat,
+    session=Depends(get_db),
+    ctx: RequestContext = Depends(require_service),
+):
+    """执行器心跳（§9.3）：进度与心跳时间，pending/dispatched 推进为 running。"""
+    return ok(await service.heartbeat_task(session, ctx=ctx, task_id=task_id, body=body))
 
 
 @router.get("/tolerance-profiles")

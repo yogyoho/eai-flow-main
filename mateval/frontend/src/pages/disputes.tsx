@@ -6,7 +6,7 @@
  *
  * 受理后数据集进入仲裁锁定：报告暂停发布与复算，处理时限 120 小时。
  */
-import { Gavel, Plus, Scale, X } from "lucide-react";
+import { Download, Gavel, Plus, Search, Scale, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -17,9 +17,10 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, reportDisplayId, slaRemaining } from "@/lib/format";
 import { useEvalReports } from "@/queries/eval";
-import { useCreateDispute, useDisputes } from "@/queries/ops";
+import { useCreateDispute, useDisputeStats, useDisputes, useNodes } from "@/queries/ops";
 import type { DisputeItem } from "@/queries/ops";
 
 const PAGE_SIZE = 20;
@@ -202,12 +203,54 @@ export function Disputes() {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
+  const [nodeId, setNodeId] = useState("");
+  const [requestedAction, setRequestedAction] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [appliedKeyword, setAppliedKeyword] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
-  const query = useDisputes({ page, pageSize: PAGE_SIZE, status: status || undefined });
+  const query = useDisputes({
+    page,
+    pageSize: PAGE_SIZE,
+    status: status || undefined,
+    nodeId: nodeId || undefined,
+    requestedAction: requestedAction || undefined,
+    keyword: appliedKeyword || undefined,
+  });
+  const stats = useDisputeStats();
+  const nodes = useNodes({ page: 1, pageSize: 100 });
+
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
-  const openCount = rows.filter((row) => ["open", "evidence_review", "arbitrating"].includes(row.status ?? "")).length;
+  const lockedCount = (stats.data?.open ?? 0) + (stats.data?.evidence_review ?? 0) + (stats.data?.arbitrating ?? 0);
+  const nodeOptions = [
+    { value: "", label: "全部节点" },
+    ...(nodes.data?.items ?? []).map((node) => ({ value: node.node_id, label: node.name ?? node.node_id })),
+  ];
+  const actionOptions = [{ value: "", label: "全部动作" }, ...ACTION_OPTIONS];
+
+  const exportDisputes = () => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (nodeId) params.set("node_id", nodeId);
+    if (requestedAction) params.set("requested_action", requestedAction);
+    if (appliedKeyword) params.set("keyword", appliedKeyword);
+    const queryString = params.toString();
+    void apiDownload(`${API_BASE}/ops/disputes/export${queryString ? `?${queryString}` : ""}`, "mateval-disputes.csv")
+      .then(() => toast.success("申诉清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
+
+  const resetFilters = () => {
+    setStatus("");
+    setNodeId("");
+    setRequestedAction("");
+    setKeyword("");
+    setAppliedKeyword("");
+    setPage(1);
+  };
+
+  const tabCount = (value: string) => (stats.data ? (stats.data as unknown as Record<string, number>)[value || "all"] ?? 0 : 0);
 
   const columns: DataColumn<DisputeItem>[] = [
     {
@@ -312,7 +355,11 @@ export function Disputes() {
         subtitle="待办与争议 / 对评价结果的申诉、证据审核与专家仲裁"
         actions={
           <>
-            <Pill tone="warn">仲裁锁定中 {openCount}</Pill>
+            <Pill tone="warn">仲裁锁定中 {lockedCount}</Pill>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportDisputes}>
+              <Download />
+              导出
+            </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
               <Plus />
               提交申诉
@@ -322,30 +369,95 @@ export function Disputes() {
       />
 
       <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-muted-foreground">节点：</span>
+          <Select
+            ariaLabel="申诉节点"
+            value={nodeId}
+            onChange={(v) => {
+              setNodeId(v);
+              setPage(1);
+            }}
+            options={nodeOptions}
+            width="w-[160px]"
+          />
+          <span className="text-[13px] text-muted-foreground">请求动作：</span>
+          <Select
+            ariaLabel="请求动作"
+            value={requestedAction}
+            onChange={(v) => {
+              setRequestedAction(v);
+              setPage(1);
+            }}
+            options={actionOptions}
+            width="w-[140px]"
+          />
+          <input
+            className="input w-[240px]"
+            placeholder="申诉号 / 报告 / 数据集"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setAppliedKeyword(keyword.trim());
+                setPage(1);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-primary h-8"
+            onClick={() => {
+              setAppliedKeyword(keyword.trim());
+              setPage(1);
+            }}
+          >
+            <Search className="size-3.5" />
+            查询
+          </button>
+          <button type="button" className="btn btn-outline h-8" onClick={resetFilters}>
+            重置
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div className="text-[13px] font-semibold">申诉</div>
+          <span className="text-[12px] text-muted-foreground">
+            共 {total} 条 · 仲裁锁定中 {lockedCount} 条
+          </span>
+          <span className="flex-1" />
+          <span className="text-[11px] tabular-nums text-muted-foreground">SLA 剩余不足 40 小时以警示色标出</span>
+        </div>
+        <div className="flex flex-wrap items-center border-b border-border px-3">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.value}
               type="button"
-              className={`btn btn-sm ${status === tab.value ? "btn-primary" : "btn-ghost"}`}
+              className={`-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 px-3.5 text-[13px] ${
+                status === tab.value
+                  ? "border-main-600 font-semibold text-main-600"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
               onClick={() => {
                 setStatus(tab.value);
                 setPage(1);
               }}
             >
               {tab.label}
+              <span
+                className={`rounded-full px-1.5 text-[10.5px] leading-4 tabular-nums ${
+                  status === tab.value ? "bg-main-50 text-main-600" : "bg-gray-100 text-gray-500"
+                }`}
+              >
+                {tabCount(tab.value)}
+              </span>
             </button>
           ))}
         </div>
-        <div className="mt-2 text-[11px] text-muted-foreground">
-          受理后数据集进入仲裁锁定，报告暂停发布与复算；处理时限 120 小时，证据审核后不再补交。SLA 剩余不足 40 小时以警示色标出。
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-          <div className="text-[13px] font-semibold">申诉</div>
-          <span className="text-[12px] text-muted-foreground">共 {total} 条</span>
+        <div className="border-b border-border px-4 py-2 text-[11px] text-muted-foreground">
+          受理后数据集进入仲裁锁定，报告暂停发布与复算；处理时限 120 小时，证据审核后不再补交。
         </div>
         <DataTable
           columns={columns}

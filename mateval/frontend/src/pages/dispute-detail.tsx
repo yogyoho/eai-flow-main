@@ -6,7 +6,7 @@
  * POST /api/mateval/ops/disputes/{id}/arbitrate        {upheld, recompute_indicators, note}
  * POST /api/mateval/ops/disputes/{id}/withdraw
  */
-import { ArrowRight, CircleAlert, FileText, Gavel, Scale, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, CircleAlert, Download, FileText, Gavel, Scale, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, reportDisplayId, slaRemaining } from "@/lib/format";
 import { useArbitrateDispute, useDispute, useEvidenceReview, useWithdrawDispute } from "@/queries/ops";
 import type { DisputeItem, DisputeReviewRecord } from "@/queries/ops";
@@ -223,6 +224,22 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
 
   const created = dispute.created_at ? new Date(dispute.created_at).getTime() : null;
   const elapsed = created === null ? null : Math.max(0, Math.round((Date.now() - created) / 3_600_000));
+  const stage = canArbitrate
+    ? "专家仲裁"
+    : canReview
+      ? "证据审核"
+      : ["resolved", "rejected", "withdrawn"].includes(dispute.status ?? "")
+        ? "已结束"
+        : "—";
+
+  const exportBundle = () => {
+    void apiDownload(
+      `${API_BASE}/ops/disputes/${encodeURIComponent(dispute.dispute_id)}/bundle`,
+      `mateval-dispute-${dispute.dispute_id}.json`,
+    )
+      .then(() => toast.success("证据包已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   return (
     <>
@@ -232,9 +249,13 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
         backTo="/disputes"
         backLabel="返回申诉列表"
         extras={<Pill tone={statusInfo.tone}>{statusInfo.label}</Pill>}
-        subtitle={`${reportDisplayId(dispute.report_id)} · ${dispute.scope === "indicator" ? `指标 ${dispute.indicator_id ?? "—"}` : "整体报告"} · 受理于 ${fmtDateTime(dispute.created_at)}`}
+        subtitle={`${dispute.dataset_title ?? reportDisplayId(dispute.report_id)} · ${dispute.scope === "indicator" ? `指标 ${dispute.indicator_id ?? "—"}` : "整体报告"} · 受理于 ${fmtDateTime(dispute.created_at)}`}
         actions={
           <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportBundle}>
+              <Download />
+              证据包
+            </button>
             <button
               type="button"
               className="btn btn-outline btn-sm"
@@ -275,27 +296,141 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
         }
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="text-[11px] text-muted-foreground">状态</div>
-          <div className="mt-1 flex items-center gap-2">
-            <Pill tone={statusInfo.tone}>{statusInfo.label}</Pill>
+      <div className="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="grid grid-cols-2 divide-x divide-border lg:grid-cols-5">
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight">
+              <Pill tone={statusInfo.tone}>{statusInfo.label}</Pill>
+            </div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground">当前状态</div>
           </div>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="text-[11px] text-muted-foreground">SLA 剩余 · 截止 {fmtDateTime(dispute.sla_due_at)}</div>
-          <div className="mt-1 flex items-center gap-2">
-            <Pill tone={sla.tone}>{sla.text}</Pill>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">
+              <Pill tone={sla.tone}>{sla.text}</Pill>
+            </div>
+            <div className="truncate text-[11px] text-muted-foreground">SLA 剩余 · 截止 {fmtDateTime(dispute.sla_due_at)}</div>
           </div>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="text-[11px] text-muted-foreground">已用时 · 时限 {dispute.sla_hours ?? 120} 小时</div>
-          <div className="mt-1 text-xl font-bold tabular-nums">{elapsed === null ? "—" : `${elapsed} 小时`}</div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight">{stage}</div>
+            <div className="text-[11px] text-muted-foreground">当前环节</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight">内置状态机</div>
+            <div className="text-[11px] text-muted-foreground">流程模式 · 同系统</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">
+              {elapsed === null ? "—" : `${elapsed} 小时`}
+            </div>
+            <div className="text-[11px] text-muted-foreground">已用时 · 时限 {dispute.sla_hours ?? 120} 小时</div>
+          </div>
         </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="flex items-center gap-2 border-b border-border px-4 py-2">
+              <span className="text-sm font-semibold">流程时间线</span>
+              <span className="flex-1" />
+              <span className="text-[12px] tabular-nums text-muted-foreground">
+                处理时限 {dispute.sla_hours ?? 120} 小时 · 截止 {fmtDateTime(dispute.sla_due_at)}
+              </span>
+            </div>
+            <ol className="relative ml-3 border-l border-border p-4 pl-0">
+              <li className="relative ml-5 pb-4">
+                <span className="absolute top-1 -left-[27px] size-2.5 rounded-full bg-success-600" />
+                <div className="text-[13px]">
+                  <span className="font-semibold">受理</span>
+                  <span className="ml-2 text-muted-foreground">{fmtDateTime(dispute.created_at)} · 系统</span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  申诉提交并受理，报告暂停发布与复算；申请人 {dispute.applicant_id?.slice(0, 8) ?? "—"}
+                  {dispute.applicant_node_id ? ` · 节点 ${dispute.applicant_node_id}` : ""}。
+                </div>
+              </li>
+              <li className="relative ml-5 pb-4">
+                <span
+                  className={`absolute top-1 -left-[27px] size-2.5 rounded-full ${
+                    canReview ? "bg-warn-600 ring-4 ring-warn-50" : "bg-gray-300"
+                  }`}
+                />
+                <div className="text-[13px]">
+                  <span className="font-semibold">证据审核</span>
+                  <span className="ml-2">
+                    <Pill tone={canReview ? "warn" : "ok"}>{canReview ? "待处理" : "已完成"}</Pill>
+                  </span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  已登记证据 {(dispute.evidence_uris ?? []).length} 份；证据审核后不再补交。
+                </div>
+              </li>
+              <li className="relative ml-5 pb-4">
+                <span
+                  className={`absolute top-1 -left-[27px] size-2.5 rounded-full ${
+                    canArbitrate
+                      ? "bg-warn-600 ring-4 ring-warn-50"
+                      : arbitration
+                        ? "bg-success-600"
+                        : "bg-gray-300"
+                  }`}
+                />
+                <div className="text-[13px]">
+                  <span className="font-semibold">专家仲裁</span>
+                  <span className="ml-2">
+                    <Pill tone={canArbitrate ? "warn" : arbitration ? "ok" : "gray"}>
+                      {canArbitrate ? "进行中" : arbitration ? "已裁决" : "未开始"}
+                    </Pill>
+                  </span>
+                  {arbitration && (
+                    <span className="ml-2 text-muted-foreground">
+                      {fmtDateTime(dispute.arbitrated_at)} · {arbitration.upheld ? "成立" : "不成立"}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  {arbitration?.note || "仲裁专家复核证据与参考值后给出结论。"}
+                </div>
+              </li>
+              <li className="relative ml-5 pb-4">
+                <span
+                  className={`absolute top-1 -left-[27px] size-2.5 rounded-full ${
+                    ["resolved", "rejected"].includes(dispute.status ?? "") ? "bg-success-600" : "bg-gray-300"
+                  }`}
+                />
+                <div className="text-[13px]">
+                  <span className="font-semibold">结论回写</span>
+                  <span className="ml-2">
+                    <Pill tone={arbitration ? "ok" : "gray"}>{arbitration ? "已完成" : "未开始"}</Pill>
+                  </span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  裁决结论回写申诉与解锁数据集；成立时按定向指标创建复评任务。
+                </div>
+              </li>
+              <li className="relative ml-5">
+                <span
+                  className={`absolute top-1 -left-[27px] size-2.5 rounded-full ${
+                    dispute.recompute_task_id ? "bg-success-600" : "bg-gray-300"
+                  }`}
+                />
+                <div className="text-[13px]">
+                  <span className="font-semibold">定向复评</span>
+                  <span className="ml-2">
+                    <Pill tone={dispute.recompute_task_id ? "main" : "gray"}>
+                      {dispute.recompute_task_id ? "已创建" : arbitration?.upheld ? "待创建" : "不适用"}
+                    </Pill>
+                  </span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  {dispute.recompute_task_id
+                    ? `复算任务 ${dispute.recompute_task_id} 已创建，原报告按新版本发布。`
+                    : "仅申诉成立时需要定向复评。"}
+                </div>
+              </li>
+            </ol>
+          </div>
+
           <div className="rounded-lg border border-border bg-card">
             <div className="border-b border-border px-4 py-2.5 text-[13px] font-semibold">申诉内容</div>
             <dl className="desc-grid grid-cols-[104px_minmax(0,1fr)] px-4 py-3">
@@ -356,46 +491,6 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-lg border border-border bg-card p-4">
-            <div className="mb-3 text-[13px] font-semibold">流程时间线</div>
-            <div className="space-y-3 text-[12px]">
-              <div className="flex gap-2">
-                <div className="mt-1 size-1.5 shrink-0 rounded-full bg-success-600" />
-                <div>
-                  <div className="font-medium">受理</div>
-                  <div className="text-[11px] text-muted-foreground">{fmtDateTime(dispute.created_at)} · 系统自动受理</div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <div className={`mt-1 size-1.5 shrink-0 rounded-full ${canReview ? "bg-warn-600" : "bg-success-600"}`} />
-                <div>
-                  <div className="font-medium">证据审核</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {canReview ? "当前环节" : "已完成 / 已跳过 · 审核后不再补交"}
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <div className={`mt-1 size-1.5 shrink-0 rounded-full ${canArbitrate ? "bg-warn-600" : ["resolved", "rejected"].includes(dispute.status ?? "") ? "bg-success-600" : "bg-gray-300"}`} />
-                <div>
-                  <div className="font-medium">专家仲裁</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {canArbitrate ? "进行中" : arbitration ? `已裁决 · ${arbitration.upheld ? "成立" : "不成立"}` : "未开始"}
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <div className={`mt-1 size-1.5 shrink-0 rounded-full ${dispute.recompute_task_id ? "bg-success-600" : "bg-gray-300"}`} />
-                <div>
-                  <div className="font-medium">定向复评</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {dispute.recompute_task_id ? `复算任务 ${dispute.recompute_task_id}` : arbitration?.upheld ? "待创建" : "不适用"}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {arbitration && (
             <div className="rounded-lg border border-border bg-card p-4">
               <div className="mb-3 flex items-center gap-2">

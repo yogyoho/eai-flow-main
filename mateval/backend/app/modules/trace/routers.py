@@ -7,9 +7,10 @@ POST 均支持 Idempotency-Key：命中直接回放缓存响应。
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -18,8 +19,10 @@ from app.common import idempotency
 from app.common.idempotency import request_hash
 from app.common.responses import created, ok, paged
 from app.db.engine import get_db
-from app.modules.trace import service
+from app.modules.trace import extras, service
 from app.modules.trace.schemas import (
+    AnchorCreateIn,
+    CredentialBatchVerifyIn,
     CredentialIn,
     CredentialRevokeIn,
     DatasetRegisterIn,
@@ -74,6 +77,7 @@ async def list_datasets(
     domain: str | None = None,
     data_class: str | None = None,
     status: str | None = None,
+    eval_status: str | None = None,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
@@ -88,8 +92,52 @@ async def list_datasets(
         domain=domain,
         data_class=data_class,
         status=status,
+        eval_status=eval_status,
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/datasets/stats")
+async def dataset_stats(
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """数据集评价状态计数（全部/已评价/评价中/待补证/未评价）。"""
+    return ok(await extras.dataset_stats(session, request, ctx))
+
+
+@router.get("/datasets/export")
+async def export_datasets(
+    request: Request,
+    keyword: str | None = None,
+    node_id: str | None = None,
+    domain: str | None = None,
+    data_class: str | None = None,
+    status: str | None = None,
+    eval_status: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """导出当前筛选下的数据集清单（CSV，最多 5000 行）。"""
+    items, _ = await service.list_datasets(
+        session,
+        request,
+        ctx,
+        page=1,
+        page_size=5000,
+        keyword=keyword,
+        node_id=node_id,
+        domain=domain,
+        data_class=data_class,
+        status=status,
+        eval_status=eval_status,
+    )
+    return Response(
+        content=extras.export_datasets_csv(items),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="datasets.csv"'},
+    )
 
 
 @router.post("/datasets/batch")
@@ -184,6 +232,10 @@ async def list_lineage_events(
     dataset_id: str | None = None,
     event_type: str | None = None,
     source: str | None = None,
+    proof_status: str | None = None,
+    keyword: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
     page: int = 1,
     page_size: int = 20,
     ctx: RequestContext = Depends(require_read),
@@ -196,10 +248,69 @@ async def list_lineage_events(
         dataset_id=dataset_id,
         event_type=event_type,
         source=source,
+        proof_status=proof_status,
+        keyword=keyword,
+        occurred_from=occurred_from,
+        occurred_to=occurred_to,
         page=page,
         page_size=page_size,
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/lineage/events/summary")
+async def lineage_event_summary(
+    request: Request,
+    dataset_id: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """事件统计条（全量口径）：已入链/存证缺失/指纹断点/人工补录/已作废。"""
+    return ok(
+        await extras.lineage_event_summary(
+            session, request, ctx, dataset_id=dataset_id, occurred_from=occurred_from, occurred_to=occurred_to
+        )
+    )
+
+
+@router.get("/lineage/events/export")
+async def export_lineage_events(
+    request: Request,
+    dataset_id: str | None = None,
+    event_type: str | None = None,
+    source: str | None = None,
+    proof_status: str | None = None,
+    keyword: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """血缘事件 JSON Lines 下载（最多 5000 行）。"""
+    items, _ = await service.list_lineage_events(
+        session,
+        request,
+        ctx,
+        dataset_id=dataset_id,
+        event_type=event_type,
+        source=source,
+        proof_status=proof_status,
+        keyword=keyword,
+        occurred_from=occurred_from,
+        occurred_to=occurred_to,
+        page=1,
+        page_size=5000,
+    )
+    import json
+
+    body = "\n".join(json.dumps(it, ensure_ascii=False) for it in items).encode("utf-8")
+    return Response(
+        content=body,
+        media_type="application/x-ndjson; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="lineage-events.jsonl"'},
+    )
 
 
 @router.get("/lineage/graph")
@@ -252,6 +363,8 @@ async def list_credentials(
     subject_type: str | None = None,
     type: str | None = None,
     revoked: bool | None = None,
+    status: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
     ctx: RequestContext = Depends(require_read),
@@ -264,10 +377,32 @@ async def list_credentials(
         subject_type=subject_type,
         cred_type=type,
         revoked=revoked,
+        status_filter=status,
+        keyword=keyword,
         page=page,
         page_size=page_size,
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/credentials/summary")
+async def credential_summary(
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """凭证状态计数（有效/临期/过期/吊销）。"""
+    _ = ctx
+    return ok(await extras.credential_summary(session))
+
+
+@router.post("/credentials/batch-verify")
+async def batch_verify_credentials(
+    body: CredentialBatchVerifyIn,
+    ctx: RequestContext = Depends(require("mateval:trace")),
+    session: AsyncSession = Depends(get_db),
+):
+    """批量验签（单条失败不阻断整批）。"""
+    return ok(await extras.batch_verify_credentials(session, ctx, body.cred_ids))
 
 
 @router.get("/credentials/{cred_id}")
@@ -320,3 +455,53 @@ async def verify_proof(
     if hit is not None:
         return ok(hit["data"])
     return ok(await service.verify_proof(session, ctx, payload))
+
+
+@router.post("/anchors")
+async def create_anchor(
+    payload: AnchorCreateIn,
+    ctx: RequestContext = Depends(require("mateval:ops")),
+    session: AsyncSession = Depends(get_db),
+):
+    """运维创建锚定批次：缺省为「上次锚定之后到链尾」。签名需配置 `MATEVAL_SIGNING_KEY_FILE`。"""
+    return created(
+        await service.create_anchor(
+            session,
+            ctx,
+            from_seq=payload.from_seq,
+            to_seq=payload.to_seq,
+            anchor_type=payload.anchor_type,
+            external_ref=payload.external_ref,
+        )
+    )
+
+
+@router.get("/proofs")
+async def list_proofs(
+    target_type: str | None = None,
+    target_id: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """证据包登记列表：按目标（数据集/报告/任务）回看历次校验。"""
+    items, total = await service.list_proofs(
+        session,
+        ctx,
+        target_type=target_type,
+        target_id=target_id,
+        page=max(1, page),
+        page_size=min(max(1, page_size), 100),
+    )
+    return paged(items, total, page, page_size)
+
+
+@router.get("/proofs/{proof_id}")
+async def get_proof(
+    proof_id: str,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """证据包详情（含链区间时间线与锚定）与带时效的下载地址。"""
+    return ok(await service.get_proof(session, ctx, proof_id))

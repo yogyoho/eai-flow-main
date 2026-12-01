@@ -17,6 +17,7 @@ import { Select } from "@/components/eui/select";
 import { fmtNum } from "@/lib/format";
 import { useLineageGraph } from "@/queries/trace";
 import type { LineageEdgeItem, LineageGraphData, LineageNodeItem } from "@/queries/trace";
+import { LineageReportDialog } from "@/pages/trace-events";
 
 const NODE_W = 184;
 const NODE_H = 62;
@@ -156,6 +157,7 @@ export function TraceLineage() {
   const [showBroken, setShowBroken] = useState(true);
   const [appliedRoot, setAppliedRoot] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const query = useLineageGraph(appliedRoot || undefined, direction, Number(depth));
   const data = query.data;
@@ -208,7 +210,7 @@ export function TraceLineage() {
               <PackageCheck />
               生成证据包
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/trace/events")}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReportOpen(true)}>
               <Upload />
               上报血缘事件
             </button>
@@ -411,6 +413,8 @@ export function TraceLineage() {
           </aside>
         </div>
       )}
+
+      {reportOpen && <LineageReportDialog onClose={() => setReportOpen(false)} />}
     </div>
   );
 }

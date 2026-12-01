@@ -332,3 +332,67 @@ class TestAssayIntegration:
         assert result.score is not None, f"GEN-02 应可评：{result.na_reason}"
         assert 0.0 <= result.score <= 1.0
         assert result.raw_value["assay_id"] == assay["assay_id"]
+
+
+class TestAssayViews:
+    """鉴定列表页签计数与详情「误判率」页签（原型 gen-assays / gen-assay-detail）。"""
+
+    def test_summary_counts_assays(self, client):
+        dataset_id = _dataset_with_repro(client)
+        assay = _post(
+            client,
+            "/api/v1/gen/assays",
+            {"dataset_id": dataset_id, "modalities": ["numeric"], "sample_size": 12},
+            headers=H,
+        )
+        before = client.get("/api/v1/gen/assays/summary", headers=H)
+        assert before.status_code == 200
+        summary = before.json()["data"]
+        assert set(summary) == {"all", "pending_review", "conflict", "done"}
+        assert summary["all"] >= 1
+        # 成功鉴定计入「已完成」
+        assert summary["done"] >= 1
+        # 列表带数据集标题，供前端「鉴定编号 + 数据集」两行渲染
+        rows = client.get("/api/v1/gen/assays", params={"page_size": 100}, headers=H).json()["data"]["items"]
+        hit = next(r for r in rows if r["assay_id"] == assay["assay_id"])
+        assert hit["dataset_title"] == "鉴定测试数据集"
+
+    def test_list_filters_by_review_and_modality(self, client):
+        dataset_id = _dataset_with_repro(client)
+        assay = _post(
+            client,
+            "/api/v1/gen/assays",
+            {"dataset_id": dataset_id, "modalities": ["numeric"], "sample_size": 12},
+            headers=H,
+        )
+        by_review = client.get(
+            "/api/v1/gen/assays", params={"review_status": assay["review_status"], "page_size": 100}, headers=H
+        ).json()["data"]["items"]
+        assert assay["assay_id"] in {r["assay_id"] for r in by_review}
+        by_modality = client.get("/api/v1/gen/assays", params={"modality": "numeric", "page_size": 100}, headers=H)
+        assert by_modality.status_code == 200
+        assert assay["assay_id"] in {r["assay_id"] for r in by_modality.json()["data"]["items"]}
+
+    def test_analysis_reports_confusion_and_rates(self, client):
+        dataset_id = _dataset_with_repro(client)
+        assay = _post(
+            client,
+            "/api/v1/gen/assays",
+            {"dataset_id": dataset_id, "modalities": ["numeric"], "sample_size": 12},
+            headers=H,
+        )
+        resp = client.get(f"/api/v1/gen/assays/{assay['assay_id']}/analysis", headers=H)
+        assert resp.status_code == 200
+        data = resp.json()["data"]
+        assert data["assay_id"] == assay["assay_id"]
+        # 一期样本无人工结论 → 混淆矩阵全 0、比率不可算（返回 None 而非 0）
+        assert set(data["confusion"]) == {"tp", "fp", "fn", "tn", "total"}
+        assert data["confusion"]["total"] == 0
+        assert data["rates"]["false_positive_rate"] is None
+        assert data["rates"]["false_negative_rate"] is None
+        # 误判率口径写在提示里，前端直接展示
+        assert "FP" in data["note"] or "误判" in data["note"]
+
+    def test_analysis_unknown_assay_404(self, client):
+        resp = client.get("/api/v1/gen/assays/mev.genassay.not-exist/analysis", headers=H)
+        assert resp.status_code == 404

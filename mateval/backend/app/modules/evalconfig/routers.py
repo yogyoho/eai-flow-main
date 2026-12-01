@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import functools
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -16,7 +16,7 @@ from app.auth.deps import require, require_read
 from app.common import idempotency
 from app.common.responses import created, ok, paged
 from app.db.engine import get_db
-from app.modules.evalconfig import service
+from app.modules.evalconfig import extras, service
 from app.modules.evalconfig.schemas import (
     ConfigProfileIn,
     DeprecateIn,
@@ -71,11 +71,39 @@ async def list_indicators(
     page_size: int = 20,
     dim_l1: str | None = None,
     status: str | None = None,
+    keyword: str | None = None,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
-    items, total = await service.list_indicators(session, dim_l1=dim_l1, status=status, page=page, page_size=page_size)
+    items, total = await service.list_indicators(
+        session, dim_l1=dim_l1, status=status, keyword=keyword, page=page, page_size=page_size
+    )
     return paged(items, total, page, page_size)
+
+
+@router.get("/indicators/stats")
+async def indicator_stats(
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """指标卡统计：按状态与维度计数（维度菜单与列表副标题）。"""
+    return ok(await extras.indicator_stats(session))
+
+
+@router.get("/indicators/export")
+async def export_indicators(
+    dim_l1: str | None = None,
+    status: str | None = None,
+    keyword: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    content = await extras.export_indicators(session, dim_l1=dim_l1, status=status, keyword=keyword)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="indicator-cards.csv"'},
+    )
 
 
 @router.post("/indicators")
@@ -147,6 +175,31 @@ async def list_operators(
         session, operator_id=operator_id, status=status, dim=dim, page=page, page_size=page_size
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/operators/stats")
+async def operator_stats(
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """算子清单统计：按状态计数。"""
+    return ok(await extras.operator_stats(session))
+
+
+@router.get("/operators/export")
+async def export_operators(
+    operator_id: str | None = None,
+    status: str | None = None,
+    dim: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    content = await extras.export_operators(session, operator_id=operator_id, status=status, dim=dim)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="operators.csv"'},
+    )
 
 
 @router.post("/operators")
@@ -238,13 +291,48 @@ async def list_config_profiles(
     profile_type: str | None = None,
     domain: str | None = None,
     status: str | None = None,
+    keyword: str | None = None,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
     items, total = await service.list_profiles(
-        session, profile_type=profile_type, domain=domain, status=status, page=page, page_size=page_size
+        session,
+        profile_type=profile_type,
+        domain=domain,
+        status=status,
+        keyword=keyword,
+        page=page,
+        page_size=page_size,
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/config-profiles/stats")
+async def config_profile_stats(
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """配置集统计：按状态与类型计数。"""
+    return ok(await extras.profile_stats(session))
+
+
+@router.get("/config-profiles/export")
+async def export_config_profiles(
+    profile_type: str | None = None,
+    domain: str | None = None,
+    status: str | None = None,
+    keyword: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    content = await extras.export_profiles(
+        session, profile_type=profile_type, domain=domain, status=status, keyword=keyword
+    )
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="config-profiles.csv"'},
+    )
 
 
 @router.post("/config-profiles")

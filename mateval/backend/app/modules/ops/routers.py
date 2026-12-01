@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -15,7 +17,7 @@ from app.common.idempotency import check as idem_check
 from app.common.idempotency import request_hash
 from app.common.responses import created, ok, paged
 from app.db.engine import get_db
-from app.modules.ops import schemas, service
+from app.modules.ops import extras, schemas, service
 
 router = APIRouter(prefix="/api/v1/ops", tags=["运营"])
 
@@ -49,15 +51,63 @@ async def create_dispute(
 async def list_disputes(
     request: Request,
     status: str | None = None,
+    node_id: str | None = None,
+    requested_action: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
     items, total = await service.list_disputes(
-        session, request, ctx, status=status, page=max(1, page), page_size=min(max(1, page_size), 100)
+        session,
+        request,
+        ctx,
+        status=status,
+        node_id=node_id,
+        requested_action=requested_action,
+        keyword=keyword,
+        page=max(1, page),
+        page_size=min(max(1, page_size), 100),
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/disputes/stats")
+async def dispute_stats(
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """申诉各状态计数（页签角标）。"""
+    return ok(await service.dispute_stats(session, request, ctx))
+
+
+@router.get("/disputes/export")
+async def export_disputes(
+    request: Request,
+    status: str | None = None,
+    node_id: str | None = None,
+    requested_action: str | None = None,
+    keyword: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """申诉清单 CSV（当前筛选）。"""
+    content = await extras.disputes_csv(
+        session,
+        request,
+        ctx,
+        status=status,
+        node_id=node_id,
+        requested_action=requested_action,
+        keyword=keyword,
+    )
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="mateval-disputes.csv"'},
+    )
 
 
 @router.get("/disputes/{dispute_id}")
@@ -68,6 +118,17 @@ async def get_dispute(
     session: AsyncSession = Depends(get_db),
 ):
     return ok(await service.get_dispute(session, request, ctx, dispute_id))
+
+
+@router.get("/disputes/{dispute_id}/bundle")
+async def dispute_bundle(
+    request: Request,
+    dispute_id: str,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """申诉证据包（JSON）：申诉快照 + 流转审计 + 计数，供线下仲裁与留档。"""
+    return ok(await extras.dispute_bundle(session, request, ctx, dispute_id))
 
 
 @router.post("/disputes/{dispute_id}/evidence-review")
@@ -110,15 +171,37 @@ async def list_review_tasks(
     request: Request,
     status: str | None = None,
     kind: str | None = None,
+    overdue: bool = False,
+    mine: bool = False,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
-    items, total = await service.list_review_tasks(
-        session, request, ctx, status=status, kind=kind, page=max(1, page), page_size=min(max(1, page_size), 100)
+    items, total = await service.list_review_tasks_enriched(
+        session,
+        request,
+        ctx,
+        status=status,
+        kind=kind,
+        overdue=overdue,
+        mine=mine,
+        keyword=keyword,
+        page=max(1, page),
+        page_size=min(max(1, page_size), 100),
     )
     return paged(items, total, page, page_size)
+
+
+@router.post("/review-tasks/bulk-claim")
+async def bulk_claim_reviews(
+    body: schemas.ReviewBulkClaimIn,
+    ctx: RequestContext = Depends(require("mateval:review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """批量认领：把选中的待处理复核任务指派给当前用户。"""
+    return ok(await service.bulk_claim_reviews(session, ctx, body.review_ids))
 
 
 @router.post("/review-tasks")
@@ -152,19 +235,72 @@ async def decide_review_task(
     return ok(await service.decide_review_task(session, ctx, review_id, body))
 
 
+@router.get("/review-tasks/{review_id}/context")
+async def review_context(
+    review_id: str,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """复核详情上下文：对象摘要、待确认项、抽样指标表与时间线。"""
+    _ = ctx
+    return ok(await service.review_context(session, review_id))
+
+
+@router.post("/review-tasks/{review_id}/assign")
+async def assign_review(
+    review_id: str,
+    body: schemas.ReviewAssignIn,
+    ctx: RequestContext = Depends(require("mateval:review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """转派复核任务（assignee_id 或 assignee_role）。"""
+    return ok(await service.assign_review(session, ctx, review_id, body.assignee_id, body.assignee_role))
+
+
 # ── 节点 ──
 
 
 @router.get("/nodes")
 async def list_nodes(
+    status: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
     _ = ctx
-    items, total = await service.list_nodes(session, page=max(1, page), page_size=min(max(1, page_size), 100))
+    items, total = await service.list_nodes_enriched(
+        session, page=max(1, page), page_size=min(max(1, page_size), 100), status=status, keyword=keyword
+    )
     return paged(items, total, page, page_size)
+
+
+@router.get("/nodes/stats")
+async def node_stats(
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """节点状态计数（统计条）。"""
+    _ = ctx
+    return ok(await service.node_stats(session))
+
+
+@router.get("/nodes/export")
+async def export_nodes(
+    status: str | None = None,
+    keyword: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """节点接入清单 CSV（当前筛选）。"""
+    _ = ctx
+    content = await extras.nodes_csv(session, status=status, keyword=keyword)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="mateval-nodes.csv"'},
+    )
 
 
 @router.post("/nodes")
@@ -197,6 +333,18 @@ async def rotate_node_token(
     return ok(await service.rotate_node_token(session, ctx, node_id))
 
 
+@router.post("/nodes/{node_id}/batch-eval")
+async def batch_eval_node(
+    request: Request,
+    node_id: str,
+    body: schemas.NodeBatchEvalIn,
+    ctx: RequestContext = Depends(require("mateval:ops")),
+    session: AsyncSession = Depends(get_db),
+):
+    """节点批量评价（§9.3）：对该节点下可评价数据集批量建任务，限流 200。"""
+    return ok(await service.batch_eval_node(session, request, ctx, node_id, body))
+
+
 # ── 贡献计量 ──
 
 
@@ -214,6 +362,35 @@ async def list_contributions(
         session, request, ctx, node_id=node_id, period=period, page=max(1, page), page_size=min(max(1, page_size), 100)
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/contributions/summary")
+async def contributions_summary(
+    request: Request,
+    node_id: str | None = None,
+    period: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """本期贡献汇总（不按页）：总贡献分、参与节点/数据集与 Top 节点。"""
+    return ok(await service.contributions_summary(session, request, ctx, period=period, node_id=node_id))
+
+
+@router.get("/contributions/export")
+async def export_contributions(
+    request: Request,
+    node_id: str | None = None,
+    period: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """贡献明细 CSV（当前筛选）。"""
+    content = await extras.contributions_csv(session, request, ctx, node_id=node_id, period=period)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="mateval-contributions.csv"'},
+    )
 
 
 @router.post("/contributions/recompute")
@@ -248,6 +425,16 @@ async def upsert_reeval_policy(
     return ok(await service.upsert_reeval_policy(session, ctx, body))
 
 
+@router.delete("/reeval-policies/{policy_id}")
+async def delete_reeval_policy(
+    policy_id: int,
+    ctx: RequestContext = Depends(require("mateval:ops")),
+    session: AsyncSession = Depends(get_db),
+):
+    """删除领域覆写策略。"""
+    return ok(await service.delete_reeval_policy(session, ctx, policy_id))
+
+
 # ── 批量评价排程 ──
 
 
@@ -263,6 +450,16 @@ async def list_batch_schedules(
         session, request, ctx, page=max(1, page), page_size=min(max(1, page_size), 100)
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/batch-schedules/summary")
+async def batch_schedule_summary(
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """排程统计条：全部/启用/停用与最近执行时间。"""
+    return ok(await service.batch_schedule_summary(session, request, ctx))
 
 
 @router.post("/batch-schedules")
@@ -316,6 +513,36 @@ async def metrics_overview(
     return ok(await service.metrics_overview(session, request, ctx))
 
 
+@router.get("/operators/duration-top")
+async def operator_duration_top(
+    request: Request,
+    days: int = 30,
+    limit: int = 5,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """算子耗时 Top N（看板“算子耗时 Top 5”）。"""
+    return ok(
+        await service.operator_duration_top(
+            session, request, ctx, days=min(max(1, days), 365), limit=min(max(1, limit), 50)
+        )
+    )
+
+
+@router.get("/dashboard/report")
+async def dashboard_report(
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """运营日报（JSON 快照）：看板聚合 + 指标口径 + 算子耗时 Top 5。"""
+    data = await service.ops_dashboard(session, request, ctx)
+    top = await service.operator_duration_top(session, request, ctx, days=30, limit=5)
+    data["operator_duration_top"] = top.get("items", [])
+    data["generated_at"] = datetime.now(UTC).isoformat()
+    return ok(data)
+
+
 @router.get("/gate-hits/stats")
 async def gate_hits_stats(
     request: Request,
@@ -331,6 +558,9 @@ async def list_audit_logs(
     action: str | None = None,
     target_type: str | None = None,
     target_id: str | None = None,
+    trace_id: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
     page: int = 1,
     page_size: int = 20,
     ctx: RequestContext = Depends(require("mateval:audit")),
@@ -343,10 +573,41 @@ async def list_audit_logs(
         action=action,
         target_type=target_type,
         target_id=target_id,
+        trace_id=trace_id,
+        occurred_from=occurred_from,
+        occurred_to=occurred_to,
         page=max(1, page),
         page_size=min(max(1, page_size), 100),
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/audit-logs/stats")
+async def audit_log_stats(
+    ctx: RequestContext = Depends(require("mateval:audit")),
+    session: AsyncSession = Depends(get_db),
+):
+    """审计统计条：总量、近 7 天关键/高危操作、动作分布与近 7 天窗口摘要。"""
+    _ = ctx
+    return ok(await extras.audit_stats(session))
+
+
+@router.post("/audit-logs/verify-chain")
+async def verify_audit_chain(
+    body: schemas.AuditChainVerifyIn,
+    ctx: RequestContext = Depends(require("mateval:audit")),
+    session: AsyncSession = Depends(get_db),
+):
+    """重算窗口链式摘要；带 expected_tip 时返回是否一致。"""
+    _ = ctx
+    return ok(
+        await extras.verify_audit_chain(
+            session,
+            occurred_from=body.occurred_from,
+            occurred_to=body.occurred_to,
+            expected_tip=body.expected_tip,
+        )
+    )
 
 
 @router.get("/audit-logs/export")
@@ -355,10 +616,14 @@ async def export_audit_logs(
     action: str | None = None,
     target_type: str | None = None,
     target_id: str | None = None,
+    trace_id: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
+    format: str = "json",
     ctx: RequestContext = Depends(require("mateval:audit")),
     session: AsyncSession = Depends(get_db),
 ):
-    """审计日志 JSON 下载；导出行为本身记审计（audit.export）。"""
+    """审计日志下载；默认 JSON，`format=csv` 导出 CSV。导出行为本身记审计。"""
     items = await service.export_audit_logs(
         session,
         ctx,
@@ -367,8 +632,18 @@ async def export_audit_logs(
             "action": action,
             "target_type": target_type,
             "target_id": target_id,
+            "trace_id": trace_id,
+            "occurred_from": occurred_from,
+            "occurred_to": occurred_to,
         },
     )
+    if format.lower() == "csv":
+        content = extras.audit_logs_csv(items)
+        return Response(
+            content=content,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="mateval-audit-logs.csv"'},
+        )
     resp = ok({"items": items, "total": len(items)})
     resp.headers["Content-Disposition"] = 'attachment; filename="mateval-audit-logs.json"'
     return resp

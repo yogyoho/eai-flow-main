@@ -7,7 +7,7 @@
  *
  * 配置集提交后冻结，报告锁定引用版本；起草人与审批人不得为同一人。
  */
-import { FileCog, Plus, Send, X } from "lucide-react";
+import { Download, FileCog, Plus, Search, Send, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -17,9 +17,15 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
-import { fmtDateTime } from "@/lib/format";
+import { API_BASE, apiDownload } from "@/lib/api";
+import { fmtDateTime, fmtNum } from "@/lib/format";
 import { useDictItems } from "@/queries/dict";
-import { useConfigProfiles, useCreateConfigProfile, useProfileAction } from "@/queries/evalconfig";
+import {
+  useConfigProfileStats,
+  useConfigProfiles,
+  useCreateConfigProfile,
+  useProfileAction,
+} from "@/queries/evalconfig";
 import type { ConfigProfileItem } from "@/queries/evalconfig";
 
 const PAGE_SIZE = 20;
@@ -212,6 +218,7 @@ export function ConfigProfiles() {
   const [profileType, setProfileType] = useState("");
   const [domain, setDomain] = useState("");
   const [status, setStatus] = useState("");
+  const [keyword, setKeyword] = useState("");
   const [detail, setDetail] = useState<ConfigProfileItem | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -221,12 +228,37 @@ export function ConfigProfiles() {
     profileType: profileType || undefined,
     domain: domain || undefined,
     status: status || undefined,
+    keyword: keyword.trim() || undefined,
   });
   const domains = useDictItems("domain");
+  const stats = useConfigProfileStats();
   const action = useProfileAction();
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
+  const byStatus = stats.data?.by_status ?? {};
+  const statusSummary = [
+    `共 ${fmtNum(stats.data?.all ?? total)} 个版本`,
+    `草稿 ${fmtNum(byStatus.draft ?? 0)}`,
+    `待审批 ${fmtNum(byStatus.pending ?? 0)}`,
+    `已发布 ${fmtNum(byStatus.published ?? 0)}`,
+    `已弃用 ${fmtNum(byStatus.deprecated ?? 0)}`,
+  ].join(" · ");
   const domainOptions = [{ value: "", label: "全部领域" }, ...(domains.data?.items ?? []).map((d) => ({ value: d.item_code, label: d.item_label }))];
+
+  const exportProfiles = () => {
+    const params = new URLSearchParams();
+    if (profileType) params.set("profile_type", profileType);
+    if (domain) params.set("domain", domain);
+    if (status) params.set("status", status);
+    if (keyword.trim()) params.set("keyword", keyword.trim());
+    const queryString = params.toString();
+    void apiDownload(
+      `${API_BASE}/config-profiles/export${queryString ? `?${queryString}` : ""}`,
+      "config-profiles.csv",
+    )
+      .then(() => toast.success("配置集清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const run = (row: ConfigProfileItem, act: "submit" | "approve" | "reject" | "deprecate") => {
     if (act === "reject") {
@@ -326,10 +358,16 @@ export function ConfigProfiles() {
         title="配置集"
         subtitle="规则治理 / 权重、阈值、容差、规则集等配置的起草与审批"
         actions={
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-            <Plus />
-            新建配置集
-          </button>
+          <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportProfiles}>
+              <Download />
+              导出清单
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+              <Plus />
+              新建配置集
+            </button>
+          </>
         }
       />
 
@@ -368,6 +406,15 @@ export function ConfigProfiles() {
             options={STATUS_OPTIONS}
             width="w-[120px]"
           />
+          <input
+            className="input w-[220px]"
+            placeholder="配置集标识 / 变更说明"
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              setPage(1);
+            }}
+          />
         </div>
         <div className="mt-2 text-[11px] text-muted-foreground">
           配置集提交后冻结，报告始终锁定其引用的版本；审批通过后即时生效，进行中的任务不受影响。
@@ -377,7 +424,7 @@ export function ConfigProfiles() {
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
           <div className="text-[13px] font-semibold">配置集</div>
-          <span className="text-[12px] text-muted-foreground">共 {total} 个版本</span>
+          <span className="text-[12px] text-muted-foreground">{statusSummary}</span>
         </div>
         <DataTable
           columns={columns}

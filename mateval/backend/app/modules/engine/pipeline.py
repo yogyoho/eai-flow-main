@@ -1169,12 +1169,16 @@ async def resume_review(task_id: str) -> None:
         if task is None or task.status != "waiting_review":
             return
         report = (
-            await session.execute(
-                select(MevEvalReport).where(MevEvalReport.dataset_id == task.dataset_id).order_by(
-                    MevEvalReport.created_at.desc()
+            (
+                await session.execute(
+                    select(MevEvalReport)
+                    .where(MevEvalReport.dataset_id == task.dataset_id)
+                    .order_by(MevEvalReport.created_at.desc())
                 )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if report is None:
             return
         task_fingerprint = task.dataset_fingerprint
@@ -1195,10 +1199,10 @@ async def recover_waiting_review() -> int:
     """启动恢复：对所有 waiting_review 任务重新挂复核轮询；返回恢复数量。"""
     async with _session() as session:
         rows = (
-            await session.execute(
-                select(MevEvalTask.task_id).where(MevEvalTask.status == "waiting_review")
-            )
-        ).scalars().all()
+            (await session.execute(select(MevEvalTask.task_id).where(MevEvalTask.status == "waiting_review")))
+            .scalars()
+            .all()
+        )
     for task_id in rows:
         task = asyncio.create_task(resume_review(task_id), name=f"mateval-eval-resume-{task_id}")
         _TASKS[task_id] = task

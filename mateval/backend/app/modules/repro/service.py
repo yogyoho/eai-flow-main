@@ -22,10 +22,11 @@ from app.common import audit, idempotency, outbox
 from app.common.errors import MODULE_REP, BizError, biz, err, not_found
 from app.common.hashing import canonical_json, sha256_of
 from app.common.objectstore import get_object_store, presign_url
+from app.models.audit import MevAuditLog
 from app.models.lineage import MevDataset
 from app.models.meta import MevConfigProfile
 from app.models.rel import MevReproDeviation, MevReproSnapshot, MevReproTask
-from app.modules.repro.schemas import ReproTaskCreate, ReproTaskReport, SnapshotCreate
+from app.modules.repro.schemas import ReproTaskCreate, ReproTaskHeartbeat, ReproTaskReport, SnapshotCreate
 
 logger = logging.getLogger("mateval.repro")
 
@@ -135,6 +136,7 @@ def _task_dict(row: MevReproTask) -> dict[str, Any]:
         "status": row.status,
         "executor_ref": row.executor_ref,
         "progress": float(row.progress) if row.progress is not None else None,
+        "heartbeat_at": row.heartbeat_at,
         "success_rate": float(row.success_rate) if row.success_rate is not None else None,
         "deviation_mean": float(row.deviation_mean) if row.deviation_mean is not None else None,
         "failure_taxonomy": row.failure_taxonomy,
@@ -460,11 +462,98 @@ async def get_task_result(session: AsyncSession, *, request: Any, ctx: RequestCo
                 "original_value": d.original_value,
                 "reproduced_value": d.reproduced_value,
                 "tolerance": d.tolerance,
+                "deviation_rate": _deviation_rate(d.original_value, d.reproduced_value),
                 "within_tolerance": d.within_tolerance,
             }
             for d in deviations
         ],
     }
+
+
+def _deviation_rate(original: Any, reproduced: Any) -> float | None:
+    """偏差率 = |复现值-原始值| / |原始值|；原始值缺失或为 0 返回 None。"""
+    try:
+        o = float(original)
+        r = float(reproduced)
+    except (TypeError, ValueError):
+        return None
+    if o == 0:
+        return None
+    return round(abs(r - o) / abs(o), 6)
+
+
+async def task_timeline(session: AsyncSession, *, request: Any, ctx: RequestContext, task_id: str) -> dict[str, Any]:
+    """复现执行阶段时间线与心跳统计（原型 repro-task-detail）。"""
+    row = await _visible_task(session, request=request, ctx=ctx, task_id=task_id)
+    now = _now()
+    heartbeat_count = (
+        await session.execute(
+            select(func.count())
+            .select_from(MevAuditLog)
+            .where(MevAuditLog.action == "repro.task.heartbeat", MevAuditLog.target_id == task_id)
+        )
+    ).scalar_one()
+    stages = [
+        {
+            "stage": "下发",
+            "at": row.created_at,
+            "status": "succeeded" if row.executor_ref or row.started_at else "pending",
+        },
+        {"stage": "环境预检", "at": row.started_at, "status": "succeeded" if row.started_at else "pending"},
+        {
+            "stage": "执行",
+            "at": row.started_at,
+            "status": "running"
+            if row.status in ("dispatched", "running")
+            else ("succeeded" if row.finished_at else "pending"),
+            "progress": float(row.progress) if row.progress is not None else None,
+        },
+        {"stage": "结果回收", "at": row.finished_at, "status": "succeeded" if row.result_uri else "pending"},
+        {"stage": "偏差评定", "at": row.finished_at, "status": "succeeded" if row.verdict else "pending"},
+    ]
+    interval = None
+    if row.heartbeat_at is not None and row.started_at is not None:
+        interval = round((row.heartbeat_at - row.started_at).total_seconds(), 1)
+    return {
+        "task_id": task_id,
+        "status": row.status,
+        "stages": stages,
+        "heartbeat_count": int(heartbeat_count or 0),
+        "last_heartbeat_at": row.heartbeat_at,
+        "max_interval_seconds": interval,
+        "now": now,
+    }
+
+
+async def export_tasks_csv(
+    session: AsyncSession, *, request: Any, ctx: RequestContext, status: str | None = None
+) -> bytes:
+    """复现任务清单 CSV（最多 5000 行）。"""
+    import csv
+    import io
+
+    items, _ = await list_tasks(session, request=request, ctx=ctx, page=1, page_size=5000, status=status)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        ["任务号", "快照号", "数据集", "状态", "进度", "成功率", "平均偏差", "结论", "创建时间", "结束时间"]
+    )
+    for it in items:
+        writer.writerow(
+            [
+                it.get("task_id"),
+                it.get("snapshot_id"),
+                it.get("dataset_id"),
+                it.get("status"),
+                it.get("progress"),
+                it.get("success_rate"),
+                it.get("deviation_mean"),
+                it.get("verdict"),
+                it.get("created_at"),
+                it.get("finished_at"),
+            ]
+        )
+    return b"\xef\xbb\xbf" + buf.getvalue().encode("utf-8")
 
 
 async def cancel_task(session: AsyncSession, *, ctx: RequestContext, request: Any, task_id: str) -> dict[str, Any]:
@@ -589,6 +678,53 @@ async def report_task(
 
     await session.commit()
     return {**_task_dict(row), "directed_eval_task": directed_task, "idempotent_replay": False}
+
+
+async def heartbeat_task(
+    session: AsyncSession, *, ctx: RequestContext, task_id: str, body: ReproTaskHeartbeat
+) -> dict[str, Any]:
+    """执行器心跳（§9.3）：pending/dispatched → running，进度只增不减；终态幂等返回。"""
+    row = await session.get(MevReproTask, task_id)
+    if row is None:
+        raise not_found(MODULE_REP, "复现任务")
+    if row.status in TERMINAL_STATUSES:
+        return {**_task_dict(row), "idempotent_replay": True}
+
+    now = _now()
+    row.heartbeat_at = now
+    if body.executor_ref:
+        row.executor_ref = body.executor_ref
+    if body.progress is not None:
+        current = float(row.progress) if row.progress is not None else 0.0
+        row.progress = max(current, min(100.0, float(body.progress)))
+
+    resumed = row.status in ("pending", "dispatched")
+    if resumed:
+        row.status = "running"
+        row.started_at = row.started_at or now
+        await outbox.enqueue(
+            session,
+            event_type="repro.task.running",
+            aggregate_type="repro_task",
+            aggregate_id=task_id,
+            payload={
+                "task_id": task_id,
+                "dataset_id": row.dataset_id,
+                "snapshot_id": row.snapshot_id,
+                "executor": row.executor,
+                "started_at": now.isoformat(),
+            },
+            destination="platform",
+        )
+    await audit.record(
+        session,
+        action="repro.task.heartbeat",
+        target_type="repro_task",
+        target_id=task_id,
+        detail={"progress": float(row.progress), "resumed": resumed, "message": body.message},
+    )
+    await session.commit()
+    return {**_task_dict(row), "idempotent_replay": False}
 
 
 async def list_tolerance_profiles(session: AsyncSession, *, include_deprecated: bool = False) -> list[dict[str, Any]]:

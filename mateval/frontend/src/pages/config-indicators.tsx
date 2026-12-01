@@ -8,7 +8,7 @@
  *
  * 指标卡发布后冻结，只能弃用；修改口径须新建版本。评价任务锁定字典版本。
  */
-import { ListChecks, Plus, Send, X } from "lucide-react";
+import { Download, ListChecks, Plus, Search, Send, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { dimLabel, fmtDateTime, fmtNum } from "@/lib/format";
 import {
   useCreateDictRelease,
@@ -25,6 +26,7 @@ import {
   useDeprecateIndicator,
   useDictReleases,
   useIndicators,
+  useIndicatorStats,
   usePublishIndicator,
 } from "@/queries/evalconfig";
 import type { IndicatorCardItem } from "@/queries/evalconfig";
@@ -272,13 +274,21 @@ export function ConfigIndicators() {
   const [page, setPage] = useState(1);
   const [dim, setDim] = useState("");
   const [status, setStatus] = useState("");
+  const [keyword, setKeyword] = useState("");
   const [detail, setDetail] = useState<IndicatorCardItem | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [dictVer, setDictVer] = useState("");
   const [dictNote, setDictNote] = useState("");
 
-  const query = useIndicators({ page, pageSize: PAGE_SIZE, dimL1: dim || undefined, status: status || undefined });
+  const query = useIndicators({
+    page,
+    pageSize: PAGE_SIZE,
+    dimL1: dim || undefined,
+    status: status || undefined,
+    keyword: keyword || undefined,
+  });
+  const stats = useIndicatorStats();
   const published = useIndicators({ page: 1, pageSize: 200, status: "published" });
   const releases = useDictReleases({ page: 1, pageSize: 10 });
   const publishMut = usePublishIndicator();
@@ -288,6 +298,28 @@ export function ConfigIndicators() {
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const latestRelease = releases.data?.items?.[0];
+  const byStatus = stats.data?.by_status ?? {};
+  const byDim = stats.data?.by_dim ?? {};
+  const statusSummary = [
+    `共 ${fmtNum(stats.data?.all ?? total)} 张`,
+    `已发布 ${fmtNum(byStatus.published ?? 0)}`,
+    `草稿 ${fmtNum(byStatus.draft ?? 0)}`,
+    `已弃用 ${fmtNum(byStatus.deprecated ?? 0)}`,
+  ].join(" · ");
+
+  const exportDict = () => {
+    const params = new URLSearchParams();
+    if (dim) params.set("dim_l1", dim);
+    if (status) params.set("status", status);
+    if (keyword.trim()) params.set("keyword", keyword.trim());
+    const queryString = params.toString();
+    void apiDownload(
+      `${API_BASE}/indicators/export${queryString ? `?${queryString}` : ""}`,
+      "indicator-cards.csv",
+    )
+      .then(() => toast.success("指标字典已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const changePage = (next: number) => setPage(next);
 
@@ -453,6 +485,19 @@ export function ConfigIndicators() {
             options={STATUS_OPTIONS}
             width="w-[120px]"
           />
+          <input
+            className="input w-[200px]"
+            placeholder="指标号 / 名称 / 算子"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") setPage(1);
+            }}
+          />
+          <button type="button" className="btn btn-outline btn-sm" onClick={exportDict}>
+            <Download />
+            导出字典
+          </button>
         </div>
         <div className="mt-2 text-[11px] text-muted-foreground">
           指标卡发布后冻结，只能弃用；修改口径请新建版本。评价任务锁定字典版本，已发布报告始终可按其锁定的版本复算。
@@ -463,7 +508,7 @@ export function ConfigIndicators() {
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
           <div className="text-[13px] font-semibold">指标卡</div>
           <span className="text-[12px] text-muted-foreground">
-            字典 {latestRelease?.dict_ver ?? "—"} · 共 {fmtNum(total)} 张
+            字典 {latestRelease?.dict_ver ?? "—"} · {statusSummary}
           </span>
         </div>
         <DataTable

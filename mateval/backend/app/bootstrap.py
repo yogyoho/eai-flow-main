@@ -256,8 +256,7 @@ async def _seed_dict_items(session: AsyncSession) -> int:
 
     inserted = 0
     existing = {
-        (r[0], r[1])
-        for r in (await session.execute(select(MevDictItem.dict_type, MevDictItem.item_code))).all()
+        (r[0], r[1]) for r in (await session.execute(select(MevDictItem.dict_type, MevDictItem.item_code))).all()
     }
     now = datetime.now(UTC)
     for dict_type, item_code, label, sort_no in DICT_ITEMS_SEED:

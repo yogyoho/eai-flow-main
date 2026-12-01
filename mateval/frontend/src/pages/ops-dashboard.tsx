@@ -5,15 +5,17 @@
  * GET /api/mateval/ops/metrics/overview
  * GET /api/mateval/ops/gate-hits/stats
  */
-import { BarChart3, RefreshCw, TriangleAlert } from "lucide-react";
-import { useMemo } from "react";
+import { BarChart3, Download, RefreshCw, TriangleAlert } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 import { DataTable } from "@/components/eui/data-table";
 import type { DataColumn } from "@/components/eui/data-table";
 import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
+import { API_BASE, apiGet } from "@/lib/api";
 import {
   fmtDateTime,
   fmtDuration,
@@ -43,6 +45,7 @@ export function OpsDashboardPage() {
   const navigate = useNavigate();
   const dashQuery = useOpsDashboard();
   const gateQuery = useGateHitStats();
+  const [reportBusy, setReportBusy] = useState(false);
   const dash = dashQuery.data;
   const failed = dashQuery.isError;
 
@@ -72,6 +75,26 @@ export function OpsDashboardPage() {
     },
   ];
 
+  const downloadReport = async () => {
+    setReportBusy(true);
+    try {
+      const data = await apiGet<Record<string, unknown> & { generated_at?: string }>(`${API_BASE}/ops/dashboard/report`);
+      const stamp = String(data.generated_at ?? new Date().toISOString()).slice(0, 10);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `mateval-daily-report-${stamp}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      toast.success("运营日报已生成并开始下载");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "生成运营日报失败");
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
   return (
     <div className="p-5">
       <PageHeader
@@ -79,10 +102,16 @@ export function OpsDashboardPage() {
         title="运营看板"
         subtitle="运营管理 / 任务、等级、门控与待办的集中视图"
         actions={
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => void dashQuery.refetch()}>
-            <RefreshCw />
-            刷新
-          </button>
+          <>
+            <button type="button" className="btn btn-outline btn-sm" disabled={reportBusy} onClick={() => void downloadReport()}>
+              <Download />
+              {reportBusy ? "生成中…" : "运营日报"}
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => void dashQuery.refetch()}>
+              <RefreshCw />
+              刷新
+            </button>
+          </>
         }
       />
 

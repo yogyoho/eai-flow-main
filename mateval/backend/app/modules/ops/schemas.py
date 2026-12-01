@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -104,3 +105,31 @@ class ContributionRecomputeIn(BaseModel):
     """贡献计量重算：period = YYYY-MM。"""
 
     period: str = Field(min_length=7, max_length=7, pattern=r"^\d{4}-\d{2}$")
+
+
+class NodeBatchEvalIn(BaseModel):
+    """节点批量评价：按范围与过滤条件创建评价任务。"""
+
+    scope: list[str] = Field(default_factory=lambda: list(DEFAULT_SCOPE))
+    filter: dict[str, Any] = Field(default_factory=dict)
+
+
+class ReviewBulkClaimIn(BaseModel):
+    """批量认领复核任务。"""
+
+    review_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class ReviewAssignIn(BaseModel):
+    """转派复核任务：assignee_id 或 assignee_role 至少填一个。"""
+
+    assignee_id: str | None = None
+    assignee_role: str | None = None
+
+
+class AuditChainVerifyIn(BaseModel):
+    """审计窗口链式摘要校验：带 expected_tip 时返回是否一致。"""
+
+    occurred_from: datetime | None = None
+    occurred_to: datetime | None = None
+    expected_tip: str | None = None

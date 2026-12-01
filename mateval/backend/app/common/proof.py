@@ -72,7 +72,11 @@ async def append(
 
 
 async def verify(session: AsyncSession, from_seq: int, to_seq: int) -> bool:
-    """核验区间：逐行重算 hash 并校验 prev_hash 衔接。"""
+    """核验区间：逐行重算 hash 并校验 prev_hash 衔接。
+
+    区间首行的 prev_hash 作为边界信任：目标区间通常不是从创世行开始，其边界由该区间
+    所覆盖的锚定批次（Merkle 根 + 头哈希）保证；区间内部逐行重算与衔接校验不放宽。
+    """
     from app.db.engine import is_postgres
 
     if is_postgres():
@@ -87,7 +91,9 @@ async def verify(session: AsyncSession, from_seq: int, to_seq: int) -> bool:
             {"a": from_seq, "b": to_seq},
         )
     ).all()
-    prev = None
+    if not rows:
+        return False
+    prev = rows[0].prev_hash
     for row in rows:
         if row.prev_hash != prev:
             return False
@@ -102,3 +108,21 @@ async def verify(session: AsyncSession, from_seq: int, to_seq: int) -> bool:
 def event_payload_hash(payload: dict) -> str:
     """事件规范化载荷哈希：键排序、紧凑 JSON 的 sha256。"""
     return sha256_hex(json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+
+
+def merkle_root(row_hashes: list[str]) -> str:
+    """区间行哈希的 Merkle 根（确定性、可离线复算）。
+
+    叶子为行哈希字符串的 sha256；相邻两两拼接再哈希，右子缺失时复制左子；空区间不合法。
+    """
+    if not row_hashes:
+        raise ValueError("merkle_root 需要至少一行")
+    level = [hashlib.sha256(h.encode("utf-8")).digest() for h in row_hashes]
+    while len(level) > 1:
+        nxt: list[bytes] = []
+        for i in range(0, len(level), 2):
+            left = level[i]
+            right = level[i + 1] if i + 1 < len(level) else left
+            nxt.append(hashlib.sha256(left + right).digest())
+        level = nxt
+    return "sha256:" + level[0].hex()

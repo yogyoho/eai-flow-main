@@ -32,6 +32,8 @@ export function useReferenceValues(query: {
   domain?: string;
   materialSystem?: string;
   property?: string;
+  sourceType?: string;
+  keyword?: string;
 }) {
   return useQuery({
     queryKey: ["reference-values", query],
@@ -42,7 +44,61 @@ export function useReferenceValues(query: {
         domain: query.domain,
         material_system: query.materialSystem,
         property: query.property,
+        source_type: query.sourceType,
+        keyword: query.keyword,
       }),
+  });
+}
+
+export interface ReferenceValueStats {
+  all: number;
+  by_source?: Record<string, number>;
+  source_labels?: Record<string, string>;
+  updated_at?: string | null;
+}
+
+/** 参考值库统计：总数与按来源类型分布（列表卡副标题，服务端聚合）。 */
+export function useReferenceValueStats() {
+  return useQuery({
+    queryKey: ["reference-values-stats"],
+    queryFn: () => apiGet<ReferenceValueStats>(`${API_BASE}/rel/reference-values/stats`),
+  });
+}
+
+export interface ReferenceValueBatchResult {
+  created: number;
+  rejected: Array<{
+    row: number;
+    material_system?: string;
+    property?: string;
+    source_ref?: string;
+    code?: string;
+    message?: string;
+  }>;
+}
+
+/** 批量导入：逐行入库，重复/非法行汇总回传（部分成功）。 */
+export function useBatchImportReferenceValues() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (items: Array<{
+      domain: string;
+      material_system: string;
+      property: string;
+      value: number;
+      uncertainty?: number;
+      unit: string;
+      conditions?: Record<string, unknown>;
+      template_field?: string;
+      source_type: string;
+      source_ref: string;
+      valid_from?: string;
+      valid_to?: string;
+    }>) => apiPost<ReferenceValueBatchResult>(`${API_BASE}/rel/reference-values/batch`, { items }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["reference-values"] });
+      void qc.invalidateQueries({ queryKey: ["reference-values-stats"] });
+    },
   });
 }
 
@@ -65,6 +121,7 @@ export function useCreateReferenceValue() {
     }) => apiPost<ReferenceValueItem>(`${API_BASE}/rel/reference-values`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["reference-values"] });
+      void qc.invalidateQueries({ queryKey: ["reference-values-stats"] });
     },
   });
 }
@@ -86,6 +143,7 @@ export function useUpdateReferenceValue() {
     }) => apiPut<ReferenceValueItem>(`${API_BASE}/rel/reference-values`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["reference-values"] });
+      void qc.invalidateQueries({ queryKey: ["reference-values-stats"] });
     },
   });
 }
@@ -96,6 +154,7 @@ export function useDeleteReferenceValue() {
     mutationFn: (id: number) => apiDelete<unknown>(`${API_BASE}/rel/reference-values?id=${id}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["reference-values"] });
+      void qc.invalidateQueries({ queryKey: ["reference-values-stats"] });
     },
   });
 }

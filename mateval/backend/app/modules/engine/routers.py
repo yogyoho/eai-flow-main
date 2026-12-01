@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +16,7 @@ from app.auth.deps import require, require_read
 from app.common.responses import accepted, ok, paged
 from app.db.engine import get_db
 from app.modules.engine import service
-from app.modules.engine.schemas import EvalTaskCreate, RecomputeCreate, SampleRecomputeCreate
+from app.modules.engine.schemas import EvalTaskCreate, RecomputeCreate, SampleRecomputeCreate, TaskBatchCreate
 
 router = APIRouter(prefix="/api/v1/eval", tags=["eval"])
 
@@ -37,6 +39,17 @@ async def create_task(
     )
 
 
+@router.post("/tasks/batch")
+async def batch_create_tasks(
+    payload: TaskBatchCreate,
+    request: Request,
+    ctx: RequestContext = Depends(require("mateval:evaluate")),
+    session: AsyncSession = Depends(get_db),
+):
+    """批量发起评价（数据集列表多选）：逐条成功/失败，不回滚已创建任务。"""
+    return ok(await service.batch_create_tasks(ctx, request, session, payload))
+
+
 @router.get("/tasks")
 async def list_tasks(
     request: Request,
@@ -46,6 +59,8 @@ async def list_tasks(
     dataset_id: str | None = None,
     trigger_type: str | None = None,
     keyword: str | None = None,
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
@@ -59,8 +74,54 @@ async def list_tasks(
         dataset_id=dataset_id,
         trigger_type=trigger_type,
         keyword=keyword,
+        created_from=created_from,
+        created_to=created_to,
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/tasks/stats")
+async def task_stats(
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """任务统计条（全量口径）：进行中/待复核/已挂起/今日成功/今日失败。"""
+    return ok(await service.task_stats(ctx, request, session))
+
+
+@router.get("/tasks/export")
+async def export_tasks(
+    request: Request,
+    status: str | None = None,
+    dataset_id: str | None = None,
+    trigger_type: str | None = None,
+    keyword: str | None = None,
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """导出当前筛选条件下的任务清单（CSV，最多 5000 行）。"""
+    items, _ = await service.list_tasks(
+        ctx,
+        request,
+        session,
+        page=1,
+        page_size=5000,
+        status=status,
+        dataset_id=dataset_id,
+        trigger_type=trigger_type,
+        keyword=keyword,
+        created_from=created_from,
+        created_to=created_to,
+    )
+    content = service.export_tasks_csv(items)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="eval-tasks.csv"'},
+    )
 
 
 @router.get("/tasks/{task_id}")
@@ -93,6 +154,45 @@ async def cancel_task(
     return ok(await service.cancel_task(ctx, session, task_id))
 
 
+@router.get("/tasks/{task_id}/logs")
+async def task_logs(
+    task_id: str,
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """脱敏任务日志（阶段流转合成）与 Temporal 工作流 ID。"""
+    return ok(await service.task_logs(ctx, request, session, task_id))
+
+
+@router.get("/tasks/{task_id}/operators")
+async def task_operators(
+    task_id: str,
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """算子执行表：算子@版本、资源类别、耗时、状态与输出指标数。"""
+    return ok(await service.task_operators(ctx, request, session, task_id))
+
+
+@router.post("/tasks/{task_id}/retry")
+async def retry_task(
+    task_id: str,
+    request: Request,
+    ctx: RequestContext = Depends(require("mateval:evaluate")),
+    session: AsyncSession = Depends(get_db),
+):
+    """失败/超时/已取消任务按原数据集重试。"""
+    data = await service.retry_task(ctx, request, session, task_id)
+    return accepted(
+        data["task_id"],
+        data.get("status", "pending"),
+        data.get("status_url", f"/api/v1/eval/tasks/{data['task_id']}"),
+        extra={"driver": data.get("driver")},
+    )
+
+
 @router.get("/tasks/{task_id}/results")
 async def list_results(
     task_id: str,
@@ -116,6 +216,10 @@ async def list_reports(
     dataset_id: str | None = None,
     status: str | None = None,
     keyword: str | None = None,
+    node_id: str | None = None,
+    gate: str | None = None,
+    published_from: datetime | None = None,
+    published_to: datetime | None = None,
     ctx: RequestContext = Depends(require_read),
     session: AsyncSession = Depends(get_db),
 ):
@@ -129,8 +233,55 @@ async def list_reports(
         dataset_id=dataset_id,
         status=status,
         keyword=keyword,
+        node_id=node_id,
+        gate=gate,
+        published_from=published_from,
+        published_to=published_to,
     )
     return paged(items, total, page, page_size)
+
+
+@router.get("/reports/stats")
+async def report_stats(
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """报告统计条（全量口径）：生效/复核中/草稿/近 30 天门控命中/平均置信度。"""
+    return ok(await service.report_stats(ctx, request, session))
+
+
+@router.get("/reports/export")
+async def export_reports(
+    request: Request,
+    grade: str | None = None,
+    dataset_id: str | None = None,
+    status: str | None = None,
+    keyword: str | None = None,
+    node_id: str | None = None,
+    gate: str | None = None,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """导出当前筛选下的报告清单（CSV，最多 5000 行）。"""
+    items, _total = await service.list_reports(
+        ctx,
+        request,
+        session,
+        page=1,
+        page_size=5000,
+        grade=grade,
+        dataset_id=dataset_id,
+        status=status,
+        keyword=keyword,
+        node_id=node_id,
+        gate=gate,
+    )
+    return Response(
+        content=service.export_reports_csv(items),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="eval-reports.csv"'},
+    )
 
 
 @router.get("/reports/{report_id}")
@@ -157,6 +308,18 @@ async def get_report_file(
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.get("/reports/{report_id}/print")
+async def report_print(
+    report_id: str,
+    request: Request,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """报告打印视图（HTML）：浏览器打印到 PDF 即“导出 PDF”。"""
+    content, _filename = await service.report_print_html(ctx, request, session, report_id)
+    return Response(content=content, media_type="text/html; charset=utf-8")
 
 
 @router.post("/reports/{report_id}/publish")

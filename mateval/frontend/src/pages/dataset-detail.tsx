@@ -8,6 +8,7 @@
 import {
   Award,
   BadgeCheck,
+  Coins,
   Database,
   GitBranch,
   Layers,
@@ -17,6 +18,7 @@ import {
   Target,
 } from "lucide-react";
 import { useState } from "react";
+import type { ChangeEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -25,12 +27,14 @@ import type { DataColumn } from "@/components/eui/data-table";
 import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { GradeBadge, Pill } from "@/components/eui/pill";
+import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { EvaluateDialog } from "@/components/mev/evaluate-dialog";
 import { useCrumb } from "@/components/shell/AppShell";
 import { useDictItems } from "@/queries/dict";
-import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum, fmtScore, gradeLabel, reportStatusInfo, triggerLabel } from "@/lib/format";
-import { useDataset, useLineageGraph } from "@/queries/datasets";
+import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum, fmtScore, gradeLabel, reportStatusInfo, scenarioLabel, triggerLabel } from "@/lib/format";
+import { useDataset, useIngestLineageEvents, useLineageGraph, useRegisterDatasetVersion } from "@/queries/datasets";
+import { useValueAssessments } from "@/queries/modules";
 import type { DatasetCredential, DatasetEvalHistory, DatasetItem, DatasetVersion, LineageEdge, LineageNode } from "@/queries/datasets";
 
 const TABS = [
@@ -38,6 +42,7 @@ const TABS = [
   { key: "lineage", label: "血缘图" },
   { key: "creds", label: "凭证" },
   { key: "history", label: "评价历史" },
+  { key: "value", label: "价值评估" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -47,6 +52,8 @@ export function DatasetDetail() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<TabKey>("overview");
   const [evaluateOpen, setEvaluateOpen] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
+  const [lineageOpen, setLineageOpen] = useState(false);
   const query = useDataset(id);
   const lineageQuery = useLineageGraph(id, "both", 2);
   useCrumb("数据集详情");
@@ -123,19 +130,11 @@ export function DatasetDetail() {
         }
         actions={
           <>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => toast.info("登记新版本：POST /trace/datasets/{id}/versions 待接入（交互稿 dataset-detail.html）")}
-            >
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setVersionOpen(true)}>
               <Layers />
               登记新版本
             </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => toast.info("上报血缘：POST /trace/lineage/events 待接入（交互稿 dataset-detail.html）")}
-            >
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setLineageOpen(true)}>
               <GitBranch />
               上报血缘事件
             </button>
@@ -219,6 +218,7 @@ export function DatasetDetail() {
             )}
             {tab === "creds" && <CredentialsPanel credentials={credentials} />}
             {tab === "history" && <HistoryPanel history={evalHistory} />}
+            {tab === "value" && <ValuePanel datasetId={dataset.dataset_id} />}
           </div>
         </div>
 
@@ -250,6 +250,10 @@ export function DatasetDetail() {
       </div>
 
       <EvaluateDialog open={evaluateOpen} onOpenChange={setEvaluateOpen} dataset={dataset} />
+      {versionOpen && (
+        <VersionDialog datasetId={dataset.dataset_id} onClose={() => setVersionOpen(false)} />
+      )}
+      {lineageOpen && <LineageDialog datasetId={dataset.dataset_id} onClose={() => setLineageOpen(false)} />}
     </div>
   );
 }
@@ -539,7 +543,365 @@ function CredentialsPanel({ credentials }: { credentials: DatasetCredential[] })
   );
 }
 
-// ── 评价历史页签 ────────────────────────────────────────────────────────────
+// ── 价值评估页签 ────────────────────────────────────────────────────────────
+
+function ValuePanel({ datasetId }: { datasetId: string }) {
+  const navigate = useNavigate();
+  const query = useValueAssessments({ page: 1, pageSize: 10, datasetId });
+  const rows = query.data?.items ?? [];
+  const latest = rows[0];
+
+  if (query.isLoading) {
+    return <div className="px-4 py-8 text-center text-[13px] text-muted-foreground">价值评估加载中…</div>;
+  }
+  if (query.isError) {
+    return (
+      <div className="p-4">
+        <EmptyState
+          icon={Coins}
+          title="价值评估加载失败"
+          hint={query.error instanceof Error ? query.error.message : "请稍后重试"}
+        />
+      </div>
+    );
+  }
+  if (!latest) {
+    return (
+      <div className="p-4">
+        <EmptyState
+          icon={Coins}
+          title="暂无价值评估"
+          hint="在评价报告发布后发起价值评估，按场景权重计量复用/交易/赋能成效"
+        />
+        <div className="mt-3 text-center">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => void navigate("/value/assessments")}>
+            <Plus />
+            发起价值评估
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4">
+      <dl className="desc-grid">
+        <dt>评估编号</dt>
+        <dd className="mono break-all">{latest.assess_id}</dd>
+        <dt>场景</dt>
+        <dd>{scenarioLabel(latest.scenario)}</dd>
+        <dt>权重配置</dt>
+        <dd className="mono break-all">
+          {latest.weight_profile_id ?? "—"}
+          {latest.weight_profile_version ? `@${latest.weight_profile_version}` : ""}
+        </dd>
+        <dt>评估窗口</dt>
+        <dd className="tabular-nums">{latest.window_months ?? "—"} 个月</dd>
+        <dt>价值分</dt>
+        <dd className="font-semibold tabular-nums">{fmtScore(latest.value_score)}</dd>
+        <dt>置信度</dt>
+        <dd className="tabular-nums">
+          {fmtConf(latest.confidence)}
+          {latest.low_confidence && <Pill tone="warn" className="ml-2">低置信</Pill>}
+        </dd>
+        <dt>同类排名</dt>
+        <dd className="tabular-nums">
+          {latest.peer_rank != null && latest.peer_total != null
+            ? `第 ${latest.peer_rank} / ${latest.peer_total}`
+            : "—"}
+        </dd>
+        <dt>状态</dt>
+        <dd>{latest.status ?? "—"}</dd>
+      </dl>
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => void navigate(`/value/assessments/${encodeURIComponent(latest.assess_id)}`)}
+        >
+          查看完整评估
+        </button>
+        <span className="text-[11px] text-muted-foreground">
+          共 {query.data?.total ?? rows.length} 次评估；按场景权重与窗口口径计算，低置信结果仅作参考。
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── 登记新版本弹窗 ──────────────────────────────────────────────────────────
+
+function VersionDialog({ datasetId, onClose }: { datasetId: string; onClose: () => void }) {
+  const mutation = useRegisterDatasetVersion(datasetId);
+  const [fingerprint, setFingerprint] = useState("");
+  const [recordCount, setRecordCount] = useState("");
+  const [snapshotUri, setSnapshotUri] = useState("");
+  const [changeNote, setChangeNote] = useState("");
+
+  const submit = () => {
+    if (!fingerprint.trim()) {
+      toast.error("请填写新版本指纹（sha256:…）");
+      return;
+    }
+    mutation.mutate(
+      {
+        fingerprint: fingerprint.trim(),
+        record_count: recordCount.trim() ? Number(recordCount) : null,
+        snapshot_uri: snapshotUri.trim() || null,
+        change_note: changeNote.trim() || null,
+      },
+      {
+        onSuccess: () => {
+          toast.success("新版本已登记，等待复评");
+          onClose();
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "登记版本失败"),
+      },
+    );
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-version-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-version-title">
+            登记新版本
+          </div>
+          <div className="dialog-description">指纹变化即生成新版本并触发复评；同指纹重复登记会被拒绝。</div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">数据集</div>
+            <input className="input mono" value={datasetId} readOnly />
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">新版本指纹</div>
+            <input
+              className="input mono"
+              placeholder="sha256:…"
+              value={fingerprint}
+              onChange={(e) => setFingerprint(e.target.value)}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">记录数</div>
+              <input
+                className="input tabular-nums"
+                inputMode="numeric"
+                placeholder="可选"
+                value={recordCount}
+                onChange={(e) => setRecordCount(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">快照地址</div>
+              <input
+                className="input mono"
+                placeholder="s3://…（可选）"
+                value={snapshotUri}
+                onChange={(e) => setSnapshotUri(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">变更说明</div>
+            <textarea
+              className="textarea h-20 w-full text-[13px]"
+              placeholder="说明本次版本变化与来源"
+              value={changeNote}
+              onChange={(e) => setChangeNote(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="btn btn-primary" disabled={mutation.isPending} onClick={submit}>
+            {mutation.isPending ? "登记中…" : "登记版本"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── 上报血缘事件弹窗 ────────────────────────────────────────────────────────
+
+const EVENT_TYPE_OPTIONS = [
+  { value: "transform", label: "加工（transform）" },
+  { value: "collect", label: "采集（collect）" },
+  { value: "parse", label: "解析（parse）" },
+  { value: "annotate", label: "标注（annotate）" },
+  { value: "evaluate", label: "评价（evaluate）" },
+  { value: "authorize", label: "授权（authorize）" },
+  { value: "publish", label: "发布（publish）" },
+];
+
+function LineageDialog({ datasetId, onClose }: { datasetId: string; onClose: () => void }) {
+  const mutation = useIngestLineageEvents();
+  const [form, setForm] = useState({
+    edge_id: "",
+    event_type: "transform",
+    from_ref: "",
+    to_ref: "",
+    operator: "",
+    operator_version: "",
+    actor: "",
+    source: "manual",
+    input_fingerprint: "",
+    output_fingerprint: "",
+  });
+  const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const submit = () => {
+    const missing: string[] = [];
+    (["edge_id", "from_ref", "to_ref", "operator", "operator_version", "actor", "input_fingerprint", "output_fingerprint"] as const).forEach(
+      (key) => {
+        if (!form[key].trim()) missing.push(key);
+      },
+    );
+    if (missing.length > 0) {
+      toast.error(`请填写：${missing.join("、")}`);
+      return;
+    }
+    mutation.mutate(
+      [
+        {
+          edge_id: form.edge_id.trim(),
+          dataset_id: datasetId,
+          event_type: form.event_type,
+          from_ref: form.from_ref.trim(),
+          to_ref: form.to_ref.trim(),
+          operator: form.operator.trim(),
+          operator_version: form.operator_version.trim(),
+          actor: form.actor.trim(),
+          source: form.source,
+          input_fingerprint: form.input_fingerprint.trim(),
+          output_fingerprint: form.output_fingerprint.trim(),
+        },
+      ],
+      {
+        onSuccess: (data) => {
+          const rejected = data?.rejected ?? [];
+          if (rejected.length > 0) {
+            toast.error(`事件被拒绝：${rejected[0]?.reason ?? "校验未通过"}`);
+            return;
+          }
+          toast.success("血缘事件已上报");
+          onClose();
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "上报失败"),
+      },
+    );
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-lineage-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-lineage-title">
+            上报血缘事件
+          </div>
+          <div className="dialog-description">输入输出指纹不衔接时自动打标断点，计入 TRU-04 扣分。</div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">事件编号</div>
+              <input className="input mono" placeholder="edge-…" value={form.edge_id} onChange={set("edge_id")} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">事件类型</div>
+              <Select
+                ariaLabel="事件类型"
+                value={form.event_type}
+                onChange={(v) => setForm((prev) => ({ ...prev, event_type: v }))}
+                options={EVENT_TYPE_OPTIONS}
+                width="w-full"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">上游对象</div>
+              <input className="input mono" placeholder="urn:…" value={form.from_ref} onChange={set("from_ref")} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">下游对象</div>
+              <input className="input mono" placeholder="urn:…" value={form.to_ref} onChange={set("to_ref")} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">算子</div>
+              <input className="input mono" placeholder="mat.operator.…" value={form.operator} onChange={set("operator")} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">算子版本</div>
+              <input
+                className="input mono"
+                placeholder="1.0.0"
+                value={form.operator_version}
+                onChange={set("operator_version")}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">操作人</div>
+              <input className="input" placeholder="姓名 / 工号" value={form.actor} onChange={set("actor")} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">来源</div>
+              <Select
+                ariaLabel="来源"
+                value={form.source}
+                onChange={(v) => setForm((prev) => ({ ...prev, source: v }))}
+                options={[
+                  { value: "manual", label: "人工补录" },
+                  { value: "pipeline", label: "流水线" },
+                  { value: "agent", label: "代理" },
+                ]}
+                width="w-full"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">输入指纹</div>
+            <input
+              className="input mono"
+              placeholder="sha256:…"
+              value={form.input_fingerprint}
+              onChange={set("input_fingerprint")}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">输出指纹</div>
+            <input
+              className="input mono"
+              placeholder="sha256:…"
+              value={form.output_fingerprint}
+              onChange={set("output_fingerprint")}
+            />
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="btn btn-primary" disabled={mutation.isPending} onClick={submit}>
+            {mutation.isPending ? "上报中…" : "上报事件"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function HistoryPanel({ history }: { history: DatasetEvalHistory[] }) {
   if (history.length === 0) {

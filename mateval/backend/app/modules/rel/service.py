@@ -11,7 +11,7 @@ import uuid
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -255,6 +255,8 @@ async def list_checks(
     page_size: int,
     dataset_id: str | None,
     status: str | None,
+    rule_set_id: str | None = None,
+    keyword: str | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     node_filter = await dataset_node_filter(session, request, ctx)
     if node_filter == []:
@@ -273,6 +275,18 @@ async def list_checks(
     if status:
         stmt = stmt.where(MevRelCheck.status == status)
         count_stmt = count_stmt.where(MevRelCheck.status == status)
+    if rule_set_id:
+        stmt = stmt.where(MevRelCheck.rule_set_id == rule_set_id)
+        count_stmt = count_stmt.where(MevRelCheck.rule_set_id == rule_set_id)
+    if keyword:
+        like = f"%{keyword}%"
+        kw = or_(
+            MevRelCheck.check_id.ilike(like),
+            MevRelCheck.dataset_id.ilike(like),
+            MevDataset.title.ilike(like),
+        )
+        stmt = stmt.where(kw)
+        count_stmt = count_stmt.where(kw)
     total = (await session.execute(count_stmt)).scalar() or 0
     rows = (
         (
@@ -283,7 +297,16 @@ async def list_checks(
         .scalars()
         .all()
     )
-    return [_check_dict(r) for r in rows], int(total)
+    items = [_check_dict(r) for r in rows]
+    if items:
+        ids = {it["dataset_id"] for it in items}
+        titles = {
+            d.dataset_id: d.title
+            for d in (await session.execute(select(MevDataset).where(MevDataset.dataset_id.in_(ids)))).scalars().all()
+        }
+        for it in items:
+            it["dataset_title"] = titles.get(it["dataset_id"])
+    return items, int(total)
 
 
 async def get_check(session: AsyncSession, *, request: Any, ctx: RequestContext, check_id: str) -> dict[str, Any]:
@@ -417,6 +440,8 @@ async def list_reference_values(
     domain: str | None,
     material_system: str | None,
     property_name: str | None,
+    source_type: str | None = None,
+    keyword: str | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     stmt = select(MevReferenceValue)
     count_stmt = select(func.count()).select_from(MevReferenceValue)
@@ -424,10 +449,21 @@ async def list_reference_values(
         (MevReferenceValue.domain, domain),
         (MevReferenceValue.material_system, material_system),
         (MevReferenceValue.property, property_name),
+        (MevReferenceValue.source_type, source_type),
     ):
         if val:
             stmt = stmt.where(col == val)
             count_stmt = count_stmt.where(col == val)
+    if keyword:
+        like = f"%{keyword}%"
+        kw = or_(
+            MevReferenceValue.material_system.ilike(like),
+            MevReferenceValue.property.ilike(like),
+            MevReferenceValue.source_ref.ilike(like),
+            MevReferenceValue.template_field.ilike(like),
+        )
+        stmt = stmt.where(kw)
+        count_stmt = count_stmt.where(kw)
     total = (await session.execute(count_stmt)).scalar() or 0
     rows = (
         (

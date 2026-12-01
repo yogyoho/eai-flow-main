@@ -15,7 +15,6 @@ import {
   Gauge,
   Layers,
   Link2,
-  MoreHorizontal,
   RefreshCw,
   Sparkles,
   Target,
@@ -33,8 +32,9 @@ import { GradeBadge, Pill } from "@/components/eui/pill";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { useCrumb } from "@/components/shell/AppShell";
 import { dataClassInfo, dimLabel, fmtConf, fmtDateTime, fmtPercent, fmtScore, gradeLabel, reportDisplayId, reportStatusInfo, triggerLabel, verdictInfo } from "@/lib/format";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { useCreateDispute, useEvalReport, usePublishReport, useRecomputeReport } from "@/queries/eval";
+import { useConfirmExplanation, useCreateDispute, useEvalReport, usePublishReport, useRecomputeReport } from "@/queries/eval";
 import type { DimScore, EvalResult, ReportExplanation, VersionChainItem } from "@/queries/eval";
 
 const TABS = [
@@ -74,6 +74,7 @@ export function EvalReportDetail() {
   const publish = usePublishReport();
   const recompute = useRecomputeReport();
   const dispute = useCreateDispute();
+  const confirmExplanation = useConfirmExplanation();
 
   const [tab, setTab] = useState<TabKey>("indicators");
   const [recomputeOpen, setRecomputeOpen] = useState(false);
@@ -133,7 +134,10 @@ export function EvalReportDetail() {
 
   const completeCount = results.filter((r) => r.chain_complete).length;
   const publishable = can("publish") || isAdmin;
+  const canReview = can("review") || isAdmin;
   const reportNo = report.report_no ?? report.report_id;
+  const statusKey = (report.status ?? "").toLowerCase();
+  const canPublish = statusKey === "publishable" && !report.limited;
 
   const doPublish = () => {
     if (!window.confirm(`确认发布报告 ${reportDisplayId(reportNo, report.version)}？发布后将替代当前生效版本。`)) {
@@ -206,16 +210,35 @@ export function EvalReportDetail() {
         }
         actions={
           <>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => toast.info("报告 PDF 下载待接入")}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => window.open(`${API_BASE}/eval/reports/${encodeURIComponent(report.report_id)}/print`, "_blank")}
+            >
               <Download />
               导出 PDF
             </button>
-            {report.status?.toLowerCase() === "draft" && publishable && (
+            {canPublish && publishable && (
               <button type="button" className="btn btn-primary btn-sm" disabled={publish.isPending} onClick={doPublish}>
                 <FileText />
                 发布
               </button>
             )}
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() =>
+                void apiDownload(
+                  `${API_BASE}/eval/reports/${encodeURIComponent(report.report_id)}/file`,
+                  `${report.report_id}.json`,
+                )
+                  .then(() => toast.success("证据包已开始下载"))
+                  .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "下载失败"))
+              }
+            >
+              <Link2 />
+              证据包
+            </button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setRecomputeOpen(true)}>
               <RefreshCw />
               发起复算
@@ -224,14 +247,22 @@ export function EvalReportDetail() {
               <Gavel />
               提出申诉
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon-sm"
-              aria-label="更多操作"
-              onClick={() => toast.info("更多操作见交互稿 eval-report-detail.html")}
-            >
-              <MoreHorizontal />
-            </button>
+            {canReview && report.explanation && !report.explanation_confirmed_by && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={confirmExplanation.isPending}
+                onClick={() =>
+                  confirmExplanation.mutate(report.report_id, {
+                    onSuccess: () => toast.success("解释已确认"),
+                    onError: (error) => toast.error(error instanceof Error ? error.message : "确认失败"),
+                  })
+                }
+              >
+                <Sparkles />
+                确认解释
+              </button>
+            )}
           </>
         }
       />
@@ -371,6 +402,11 @@ export function EvalReportDetail() {
                   <Sparkles className="size-4 text-main-600" />
                   <span className="font-semibold">解释与整改建议</span>
                   <Pill tone="info">由模型生成，仅作解释，不改变分数</Pill>
+                  {report.explanation_confirmed_by && (
+                    <span className="ml-auto text-[11px] text-muted-foreground">
+                      已由 {report.explanation_confirmed_by.slice(0, 8)}… 确认
+                    </span>
+                  )}
                 </div>
                 {report.explanation ? (
                   <ExplanationBody explanation={report.explanation} />

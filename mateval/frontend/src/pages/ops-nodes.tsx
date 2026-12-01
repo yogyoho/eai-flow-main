@@ -5,7 +5,7 @@
  * POST /api/mateval/ops/nodes           注册节点，初始令牌明文仅返回一次
  * POST /api/mateval/ops/nodes/{id}/token 重签令牌，旧令牌立即失效
  */
-import { Copy, KeyRound, Network, Plus, X } from "lucide-react";
+import { Copy, Download, KeyRound, Network, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -14,12 +14,21 @@ import type { DataColumn } from "@/components/eui/data-table";
 import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
-import { fmtDateTime, nodeKindLabel } from "@/lib/format";
+import { Select } from "@/components/eui/select";
+import { API_BASE, apiDownload } from "@/lib/api";
+import { fmtDateTime, fmtNum, nodeKindLabel } from "@/lib/format";
 import { useDictItems } from "@/queries/dict";
 import type { NodeItem } from "@/queries/ops";
-import { useCreateNode, useNodes, useRotateNodeToken } from "@/queries/ops";
+import { useCreateNode, useNodes, useNodeStats, useRotateNodeToken } from "@/queries/ops";
 
 const PAGE_SIZE = 15;
+
+const STATUS_OPTIONS = [
+  { value: "", label: "全部状态" },
+  { value: "active", label: "已接入" },
+  { value: "planned", label: "筹建中" },
+  { value: "suspended", label: "已暂停" },
+];
 
 function TokenDialog({ token, title, onClose }: { token: string; title: string; onClose: () => void }) {
   return (
@@ -58,7 +67,7 @@ function TokenDialog({ token, title, onClose }: { token: string; title: string; 
   );
 }
 
-function CreateNodeDialog({ onClose }: { onClose: () => void }) {
+function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: (token: string) => void }) {
   const domainDict = useDictItems("domain");
   const create = useCreateNode();
   const [nodeId, setNodeId] = useState("");
@@ -89,8 +98,7 @@ function CreateNodeDialog({ onClose }: { onClose: () => void }) {
           const token = data?.token ?? data?.node_token;
           if (token) {
             toast.success("节点已注册，令牌已生成");
-            // 关闭注册弹窗，由父组件展示令牌（直接复用 alert 式对话框）
-            window.alert(`节点令牌（仅此一次）：\n\n${token}\n\n请立即保存。`);
+            onToken(token);
           } else {
             toast.success("节点已注册");
           }
@@ -208,15 +216,36 @@ function CreateNodeDialog({ onClose }: { onClose: () => void }) {
 
 export function OpsNodes() {
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [appliedKeyword, setAppliedKeyword] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [tokenInfo, setTokenInfo] = useState<{ title: string; token: string } | null>(null);
-  const query = useNodes({ page, pageSize: PAGE_SIZE });
+  const query = useNodes({
+    page,
+    pageSize: PAGE_SIZE,
+    status: status || undefined,
+    keyword: appliedKeyword || undefined,
+  });
+  const stats = useNodeStats();
   const rotate = useRotateNodeToken();
   const domainDict = useDictItems("domain");
 
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const domainMap = new Map((domainDict.data?.items ?? []).map((item) => [item.item_code, item.item_label]));
+  const planned = (stats.data?.planned ?? 0) + (stats.data?.pending ?? 0);
+  const stale = stats.data?.stale ?? 0;
+
+  const exportNodes = () => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (appliedKeyword) params.set("keyword", appliedKeyword);
+    const queryString = params.toString();
+    void apiDownload(`${API_BASE}/ops/nodes/export${queryString ? `?${queryString}` : ""}`, "mateval-nodes.csv")
+      .then(() => toast.success("节点接入清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const columns: DataColumn<NodeItem>[] = [
     {
@@ -254,6 +283,42 @@ export function OpsNodes() {
       render: (row) => (
         <Pill tone={row.status === "active" ? "ok" : "gray"}>{row.status === "active" ? "启用" : (row.status ?? "—")}</Pill>
       ),
+    },
+    {
+      key: "datasets",
+      header: "数据集",
+      headerClassName: "text-right",
+      className: "px-3 py-2 text-right tabular-nums",
+      render: (row) => (
+        <div>
+          <div className="font-medium">{fmtNum(row.dataset_count ?? 0)}</div>
+          <div className="text-[11px] text-muted-foreground">报告 {fmtNum(row.published_report_count ?? 0)}</div>
+        </div>
+      ),
+    },
+    {
+      key: "grades",
+      header: "生效报告等级",
+      className: "px-3 py-2 align-middle whitespace-normal",
+      render: (row) => {
+        const entries = Object.entries(row.grade_distribution ?? {}).filter(([, n]) => Number(n) > 0);
+        if (entries.length === 0) return <span className="text-muted-foreground">—</span>;
+        return (
+          <div className="flex max-w-[200px] flex-wrap gap-1">
+            {entries.map(([grade, count]) => (
+              <span key={grade} className="rounded bg-gray-100 px-1.5 text-[11px] tabular-nums text-gray-600">
+                {grade} {count}
+              </span>
+            ))}
+          </div>
+        );
+      },
+    },
+    {
+      key: "active",
+      header: "最近活跃",
+      className: "px-3 py-2 tabular-nums text-[12px]",
+      render: (row) => fmtDateTime(row.last_active_at),
     },
     {
       key: "contact",
@@ -318,13 +383,104 @@ export function OpsNodes() {
         title="节点接入"
         subtitle="运营管理 / 分节点注册、令牌轮换与接入地址维护"
         actions={
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-            <Plus />
-            注册节点
-          </button>
+          <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportNodes}>
+              <Download />
+              导出清单
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+              <Plus />
+              接入节点
+            </button>
+          </>
         }
       />
 
+      <div className="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="grid grid-cols-2 divide-x divide-border lg:grid-cols-5">
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(stats.data?.all ?? total)}</div>
+            <div className="text-[11px] text-muted-foreground">接入节点</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(planned)}</div>
+            <div className="text-[11px] text-muted-foreground">筹建中</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(stats.data?.datasets ?? 0)}</div>
+            <div className="text-[11px] text-muted-foreground">已接入数据集</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(stats.data?.published_reports ?? 0)}</div>
+            <div className="text-[11px] text-muted-foreground">生效报告</div>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <div className={`text-lg font-bold leading-tight tabular-nums ${stale > 0 ? "text-error-700" : ""}`}>{fmtNum(stale)}</div>
+            <div className="text-[11px] text-muted-foreground">24 小时无上报</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-muted-foreground">状态：</span>
+          <Select
+            ariaLabel="节点状态"
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            options={STATUS_OPTIONS}
+            width="w-[130px]"
+          />
+          <input
+            className="input w-[240px]"
+            placeholder="名称 / 节点标识 / 代理地址"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setAppliedKeyword(keyword.trim());
+                setPage(1);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-primary h-8"
+            onClick={() => {
+              setAppliedKeyword(keyword.trim());
+              setPage(1);
+            }}
+          >
+            <Search className="size-3.5" />
+            查询
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline h-8"
+            onClick={() => {
+              setStatus("");
+              setKeyword("");
+              setAppliedKeyword("");
+              setPage(1);
+            }}
+          >
+            重置
+          </button>
+        </div>
+        <div className="mt-2 text-[11px] text-muted-foreground">
+          节点通过代理地址上报数据集、血缘事件与凭证；高值数据只登记指纹，明细不出域。24 小时无血缘上报视为心跳中断。
+        </div>
+      </div>
+
+      {stale > 0 && (
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-error-200 bg-error-50 px-3 py-2 text-[12px] text-error-800">
+          <Network className="mt-0.5 size-3.5 shrink-0" />
+          <span>{fmtNum(stale)} 个接入节点近 24 小时未上报血缘事件，请检查代理地址与令牌状态。</span>
+        </div>
+      )}
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
           <div className="text-[13px] font-semibold">已接入节点</div>
@@ -350,7 +506,12 @@ export function OpsNodes() {
         />
       </div>
 
-      {createOpen && <CreateNodeDialog onClose={() => setCreateOpen(false)} />}
+      {createOpen && (
+        <CreateNodeDialog
+          onClose={() => setCreateOpen(false)}
+          onToken={(token) => setTokenInfo({ title: "节点初始令牌", token })}
+        />
+      )}
       {tokenInfo && <TokenDialog title={tokenInfo.title} token={tokenInfo.token} onClose={() => setTokenInfo(null)} />}
     </div>
   );

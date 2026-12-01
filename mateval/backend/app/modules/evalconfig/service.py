@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import audit, idempotency
@@ -194,6 +194,7 @@ async def list_indicators(
     *,
     dim_l1: str | None = None,
     status: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict[str, Any]], int]:
@@ -202,6 +203,15 @@ async def list_indicators(
         conds.append(MevIndicatorCard.dim_l1 == dim_l1)
     if status:
         conds.append(MevIndicatorCard.status == status)
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(
+            or_(
+                MevIndicatorCard.indicator_id.ilike(like),
+                MevIndicatorCard.name.ilike(like),
+                MevIndicatorCard.operator_id.ilike(like),
+            )
+        )
     total = (await session.execute(select(func.count()).select_from(MevIndicatorCard).where(*conds))).scalar_one()
     rows = (
         (
@@ -636,6 +646,7 @@ async def list_profiles(
     profile_type: str | None = None,
     domain: str | None = None,
     status: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict[str, Any]], int]:
@@ -646,6 +657,14 @@ async def list_profiles(
         conds.append(MevConfigProfile.domain == domain)
     if status:
         conds.append(MevConfigProfile.status == status)
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(
+            or_(
+                MevConfigProfile.profile_id.ilike(like),
+                MevConfigProfile.change_note.ilike(like),
+            )
+        )
     total = (await session.execute(select(func.count()).select_from(MevConfigProfile).where(*conds))).scalar_one()
     rows = (
         (

@@ -15,7 +15,8 @@ import { GradeBadge, Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { fmtConf, fmtDateTime, fmtNum, fmtScore, reportDisplayId, reportStatusInfo } from "@/lib/format";
-import { useEvalReports } from "@/queries/eval";
+import { API_BASE, apiDownload } from "@/lib/api";
+import { useEvalReports, useReportStats } from "@/queries/eval";
 import type { ReportItem } from "@/queries/eval";
 
 const PAGE_SIZE = 15;
@@ -55,6 +56,21 @@ export function EvalReports() {
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const publishedCount = rows.filter((r) => (r.status ?? "").toLowerCase() === "published").length;
+  const stats = useReportStats();
+
+  const exportList = () => {
+    void apiDownload(
+      `${API_BASE}/eval/reports/export`,
+      "eval-reports.csv",
+      { grade: applied.grade, status: statusTab, keyword: applied.keyword },
+    )
+      .then(() => toast.success("报告清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
+
+  const openPdf = (row: ReportItem) => {
+    window.open(`${API_BASE}/eval/reports/${encodeURIComponent(row.report_id)}/print`, "_blank");
+  };
 
   const columns: DataColumn<ReportItem>[] = [
     {
@@ -130,7 +146,7 @@ export function EvalReports() {
           >
             查看
           </button>
-          <button type="button" className="btn btn-ghost btn-text" onClick={() => toast.info("报告 PDF 下载待接入")}>
+          <button type="button" className="btn btn-ghost btn-text" onClick={() => openPdf(row)}>
             PDF
           </button>
         </div>
@@ -147,7 +163,7 @@ export function EvalReports() {
         subtitle="可信度评价 / 已发布报告、版本链与申诉"
         actions={
           <>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => toast.info("导出待接入")}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportList}>
               <Download />
               导出清单
             </button>
@@ -159,12 +175,13 @@ export function EvalReports() {
         }
       />
 
-      {/* 统计条（当前页口径；全量口径待看板接口） */}
+      {/* 统计条（全量口径：/eval/reports/stats） */}
       <StatRow>
-        <StatCard icon={FileCheck} tone="ok" label="本页生效" value={fmtNum(publishedCount)} />
-        <StatCard icon={FileClock} tone="gray" label="本页草稿" value={fmtNum(rows.filter((r) => (r.status ?? "").toLowerCase() === "draft").length)} />
-        <StatCard icon={OctagonX} tone="err" label="本页受限" value={fmtNum(rows.filter((r) => r.limited).length)} />
-        <StatCard icon={Gauge} tone="info" label="本页平均置信度" value={avgConf(rows)} />
+        <StatCard icon={FileCheck} tone="ok" label="生效报告" value={fmtNum(stats.data?.published)} />
+        <StatCard icon={FileClock} tone="gray" label="复核中" value={fmtNum(stats.data?.in_review)} />
+        <StatCard icon={OctagonX} tone="err" label="近 30 天门控命中" value={fmtNum(stats.data?.gate_hits_30d)} />
+        <StatCard icon={Gauge} tone="info" label="平均置信度" value={stats.data?.avg_confidence != null ? fmtConf(stats.data.avg_confidence) : "—"} />
+        <StatCard icon={FileText} tone="gray" label="本页草稿" value={fmtNum(rows.filter((r) => (r.status ?? "").toLowerCase() === "draft").length)} />
       </StatRow>
 
       {/* 筛选卡 */}

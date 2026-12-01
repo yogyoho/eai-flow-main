@@ -29,14 +29,28 @@ def test_list_returns_types_and_seeded_items(client):
 
 
 def test_create_update_disable_delete(client):
-    created = _post(client, "/api/v1/dict-items", {
-        "dict_type": "domain", "item_code": "polymer", "item_label": "聚合物", "sort_no": 60, "remark": "QA",
-    })
+    created = _post(
+        client,
+        "/api/v1/dict-items",
+        {
+            "dict_type": "domain",
+            "item_code": "polymer",
+            "item_label": "聚合物",
+            "sort_no": 60,
+            "remark": "QA",
+        },
+    )
     assert created["item_label"] == "聚合物"
     # 重复 → 409
-    dup = client.post("/api/v1/dict-items", json={
-        "dict_type": "domain", "item_code": "polymer", "item_label": "重复",
-    }, headers=H)
+    dup = client.post(
+        "/api/v1/dict-items",
+        json={
+            "dict_type": "domain",
+            "item_code": "polymer",
+            "item_label": "重复",
+        },
+        headers=H,
+    )
     assert dup.status_code == 409
     # 更新 label
     upd = client.put("/api/v1/dict-items/domain/polymer", json={"item_label": "聚合物材料"}, headers=H)
@@ -55,9 +69,15 @@ def test_create_update_disable_delete(client):
 
 
 def test_unknown_type_rejected(client):
-    resp = client.post("/api/v1/dict-items", json={
-        "dict_type": "no_such_type", "item_code": "x", "item_label": "X",
-    }, headers=H)
+    resp = client.post(
+        "/api/v1/dict-items",
+        json={
+            "dict_type": "no_such_type",
+            "item_code": "x",
+            "item_label": "X",
+        },
+        headers=H,
+    )
     assert resp.status_code == 400
     resp2 = client.get("/api/v1/dict-items?dict_type=no_such_type", headers=H)
     assert resp2.status_code == 404

@@ -14,7 +14,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import Text, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -213,7 +213,21 @@ def _assay_dict(row: MevGenAssay) -> dict[str, Any]:
         "created_by": row.created_by,
         "created_at": row.created_at,
         "finished_at": row.finished_at,
+        "reviewed_by": row.reviewed_by,
+        "reviewed_at": row.reviewed_at,
+        "duration_ms": _duration_ms(row.created_at, row.finished_at),
     }
+
+
+def _duration_ms(start: datetime | None, end: datetime | None) -> int | None:
+    """耗时毫秒；SQLite 返回 naive、PG 返回 aware，统一按 UTC 处理后再相减。"""
+    if start is None or end is None:
+        return None
+
+    def _aware(dt: datetime) -> datetime:
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+    return int((_aware(end) - _aware(start)).total_seconds() * 1000)
 
 
 async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: AssayCreate) -> dict[str, Any]:
@@ -520,6 +534,10 @@ async def list_assays(
     page_size: int,
     dataset_id: str | None,
     status: str | None,
+    modality: str | None = None,
+    verdict: str | None = None,
+    review_status: str | None = None,
+    keyword: str | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     node_filter = await dataset_node_filter(session, request, ctx)
     if node_filter == []:
@@ -532,10 +550,28 @@ async def list_assays(
     if node_filter is not None:
         stmt = stmt.where(MevDataset.node_id.in_(node_filter))
         count_stmt = count_stmt.where(MevDataset.node_id.in_(node_filter))
-    for col, val in ((MevGenAssay.dataset_id, dataset_id), (MevGenAssay.status, status)):
+    for col, val in (
+        (MevGenAssay.dataset_id, dataset_id),
+        (MevGenAssay.status, status),
+        (MevGenAssay.verdict, verdict),
+        (MevGenAssay.review_status, review_status),
+    ):
         if val:
             stmt = stmt.where(col == val)
             count_stmt = count_stmt.where(col == val)
+    if modality:
+        cond = MevGenAssay.modalities.cast(Text).ilike(f"%{modality}%")
+        stmt = stmt.where(cond)
+        count_stmt = count_stmt.where(cond)
+    if keyword:
+        like = f"%{keyword}%"
+        kw = or_(
+            MevGenAssay.assay_id.ilike(like),
+            MevGenAssay.dataset_id.ilike(like),
+            MevDataset.title.ilike(like),
+        )
+        stmt = stmt.where(kw)
+        count_stmt = count_stmt.where(kw)
     total = (await session.execute(count_stmt)).scalar() or 0
     rows = (
         (
@@ -546,7 +582,36 @@ async def list_assays(
         .scalars()
         .all()
     )
-    return [_assay_dict(r) for r in rows], int(total)
+    items = [_assay_dict(r) for r in rows]
+    if items:
+        ids = {it["dataset_id"] for it in items}
+        titles = {
+            d.dataset_id: d.title
+            for d in (await session.execute(select(MevDataset).where(MevDataset.dataset_id.in_(ids)))).scalars().all()
+        }
+        for it in items:
+            it["dataset_title"] = titles.get(it["dataset_id"])
+    return items, int(total)
+
+
+async def assay_summary(session: AsyncSession, *, request: Any, ctx: RequestContext) -> dict[str, int]:
+    """鉴定页签计数：全部/待复核/冲突待裁定/已完成。"""
+    node_filter = await dataset_node_filter(session, request, ctx)
+    if node_filter == []:
+        return {"all": 0, "pending_review": 0, "conflict": 0, "done": 0}
+    await _set_rls(session, ctx)
+    stmt = select(MevGenAssay.review_status, MevGenAssay.status, func.count()).select_from(MevGenAssay)
+    if node_filter is not None:
+        stmt = stmt.join(MevDataset, MevDataset.dataset_id == MevGenAssay.dataset_id).where(
+            MevDataset.node_id.in_(node_filter)
+        )
+    stmt = stmt.group_by(MevGenAssay.review_status, MevGenAssay.status)
+    rows = (await session.execute(stmt)).all()
+    total = sum(int(n) for _, _, n in rows)
+    pending = sum(int(n) for rs, _, n in rows if rs == "pending")
+    conflict = sum(int(n) for rs, _, n in rows if rs == "conflict")
+    done = sum(int(n) for rs, st, n in rows if rs == "done" or st == "succeeded")
+    return {"all": total, "pending_review": pending, "conflict": conflict, "done": done}
 
 
 async def _visible_assay(session: AsyncSession, *, request: Any, ctx: RequestContext, assay_id: str) -> MevGenAssay:

@@ -15,20 +15,20 @@ import hashlib
 import logging
 import threading
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
 from app.auth.deps import dataset_scope
-from app.common import audit, idempotency, outbox, proof
+from app.common import audit, idempotency, outbox, proof, signing
 from app.common.errors import MODULE_TRC, biz, forbidden, not_found
 from app.common.hashing import canonical_json, sha256_of
 from app.common.objectstore import get_object_store, presign_url
 from app.db.engine import is_postgres, set_scope
-from app.models.audit import MevProofAnchor, MevProofChain
-from app.models.eval import MevEvalReport
+from app.models.audit import MevProofAnchor, MevProofBundle, MevProofChain
+from app.models.eval import MevEvalReport, MevEvalTask
 from app.models.lineage import (
     MevCredential,
     MevDataset,
@@ -231,6 +231,9 @@ def _dataset_dict(d: MevDataset, node_name: str | None = None, report: MevEvalRe
     if report is not None:
         data["grade"] = report.grade
         data["confidence"] = float(report.confidence) if report.confidence is not None else None
+        data["total_score"] = float(report.total_score) if report.total_score is not None else None
+        data["limited"] = bool(report.limited)
+        data["report_id"] = report.report_id
     return data
 
 
@@ -378,6 +381,7 @@ async def list_datasets(
     domain: str | None = None,
     data_class: str | None = None,
     status: str | None = None,
+    eval_status: str | None = None,
 ) -> tuple[list[dict], int]:
     """数据集分页列表：数据范围必过滤；items 带 node_name 与生效报告的 grade/confidence。"""
     allowed = await _allowed_node_ids(session, request, ctx)
@@ -402,6 +406,25 @@ async def list_datasets(
     if keyword:
         like = f"%{keyword}%"
         conds.append(or_(MevDataset.title.ilike(like), MevDataset.dataset_id.ilike(like)))
+    if eval_status:
+        published = select(MevEvalReport.report_id).where(
+            MevEvalReport.dataset_id == MevDataset.dataset_id,
+            MevEvalReport.status == "published",
+            MevEvalReport.superseded_by.is_(None),
+        )
+        any_report = select(MevEvalReport.report_id).where(MevEvalReport.dataset_id == MevDataset.dataset_id)
+        active_task = select(MevEvalTask.task_id).where(
+            MevEvalTask.dataset_id == MevDataset.dataset_id,
+            MevEvalTask.status.in_(("pending", "running", "waiting_review", "suspended")),
+        )
+        if eval_status == "evaluated":
+            conds.append(published.exists())
+        elif eval_status == "evaluating":
+            conds.append(active_task.exists())
+        elif eval_status == "unevaluated":
+            conds.append(~any_report.exists())
+        elif eval_status == "pending_evidence":
+            conds.append(any_report.exists() & ~published.exists() & ~active_task.exists())
     cond = and_(*conds)
 
     total = (await session.execute(select(func.count()).select_from(MevDataset).where(cond))).scalar_one()
@@ -931,6 +954,10 @@ async def list_lineage_events(
     dataset_id: str | None = None,
     event_type: str | None = None,
     source: str | None = None,
+    proof_status: str | None = None,
+    keyword: str | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict], int]:
@@ -952,6 +979,29 @@ async def list_lineage_events(
         conds.append(MevLineageEdge.event_type == event_type)
     if source:
         conds.append(MevLineageEdge.source == source)
+    if proof_status == "anchored":
+        conds.append(MevLineageEdge.proof_seq.is_not(None))
+    elif proof_status == "missing":
+        conds.append(MevLineageEdge.proof_seq.is_(None))
+    elif proof_status == "broken":
+        conds.append(MevLineageEdge.continuity_broken.is_(True))
+    elif proof_status == "voided":
+        conds.append(MevLineageEdge.voided.is_(True))
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(
+            or_(
+                MevLineageEdge.edge_id.ilike(like),
+                MevLineageEdge.dataset_id.ilike(like),
+                MevLineageEdge.input_fingerprint.ilike(like),
+                MevLineageEdge.output_fingerprint.ilike(like),
+                MevLineageEdge.operator.ilike(like),
+            )
+        )
+    if occurred_from is not None:
+        conds.append(MevLineageEdge.occurred_at >= occurred_from)
+    if occurred_to is not None:
+        conds.append(MevLineageEdge.occurred_at <= occurred_to)
     cond = and_(*conds)
 
     count_sql = (
@@ -992,6 +1042,9 @@ async def list_lineage_events(
             "output_fingerprint": e.output_fingerprint,
             "payload_hash": e.payload_hash,
             "proof_seq": e.proof_seq,
+            "anchored": e.proof_seq is not None,
+            "params_uri": e.params_uri,
+            "proof_uri": e.proof_uri,
             "continuity_broken": e.continuity_broken,
             "voided": e.voided,
             "void_reason": e.void_reason,
@@ -1346,10 +1399,12 @@ async def list_credentials(
     subject_type: str | None = None,
     cred_type: str | None = None,
     revoked: bool | None = None,
+    status_filter: str | None = None,
+    keyword: str | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict], int]:
-    """凭证分页列表。"""
+    """凭证分页列表（可按有效/临期/过期/吊销与关键字过滤）。"""
     page = max(1, page)
     page_size = min(max(1, page_size), 200)
     conds = []
@@ -1361,6 +1416,30 @@ async def list_credentials(
         conds.append(MevCredential.type == cred_type)
     if revoked is not None:
         conds.append(MevCredential.revoked.is_(revoked))
+    now = _utcnow()
+    if status_filter == "revoked":
+        conds.append(MevCredential.revoked.is_(True))
+    elif status_filter == "expired":
+        conds.append(MevCredential.revoked.is_(False))
+        conds.append(MevCredential.expires_at.is_not(None))
+        conds.append(MevCredential.expires_at < now)
+    elif status_filter == "expiring":
+        conds.append(MevCredential.revoked.is_(False))
+        conds.append(MevCredential.expires_at.is_not(None))
+        conds.append(MevCredential.expires_at >= now)
+        conds.append(MevCredential.expires_at <= now + timedelta(days=30))
+    elif status_filter == "valid":
+        conds.append(MevCredential.revoked.is_(False))
+        conds.append(or_(MevCredential.expires_at.is_(None), MevCredential.expires_at > now + timedelta(days=30)))
+    if keyword:
+        like = f"%{keyword}%"
+        conds.append(
+            or_(
+                MevCredential.cred_id.ilike(like),
+                MevCredential.subject_id.ilike(like),
+                MevCredential.issued_by.ilike(like),
+            )
+        )
     cond = and_(*conds)
 
     total = (await session.execute(select(func.count()).select_from(MevCredential).where(cond))).scalar_one()
@@ -1475,7 +1554,9 @@ async def revoke_credential(
 async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: ProofVerifyIn) -> dict:
     """取目标链区间 → proof.verify → 生成证据包入对象存储（kind=proofs）→ 15 分钟下载地址。
 
-    verified = 链完整 且 覆盖区间的锚定存在且区间头部哈希与其锚定一致（§7.2）。
+    verified = 链完整 且 覆盖区间的锚定存在、锚定头指向区间末行、Merkle 根覆盖区间且按当前行复算
+    一致；已签名锚定另验签（§7.2）。区间通常不是从创世行开始，首行 prev_hash 作为边界信任，
+    由覆盖锚定批次保证。
     """
     if payload.target_type == "dataset":
         ds = await session.get(MevDataset, payload.target_id)
@@ -1509,8 +1590,53 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
         .scalars()
         .all()
     )
-    head_ok = bool(anchors) and any(a.head_hash == rows[-1].hash for a in anchors)
-    verified = bool(chain_ok and head_ok)
+    head_ok = bool(anchors)
+    merkle_ok = bool(anchors)
+    # 签名：未配置密钥或历史锚定未签名 → None（待补）；配置了密钥但验签失败 → False。
+    anchor_items = []
+    signature_failed = False
+    signature_checked = False
+    for a in anchors:
+        a_hashes = (
+            (
+                await session.execute(
+                    select(MevProofChain.hash)
+                    .where(MevProofChain.seq.between(a.first_seq, a.last_seq))
+                    .order_by(MevProofChain.seq)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        # 锚定头指向区间末行、Merkle 根覆盖区间全部行；两者都用当前链行复算，能发现锚定后被改写
+        anchor_head_ok = bool(a_hashes) and a.head_hash == a_hashes[-1]
+        anchor_merkle_ok = bool(a_hashes) and proof.merkle_root(list(a_hashes)) == a.merkle_root
+        head_ok = head_ok and anchor_head_ok
+        merkle_ok = merkle_ok and anchor_merkle_ok
+        sig_ok = signing.verify_signature(a.merkle_root, a.signature, a.signature_alg)
+        if sig_ok is False:
+            signature_failed = True
+        if sig_ok is not None:
+            signature_checked = True
+        anchor_items.append(
+            {
+                "anchor_id": a.id,
+                "first_seq": a.first_seq,
+                "last_seq": a.last_seq,
+                "merkle_root": a.merkle_root,
+                "head_hash": a.head_hash,
+                "head_ok": anchor_head_ok,
+                "merkle_ok": anchor_merkle_ok,
+                "signature_alg": a.signature_alg,
+                "signature": a.signature,
+                "signature_ok": sig_ok,
+                "anchor_type": a.anchor_type,
+                "external_ref": a.external_ref,
+                "created_at": _iso(a.created_at),
+            }
+        )
+    signature_status = "invalid" if signature_failed else ("valid" if signature_checked else "missing")
+    verified = bool(chain_ok and head_ok and merkle_ok and not signature_failed)
 
     proof_id = f"mev.proof.{uuid.uuid4()}"
     bundle = {
@@ -1521,22 +1647,10 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
         "interval": {"from_seq": from_seq, "to_seq": to_seq},
         "chain_verified": bool(chain_ok),
         "head_hash_ok": bool(head_ok),
+        "merkle_verified": bool(merkle_ok),
+        "signature_status": signature_status,
         "verified": verified,
-        "anchors": [
-            {
-                "anchor_id": a.id,
-                "first_seq": a.first_seq,
-                "last_seq": a.last_seq,
-                "merkle_root": a.merkle_root,
-                "head_hash": a.head_hash,
-                "signature_alg": a.signature_alg,
-                "signature": a.signature,
-                "anchor_type": a.anchor_type,
-                "external_ref": a.external_ref,
-                "created_at": _iso(a.created_at),
-            }
-            for a in anchors
-        ],
+        "anchors": anchor_items,
         "timeline": [
             {
                 "seq": r.seq,
@@ -1544,6 +1658,7 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
                 "target_type": r.target_type,
                 "target_id": r.target_id,
                 "payload_hash": r.payload_hash,
+                "prev_hash": r.prev_hash,
                 "hash": r.hash,
                 "anchor_id": r.anchor_id,
                 "created_at": _iso(r.created_at),
@@ -1555,6 +1670,22 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
     key, _fp = store.put_bytes("proofs", canonical_json(bundle).encode("utf-8"))
     download_url = presign_url(key, store.presign_token(key))
 
+    session.add(
+        MevProofBundle(
+            proof_id=proof_id,
+            target_type=payload.target_type,
+            target_id=payload.target_id,
+            from_seq=from_seq,
+            to_seq=to_seq,
+            chain_verified=bool(chain_ok),
+            head_hash_ok=bool(head_ok),
+            verified=verified,
+            anchor_count=len(anchors),
+            object_key=key,
+            object_fingerprint=_fp,
+            created_by=_uuid_or_none(ctx.user_id),
+        )
+    )
     await audit.record(
         session,
         action="proof.verify",
@@ -1565,6 +1696,175 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
     result = {"proof_id": proof_id, "verified": verified, "download_url": download_url}
     await session.commit()
     return result
+
+
+async def create_anchor(
+    session: AsyncSession,
+    ctx: RequestContext,
+    *,
+    from_seq: int | None = None,
+    to_seq: int | None = None,
+    anchor_type: str = "internal",
+    external_ref: str | None = None,
+) -> dict:
+    """为一个链区间创建锚定批次：Merkle 根 + 头哈希 +（可选）Ed25519 签名。
+
+    缺省区间为「上次锚定之后到链尾」；锚定后回填区间内各行的 anchor_id。
+    私钥来自 `MATEVAL_SIGNING_KEY_FILE`，未配置时签名留空并返回 `signature_status=missing`。
+    """
+    tip = (await session.execute(select(func.max(MevProofChain.seq)))).scalar()
+    if tip is None:
+        raise not_found(MODULE_TRC, "存证链")
+    tip = int(tip)
+    if from_seq is None:
+        last_anchored = (await session.execute(select(func.max(MevProofAnchor.last_seq)))).scalar()
+        from_seq = int(last_anchored or 0) + 1
+    end = tip if to_seq is None else int(to_seq)
+    if from_seq < 1 or end < from_seq or end > tip:
+        raise biz(MODULE_TRC, 422, 1, f"锚定区间不合法：{from_seq}–{end}（链尾 {tip}）")
+
+    row_hashes = (
+        (
+            await session.execute(
+                select(MevProofChain.hash).where(MevProofChain.seq.between(from_seq, end)).order_by(MevProofChain.seq)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not row_hashes:
+        raise not_found(MODULE_TRC, "待锚定存证行")
+    root = proof.merkle_root(list(row_hashes))
+    head_hash = row_hashes[-1]
+    alg, signature = signing.sign(root)
+
+    anchor = MevProofAnchor(
+        first_seq=from_seq,
+        last_seq=end,
+        merkle_root=root,
+        head_hash=head_hash,
+        signature_alg=alg,
+        signature=signature,
+        anchor_type=anchor_type,
+        external_ref=external_ref,
+    )
+    session.add(anchor)
+    await session.flush()
+    await session.execute(
+        text("UPDATE mev_proof_chain SET anchor_id = :aid WHERE seq BETWEEN :a AND :b"),
+        {"aid": anchor.id, "a": from_seq, "b": end},
+    )
+    await audit.record(
+        session,
+        action="proof.anchor",
+        target_type="proof_chain",
+        target_id=f"{from_seq}-{end}",
+        detail={
+            "anchor_id": anchor.id,
+            "merkle_root": root,
+            "head_hash": head_hash,
+            "signature_alg": alg,
+            "rows": len(row_hashes),
+        },
+    )
+    await session.commit()
+    return {
+        "anchor_id": anchor.id,
+        "first_seq": from_seq,
+        "last_seq": end,
+        "row_count": len(row_hashes),
+        "merkle_root": root,
+        "head_hash": head_hash,
+        "signature_alg": alg,
+        "signature": signature,
+        "signature_status": "valid" if signature else "missing",
+        "anchor_type": anchor_type,
+        "external_ref": external_ref,
+        "created_at": _iso(anchor.created_at),
+    }
+
+
+async def list_proofs(
+    session: AsyncSession,
+    ctx: RequestContext,
+    *,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[dict], int]:
+    """证据包登记列表（按目标回看历次校验）；高值数据集目标需 `mateval:highvalue`。"""
+    if target_type == "dataset" and target_id:
+        ds = await session.get(MevDataset, target_id)
+        if ds is not None and ds.data_class == "high_value" and not ctx.can("mateval:highvalue"):
+            raise forbidden(MODULE_TRC, "mateval:highvalue")
+    conds = []
+    if target_type:
+        conds.append(MevProofBundle.target_type == target_type)
+    if target_id:
+        conds.append(MevProofBundle.target_id == target_id)
+    total = int((await session.execute(select(func.count()).select_from(MevProofBundle).where(*conds))).scalar_one())
+    rows = (
+        (
+            await session.execute(
+                select(MevProofBundle)
+                .where(*conds)
+                .order_by(MevProofBundle.created_at.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [_proof_bundle_dict(r) for r in rows], total
+
+
+async def get_proof(session: AsyncSession, ctx: RequestContext, proof_id: str) -> dict:
+    """证据包详情：登记行 + 对象存储里的整包（时间线与锚定），附 15 分钟下载地址。"""
+    row = (
+        await session.execute(select(MevProofBundle).where(MevProofBundle.proof_id == proof_id))
+    ).scalar_one_or_none()
+    if row is None:
+        raise not_found(MODULE_TRC, "证据包")
+    if row.target_type == "dataset":
+        ds = await session.get(MevDataset, row.target_id)
+        if ds is not None and ds.data_class == "high_value" and not ctx.can("mateval:highvalue"):
+            raise forbidden(MODULE_TRC, "mateval:highvalue")
+
+    store = get_object_store()
+    import json
+
+    try:
+        bundle = json.loads(store.read(row.object_key).decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 —— 对象缺失/损坏按 404，不暴露存储细节
+        logger.warning("证据包对象不可读（proof_id=%s）：%s", proof_id, exc)
+        raise not_found(MODULE_TRC, "证据包对象") from exc
+    return {
+        **_proof_bundle_dict(row),
+        "signature_status": bundle.get("signature_status"),
+        "merkle_verified": bundle.get("merkle_verified"),
+        "download_url": presign_url(row.object_key, store.presign_token(row.object_key)),
+        "bundle": bundle,
+    }
+
+
+def _proof_bundle_dict(row: MevProofBundle) -> dict:
+    return {
+        "proof_id": row.proof_id,
+        "target_type": row.target_type,
+        "target_id": row.target_id,
+        "from_seq": row.from_seq,
+        "to_seq": row.to_seq,
+        "chain_verified": bool(row.chain_verified),
+        "head_hash_ok": bool(row.head_hash_ok),
+        "verified": bool(row.verified),
+        "anchor_count": row.anchor_count,
+        "object_key": row.object_key,
+        "object_fingerprint": row.object_fingerprint,
+        "created_by": row.created_by,
+        "created_at": _iso(row.created_at),
+    }
 
 
 # ── 引擎命名输入：血缘齐备度与凭证有效率（详细设计 §7.1 口径）───────────────

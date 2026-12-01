@@ -53,3 +53,11 @@ class ReproTaskReport(BaseModel):
     result_uri: str | None = None
     result_fingerprint: str | None = None
     failure_reason: str | None = None
+
+
+class ReproTaskHeartbeat(BaseModel):
+    """执行器心跳（服务/节点通道，§9.3）：只推进进度与心跳时间；终态幂等返回当前结果。"""
+
+    progress: float | None = Field(default=None, ge=0, le=100)
+    executor_ref: str | None = Field(default=None, max_length=200)
+    message: str | None = Field(default=None, max_length=500)

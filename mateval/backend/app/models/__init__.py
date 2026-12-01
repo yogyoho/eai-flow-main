@@ -21,6 +21,7 @@ from app.models.audit import (
     MevEventOutbox,
     MevIdempotency,
     MevProofAnchor,
+    MevProofBundle,
     MevProofChain,
 )
 from app.models.eval import (
@@ -94,6 +95,7 @@ __all__ = [
     "MevNotification",
     "MevOperator",
     "MevProofAnchor",
+    "MevProofBundle",
     "MevProofChain",
     "MevReferenceValue",
     "MevReevalPolicy",

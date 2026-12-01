@@ -7,7 +7,7 @@
  *
  * 算子以镜像 digest 锁定；同一标识可多版本并存，灰度按任务 ID 哈希分流。
  */
-import { Blocks, Copy, Plus, X } from "lucide-react";
+import { Blocks, Copy, Download, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -17,8 +17,9 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
-import { dimLabel, fmtDateTime } from "@/lib/format";
-import { useCreateOperator, useOperatorAction, useOperators } from "@/queries/evalconfig";
+import { API_BASE, apiDownload } from "@/lib/api";
+import { dimLabel, fmtDateTime, fmtNum } from "@/lib/format";
+import { useCreateOperator, useOperatorAction, useOperators, useOperatorStats } from "@/queries/evalconfig";
 import type { OperatorItem } from "@/queries/evalconfig";
 
 const PAGE_SIZE = 20;
@@ -273,8 +274,28 @@ export function ConfigOperators() {
     operatorId: appliedKeyword || undefined,
   });
   const action = useOperatorAction();
+  const stats = useOperatorStats();
   const rows = (query.data?.items ?? []).filter((row) => !resource || row.resource_class === resource);
   const total = query.data?.total ?? 0;
+  const byStatus = stats.data?.by_status ?? {};
+  const operatorSummary = [
+    `共 ${fmtNum(stats.data?.all ?? total)} 个版本`,
+    `启用 ${fmtNum(byStatus.active ?? 0)}`,
+    `灰度 ${fmtNum(byStatus.gray ?? 0)}`,
+    `草稿 ${fmtNum(byStatus.draft ?? 0)}`,
+    `已退役 ${fmtNum(byStatus.retired ?? 0)}`,
+  ].join(" · ");
+
+  const exportOperators = () => {
+    const params = new URLSearchParams();
+    if (dim) params.set("dim", dim);
+    if (status) params.set("status", status);
+    if (appliedKeyword) params.set("operator_id", appliedKeyword);
+    const queryString = params.toString();
+    void apiDownload(`${API_BASE}/operators/export${queryString ? `?${queryString}` : ""}`, "operators.csv")
+      .then(() => toast.success("算子清单已开始下载"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
+  };
 
   const runAction = (row: OperatorItem, act: "activate" | "gray" | "retire") => {
     let grayPercent: number | undefined;
@@ -462,9 +483,16 @@ export function ConfigOperators() {
       </div>
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
           <div className="text-[13px] font-semibold">算子</div>
-          <span className="text-[12px] text-muted-foreground">本页 {rows.length} 条</span>
+          <span className="text-[12px] text-muted-foreground">
+            {operatorSummary} · 本页 {rows.length} 条
+          </span>
+          <span className="flex-1" />
+          <button type="button" className="btn btn-outline btn-sm" onClick={exportOperators}>
+            <Download />
+            导出清单
+          </button>
         </div>
         <DataTable
           columns={columns}

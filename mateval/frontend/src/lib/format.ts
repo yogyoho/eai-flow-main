@@ -379,6 +379,7 @@ const GEN_VERDICT: Record<string, { label: string; tone: PillTone }> = {
   likely: { label: "较可能合成", tone: "err" },
   generated: { label: "判定合成", tone: "err" },
   uncertain: { label: "不确定", tone: "gray" },
+  conflict: { label: "结论冲突", tone: "warn" },
   failed: { label: "鉴定失败", tone: "err" },
 };
 
@@ -392,6 +393,9 @@ const GEN_REVIEW: Record<string, { label: string; tone: PillTone }> = {
   approved: { label: "已复核", tone: "ok" },
   rejected: { label: "已驳回", tone: "err" },
   confirmed: { label: "已确认冲突", tone: "err" },
+  done: { label: "复核已完成", tone: "ok" },
+  conflict: { label: "冲突待裁定", tone: "err" },
+  not_required: { label: "无需复核", tone: "gray" },
 };
 
 export function genReviewInfo(v: string | null | undefined): { label: string; tone: PillTone } {

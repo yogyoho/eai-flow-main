@@ -4,7 +4,7 @@
  * GET  /api/mateval/trace/lineage/events?dataset_id&event_type&source&page&page_size
  * POST /api/mateval/trace/lineage/edges/{edge_id}/void  补偿作废（只打标不删除）
  */
-import { GitCommitHorizontal, Search, X } from "lucide-react";
+import { GitCommitHorizontal, Plus, Search, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -14,9 +14,11 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { StatCard, StatRow } from "@/components/eui/stat";
+import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
-import { useDatasets } from "@/queries/datasets";
-import { useLineageEvents, useVoidLineageEdge } from "@/queries/trace";
+import { useDatasets, useIngestLineageEvents } from "@/queries/datasets";
+import { useLineageEventSummary, useLineageEvents, useVoidLineageEdge } from "@/queries/trace";
 import type { LineageEventItem } from "@/queries/trace";
 
 const PAGE_SIZE = 20;
@@ -41,6 +43,12 @@ const SOURCE_OPTIONS = [
   { value: "pipeline", label: "流水线" },
   { value: "agent", label: "节点代理" },
   { value: "manual", label: "人工补录" },
+];
+
+const PROOF_OPTIONS = [
+  { value: "", label: "全部状态" },
+  { value: "anchored", label: "已入链" },
+  { value: "missing", label: "存证缺失" },
 ];
 
 function eventLabel(v: string | undefined): string {
@@ -143,12 +151,29 @@ export function TraceEvents() {
   const [datasetInput, setDatasetInput] = useState("");
   const [typeInput, setTypeInput] = useState("");
   const [sourceInput, setSourceInput] = useState("");
-  const [applied, setApplied] = useState<{ dataset: string; type: string; source: string }>({
+  const [proofInput, setProofInput] = useState("");
+  const [fromInput, setFromInput] = useState("");
+  const [toInput, setToInput] = useState("");
+  const [keywordInput, setKeywordInput] = useState("");
+  const [applied, setApplied] = useState<{
+    dataset: string;
+    type: string;
+    source: string;
+    proof: string;
+    from: string;
+    to: string;
+    keyword: string;
+  }>({
     dataset: "",
     type: "",
     source: "",
+    proof: "",
+    from: "",
+    to: "",
+    keyword: "",
   });
   const [detail, setDetail] = useState<LineageEventItem | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const query = useLineageEvents({
     page,
@@ -156,20 +181,43 @@ export function TraceEvents() {
     datasetId: applied.dataset || undefined,
     eventType: applied.type || undefined,
     source: applied.source || undefined,
+    proofStatus: applied.proof || undefined,
+    keyword: applied.keyword || undefined,
+    occurredFrom: applied.from ? new Date(`${applied.from}T00:00:00`).toISOString() : undefined,
+    occurredTo: applied.to ? new Date(`${applied.to}T23:59:59`).toISOString() : undefined,
   });
+  const summary = useLineageEventSummary({ datasetId: applied.dataset || undefined });
   const datasets = useDatasets({ page: 1, pageSize: 200 });
   const voidEdge = useVoidLineageEdge();
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const datasetTitles = new Map((datasets.data?.items ?? []).map((item) => [item.dataset_id, item.title]));
 
-  const brokenCount = rows.filter((row) => row.continuity_broken && !row.voided).length;
-  const missingProof = rows.filter((row) => row.proof_seq === null || row.proof_seq === undefined).length;
-  const manualCount = rows.filter((row) => row.source === "manual" && !row.voided).length;
-
   const applyFilters = () => {
     setPage(1);
-    setApplied({ dataset: datasetInput.trim(), type: typeInput, source: sourceInput });
+    setApplied({
+      dataset: datasetInput.trim(),
+      type: typeInput,
+      source: sourceInput,
+      proof: proofInput,
+      from: fromInput,
+      to: toInput,
+      keyword: keywordInput.trim(),
+    });
+  };
+
+  const exportEvents = () => {
+    void apiDownload(`${API_BASE}/trace/lineage/events/export`, "lineage-events.jsonl", {
+      dataset_id: applied.dataset || undefined,
+      event_type: applied.type || undefined,
+      source: applied.source || undefined,
+      proof_status: applied.proof || undefined,
+      keyword: applied.keyword || undefined,
+      occurred_from: applied.from ? new Date(`${applied.from}T00:00:00`).toISOString() : undefined,
+      occurred_to: applied.to ? new Date(`${applied.to}T23:59:59`).toISOString() : undefined,
+    })
+      .then(() => toast.success("血缘事件已导出（JSON Lines）"))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "导出失败"));
   };
 
   const columns: DataColumn<LineageEventItem>[] = [
@@ -305,7 +353,28 @@ export function TraceEvents() {
         icon={GitCommitHorizontal}
         title="血缘事件"
         subtitle="溯源认证 / 采集、加工、评价与发布事件的指纹衔接与存证状态"
+        actions={
+          <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportEvents}>
+              <Upload className="rotate-180" />
+              导出
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReportOpen(true)}>
+              <Plus />
+              批量上报
+            </button>
+          </>
+        }
       />
+
+      <StatRow>
+        <StatCard icon={GitCommitHorizontal} tone="gray" label="全部事件" value={summary.data?.total ?? total} />
+        <StatCard icon={GitCommitHorizontal} tone="ok" label="已入链" value={summary.data?.anchored ?? 0} />
+        <StatCard icon={GitCommitHorizontal} tone="err" label="存证缺失" value={summary.data?.missing_proof ?? 0} />
+        <StatCard icon={GitCommitHorizontal} tone="err" label="指纹断点" value={summary.data?.broken ?? 0} />
+        <StatCard icon={GitCommitHorizontal} tone="warn" label="人工补录" value={summary.data?.manual ?? 0} />
+        <StatCard icon={GitCommitHorizontal} tone="gray" label="已作废" value={summary.data?.voided ?? 0} />
+      </StatRow>
 
       <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -323,6 +392,33 @@ export function TraceEvents() {
           <Select ariaLabel="事件类型" value={typeInput} onChange={setTypeInput} options={EVENT_OPTIONS} width="w-[120px]" />
           <span className="text-[13px] text-muted-foreground">来源：</span>
           <Select ariaLabel="事件来源" value={sourceInput} onChange={setSourceInput} options={SOURCE_OPTIONS} width="w-[120px]" />
+          <span className="text-[13px] text-muted-foreground">存证状态：</span>
+          <Select ariaLabel="存证状态" value={proofInput} onChange={setProofInput} options={PROOF_OPTIONS} width="w-[120px]" />
+          <span className="text-[13px] text-muted-foreground">时间范围：</span>
+          <input
+            className="input w-[136px] tabular-nums"
+            type="date"
+            aria-label="开始日期"
+            value={fromInput}
+            onChange={(e) => setFromInput(e.target.value)}
+          />
+          <span className="text-[13px] text-muted-foreground">至</span>
+          <input
+            className="input w-[136px] tabular-nums"
+            type="date"
+            aria-label="结束日期"
+            value={toInput}
+            onChange={(e) => setToInput(e.target.value)}
+          />
+          <input
+            className="input w-[170px]"
+            placeholder="事件 ID / 算子 / 操作者"
+            value={keywordInput}
+            onChange={(e) => setKeywordInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") applyFilters();
+            }}
+          />
           <button type="button" className="btn btn-primary h-8" onClick={applyFilters}>
             <Search className="size-3.5" />
             查询
@@ -334,8 +430,12 @@ export function TraceEvents() {
               setDatasetInput("");
               setTypeInput("");
               setSourceInput("");
+              setProofInput("");
+              setFromInput("");
+              setToInput("");
+              setKeywordInput("");
               setPage(1);
-              setApplied({ dataset: "", type: "", source: "" });
+              setApplied({ dataset: "", type: "", source: "", proof: "", from: "", to: "", keyword: "" });
             }}
           >
             重置
@@ -350,9 +450,9 @@ export function TraceEvents() {
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
           <div className="text-[13px] font-semibold">血缘事件</div>
           <span className="text-[12px] text-muted-foreground">共 {total} 条</span>
-          {manualCount > 0 && <Pill tone="warn">人工补录 {manualCount}</Pill>}
-          {brokenCount > 0 && <Pill tone="err">断点 {brokenCount}</Pill>}
-          {missingProof > 0 && <Pill tone="err">存证缺失 {missingProof}</Pill>}
+          {(summary.data?.manual ?? 0) > 0 && <Pill tone="warn">人工补录 {summary.data?.manual}</Pill>}
+          {(summary.data?.broken ?? 0) > 0 && <Pill tone="err">断点 {summary.data?.broken}</Pill>}
+          {(summary.data?.missing_proof ?? 0) > 0 && <Pill tone="err">存证缺失 {summary.data?.missing_proof}</Pill>}
         </div>
         <DataTable
           columns={columns}
@@ -375,6 +475,72 @@ export function TraceEvents() {
       </div>
 
       {detail && <EventDetailDialog row={detail} onClose={() => setDetail(null)} />}
+      {reportOpen && <LineageReportDialog onClose={() => setReportOpen(false)} />}
+    </div>
+  );
+}
+
+/** 批量上报血缘事件：粘贴 JSON 数组，逐行校验，坏行由后端单独拒绝。 */
+export function LineageReportDialog({ onClose }: { onClose: () => void }) {
+  const mutation = useIngestLineageEvents();
+  const [text, setText] = useState("");
+
+  const submit = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      toast.error("JSON 解析失败，请检查格式");
+      return;
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      toast.error("请粘贴非空事件数组");
+      return;
+    }
+    mutation.mutate(parsed as Array<Record<string, unknown>>, {
+      onSuccess: (data) => {
+        const rejected = data?.rejected ?? [];
+        if (rejected.length > 0) {
+          toast.error(`已受理 ${data?.accepted ?? 0} 条，拒绝 ${rejected.length} 条：${rejected[0]?.reason ?? ""}`);
+        } else {
+          toast.success(`已上报 ${data?.accepted ?? parsed.length} 条血缘事件`);
+        }
+        onClose();
+      },
+      onError: (error) => toast.error(error instanceof Error ? error.message : "上报失败"),
+    });
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-report-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-report-title">
+            批量上报血缘事件
+          </div>
+          <div className="dialog-description">JSON 数组，逐行校验；edge_id + payload_hash 幂等，重复上报会被跳过。</div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <textarea
+            className="textarea h-64 w-full font-mono text-[12px]"
+            placeholder='[{"edge_id":"edge-…","dataset_id":"urn:mat:ds:…","event_type":"transform","from_ref":"…","to_ref":"…","operator":"…","operator_version":"1.0.0","actor":"…","source":"pipeline","input_fingerprint":"sha256:…","output_fingerprint":"sha256:…"}]'
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="text-[11px] text-muted-foreground">
+            必填：edge_id、dataset_id、event_type、from_ref、to_ref、operator、operator_version、actor、输入/输出指纹。
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="btn btn-primary" disabled={mutation.isPending} onClick={submit}>
+            {mutation.isPending ? "上报中…" : "上报"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
