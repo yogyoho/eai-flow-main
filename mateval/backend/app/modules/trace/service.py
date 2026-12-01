@@ -1756,6 +1756,26 @@ async def create_anchor(
     if from_seq < 1 or end < from_seq or end > tip:
         raise biz(MODULE_TRC, 422, 1, f"锚定区间不合法：{from_seq}–{end}（链尾 {tip}）")
 
+    # 同一段链行只能属于一个锚定批次：重复或重叠的区间会让 anchor_id 回填互相覆盖，
+    # 且唯一约束只挡完全相同区间（重叠的仍会落库）。这里提前判重叠并返回 409，
+    # 避免把约束冲突暴露成 500（2026-12-01 现场复现）。
+    overlap = (
+        await session.execute(
+            select(MevProofAnchor.first_seq, MevProofAnchor.last_seq)
+            .where(MevProofAnchor.first_seq <= end, MevProofAnchor.last_seq >= from_seq)
+            .order_by(MevProofAnchor.first_seq)
+            .limit(1)
+        )
+    ).first()
+    if overlap is not None:
+        raise biz(
+            MODULE_TRC,
+            409,
+            1,
+            f"锚定区间 {from_seq}–{end} 与已有批次 {overlap.first_seq}–{overlap.last_seq} 重叠",
+            [{"field": "first_seq", "value": f"{overlap.first_seq}-{overlap.last_seq}"}],
+        )
+
     row_hashes = (
         (
             await session.execute(

@@ -59,7 +59,8 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   `mateval:highvalue`）、节点代理 `/api/v1/agent/*`（`mev_` 节点令牌）、外部
   锚定 `POST /api/v1/trace/anchors`（`MATEVAL_EXTERNAL_ANCHOR_MODE=http`）与
   只读 MCP（`mateval/mcp/server.py`，stdlib）。缺省关闭或降级，未配置的能力
-  如实返回不可用，不伪造分数或签名。
+  如实返回不可用，不伪造分数或签名。锚定区间不得重叠（重复/重叠回 409），
+  否则 `anchor_id` 回填会互相覆盖，唯一约束也只会把冲突暴露成 500。
 - **OCR 复用平台服务**：`eai-flow-ocr:8010`（eai-docker 组，同网络直连，无鉴权、
   仅 PDF、串行 → 客户端限流 2 并发、超时 300s）。客户端在
   `app/common/ocr.py`，对外端点 `POST /api/v1/files/ocr`；不可用抛

@@ -184,6 +184,28 @@ def test_proof_bundle_discloses_full_chain_coverage(client, auth_headers):
     assert isinstance(bundle["bundle"]["full_chain_covered"], bool)
 
 
+def test_anchor_overlapping_range_returns_conflict(client, auth_headers):
+    """同一段链行只能属于一个锚定批次：重复/重叠区间回 409 而不是 500。
+
+    唯一约束只拦完全相同区间，重叠区间过去会落库并互相覆盖 anchor_id；
+    且冲突冒出来是 IntegrityError → 500（2026-12-01 现场复现）。
+    """
+    _register_dataset(client, auth_headers)
+    tip = client.get("/api/v1/trace/anchors/coverage", headers=auth_headers).json()["data"]["tip"]
+    body = {"from_seq": tip, "to_seq": tip}
+
+    first = client.post("/api/v1/trace/anchors", json=body, headers=auth_headers)
+    assert first.status_code in (200, 201), first.text
+
+    replay = client.post("/api/v1/trace/anchors", json=body, headers=auth_headers)
+    assert replay.status_code == 409, replay.text
+    assert replay.json()["code"].startswith("MEV-TRC-409")
+
+    if tip >= 2:
+        wider = client.post("/api/v1/trace/anchors", json={"from_seq": tip - 1, "to_seq": tip}, headers=auth_headers)
+        assert wider.status_code == 409, wider.text
+
+
 def test_external_anchor_receipt_serializable():
     """回执对象只依赖 dataclass 字段，序列化不依赖运行时对象。"""
     receipt = external_anchor.ExternalAnchorReceipt(
