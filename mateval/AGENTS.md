@@ -89,6 +89,12 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   图像两探针为元数据与 8×8 DCT 频域（纯标准库，仅 8 位非隔行 PNG 可评）。
   融合 weighted_logit 按 `mat.detector.general` 配置集。全部不可评才 failed
   （MEV-GEN-50301），不可评检测器在 `detector_scores.degraded` 如实披露。
+- **REL-02~05 从快照现算，缺依据判不可评**：算子读最近表格快照 + 规则包
+  （最近一次校核所用版本 → 同域最新已发布 → `domain` 为空的通用包）+
+  `mev_reference_value`；分母按校核类型各自计算（平行样对数 / 有效数值条数 /
+  声明了单位的字段数 / 可比参考样本数）。缺参考值、标准不确定度、分组或单位
+  声明时返回 N/A 并写"补齐即可评"，**不得**给 0/1 分；REL-01 只统计约束族
+  违规，避免同一违规在 REL 维度重复扣分。
 - **SQLite 测试/本地的并发写**：引擎统一 WAL + busy_timeout=30s
   （`app/db/engine.py` 连接事件）；血缘批量上报对 `database is locked` 的
   被拒行整批幂等重放（≤3 轮，edge_id+payload_hash 幂等）；审计取号

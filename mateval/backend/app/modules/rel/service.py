@@ -619,3 +619,157 @@ async def delete_reference_value(session: AsyncSession, *, ctx: RequestContext, 
     )
     await session.commit()
     return {"deleted": True, "id": ref_id}
+
+
+# ── 指标算子输入（REL-02~05） ───────────────────────────────────────────────
+
+
+async def select_rule_pack(session: AsyncSession, *, dataset_id: str, domain: str | None) -> MevConfigProfile | None:
+    """选本数据集评价所用的规则包：最近一次校核的 → 同域已发布 → 通用已发布。
+
+    校核过就用校核的那份，保证「看过的违规」与「算出的指标分」同源；没有校核
+    时按领域取最新已发布规则包，再退到领域为空的通用包。
+    """
+    check = (
+        await session.execute(
+            select(MevRelCheck)
+            .where(MevRelCheck.dataset_id == dataset_id)
+            .order_by(MevRelCheck.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if check is not None:
+        profile = (
+            await session.execute(
+                select(MevConfigProfile).where(
+                    MevConfigProfile.profile_id == check.rule_set_id,
+                    MevConfigProfile.version == check.rule_set_version,
+                )
+            )
+        ).scalar_one_or_none()
+        if profile is not None:
+            return profile
+
+    base = select(MevConfigProfile).where(
+        MevConfigProfile.profile_type == "rule_set",
+        MevConfigProfile.status == "published",
+    )
+    if domain:
+        scoped = (
+            await session.execute(
+                base.where(MevConfigProfile.domain == domain)
+                .order_by(MevConfigProfile.updated_at.desc(), MevConfigProfile.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if scoped is not None:
+            return scoped
+    return (
+        await session.execute(
+            base.where(MevConfigProfile.domain.is_(None))
+            .order_by(MevConfigProfile.updated_at.desc(), MevConfigProfile.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def rule_kinds_of_check(session: AsyncSession, check: MevRelCheck) -> dict[str, str]:
+    """校核所用规则包的 rule_id → kind；包已删/改时返回空，调用方退回旧口径。"""
+    profile = (
+        await session.execute(
+            select(MevConfigProfile).where(
+                MevConfigProfile.profile_id == check.rule_set_id,
+                MevConfigProfile.version == check.rule_set_version,
+            )
+        )
+    ).scalar_one_or_none()
+    if profile is None:
+        return {}
+    from app.modules.rel.scan import rule_kind_map
+
+    return rule_kind_map(list((profile.payload or {}).get("rules") or []))
+
+
+async def _load_reference_values(session: AsyncSession, domain: str | None) -> list[dict[str, Any]]:
+    """该领域的全部有效参考值，转成纯量 dict（Numeric → float）。"""
+    if not domain:
+        return []
+    rows = (await session.execute(select(MevReferenceValue).where(MevReferenceValue.domain == domain))).scalars().all()
+    today = date.today()
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        if row.valid_from and today < row.valid_from:
+            continue
+        if row.valid_to and today > row.valid_to:
+            continue
+        out.append(
+            {
+                "id": row.id,
+                "template_field": row.template_field,
+                "property": row.property,
+                "value": float(row.value),
+                "uncertainty": float(row.uncertainty) if row.uncertainty is not None else None,
+                "unit": row.unit,
+                "conditions": row.conditions or {},
+            }
+        )
+    return out
+
+
+async def load_rel_indicator_inputs(session: AsyncSession, dataset_id: str) -> dict[str, Any]:
+    """REL-02~05 算子的输入面：最近表格快照 + 规则包 + 单位归一 + 参考值。
+
+    读取一次、四个算子共用同一口径（各自调用一次；快照条数有上限，成本可接受）。
+    单位集合把规则、样本与参考值一并收集，避免 REL-02 在规则包没有 unit_norm 时
+    拿不到归一表。
+    """
+    from app.common import ontology
+    from app.modules.data import service as data_service
+    from app.modules.rel import scan as rel_scan
+
+    dataset = await session.get(MevDataset, dataset_id)
+    domain = dataset.domain if dataset is not None else None
+
+    snapshot = await data_service.latest_snapshot(session, dataset_id, "tabular")
+    records: list[dict[str, Any]] = []
+    snapshot_id: str | None = None
+    if snapshot is not None:
+        package = await data_service.read_package(session, snapshot.snapshot_id)
+        records = [r for r in package.get("records") or [] if isinstance(r, dict)]
+        snapshot_id = snapshot.snapshot_id
+
+    profile = await select_rule_pack(session, dataset_id=dataset_id, domain=domain)
+    rules = list((profile.payload or {}).get("rules") or []) if profile is not None else []
+    references = await _load_reference_values(session, domain)
+
+    unit_values = rel_scan.collect_unit_values(records, rules)
+    seen = set(unit_values)
+    for record in records:
+        unit = record.get("unit")
+        if unit is not None and str(unit) not in seen:
+            seen.add(str(unit))
+            unit_values.append(str(unit))
+    for ref in references:
+        unit = ref.get("unit")
+        if unit is not None and str(unit) not in seen:
+            seen.add(str(unit))
+            unit_values.append(str(unit))
+    unit_map, unit_source = await ontology.canonicalize_units(unit_values)
+
+    return {
+        "dataset_id": dataset_id,
+        "domain": domain,
+        "snapshot_id": snapshot_id,
+        "records": records,
+        "rules": rules,
+        "unit_map": unit_map,
+        "unit_source": unit_source,
+        "references": references,
+        "rule_set": None
+        if profile is None
+        else {
+            "profile_id": profile.profile_id,
+            "version": profile.version,
+            "status": profile.status,
+        },
+    }

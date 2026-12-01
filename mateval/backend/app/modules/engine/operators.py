@@ -7,8 +7,12 @@
   （na_reason 带算子错误码 MEV-EVL-50001），不向上抛；
 - 缺输入判 N/A 并给"等待上报/补齐"类 na_reason，不猜值、不用统计值冒充。
 
-一期实现：TRU-01/02/03/04、REL-01/06、REP-01/02/03、AIU-01/04/05/06、GEN-01；
-其余指标（REL-02~05、AIU-02/03、GEN-02 等）统一 N/A（na_reason="一期未实现"）。
+一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/04/05/06、GEN-01/02；
+其余指标（AIU-02/03 等）统一 N/A（na_reason="一期未实现"）。
+
+REL-02~05 从最近表格快照与规则包现算（`app.modules.rel.scan` 的 `*_metric`）：
+分母按校核类型各自计算，缺参考值/不确定度/重复测量/单位声明时判不可评，
+不把「判不了」当「不合格」；REL-01 只统计约束族违规，避免维度内重复扣分。
 
 对兄弟模块 app.modules.trace.service 的签名假设：
 - ``async def lineage_completeness(session, dataset_id) -> dict``，含可提取的比率
@@ -31,7 +35,7 @@ from app.common.errors import MODULE_EVL, err
 from app.models.aiu import MevAiuDependency
 from app.models.gen import MevGenAssay
 from app.models.lineage import MevLineageEdge
-from app.models.rel import MevRelCheck, MevReproSnapshot, MevReproTask
+from app.models.rel import MevRelCheck, MevRelViolation, MevReproSnapshot, MevReproTask
 from app.modules.engine.aggregate import indicator_verdict
 
 logger = logging.getLogger("mateval.engine.operators")
@@ -223,25 +227,109 @@ async def tru04_fingerprint_continuity(session, ctx, card, inputs) -> OperatorRe
 
 @operator("REL-01")
 async def rel01_rule_violation(session, ctx, card, inputs) -> OperatorResult:
-    """约束规则违反率：查 mev_rel_check 最新一条；无记录 → N/A 数据快照未接入。"""
+    """约束规则违反率：查 mev_rel_check 最新一条；只统计约束族违规（REL-02~05 各自计分）。"""
     check = await _latest(session, MevRelCheck, MevRelCheck.created_at, MevRelCheck.dataset_id == ctx["dataset_id"])
     if check is None:
         return _na(NA_REL_SNAPSHOT)
     if check.status != "succeeded":
         return _na("可靠性校核未完成", raw={"status": check.status})
     checked = int(check.checked_records or 0)
-    error = int(check.violation_count_error or 0)
-    warn = int(check.violation_count_warn or 0)
+    rows = (
+        (await session.execute(select(MevRelViolation).where(MevRelViolation.check_id == check.check_id)))
+        .scalars()
+        .all()
+    )
+    # 规则包可解析且是快照校核时，按 kind 过滤；复现偏差降级路径（无 snapshot_id）
+    # 的违规不属于任何规则，保持全量统计（一期口径）。
+    kinds: dict[str, str] = {}
+    if check.snapshot_id is not None:
+        from app.modules.rel.service import rule_kinds_of_check
+
+        kinds = await rule_kinds_of_check(session, check)
+    if kinds:
+        from app.modules.rel.scan import CONSTRAINT_KINDS
+
+        countable = [v for v in rows if kinds.get(v.rule_id) in CONSTRAINT_KINDS]
+        scope = "constraint_rules"
+    else:
+        countable = list(rows)
+        scope = "all_violations"
+    error = sum(1 for v in countable if v.severity == "error")
+    warn = sum(1 for v in countable if v.severity != "error")
     raw = {
         "check_id": check.check_id,
         "checked_records": checked,
         "violation_count_error": error,
         "violation_count_warn": warn,
+        "violation_scope": scope,
+        "check_violation_total": len(rows),
     }
     if checked <= 0:
         return _na("校核样本为空", raw=raw)
     hits = [f"rule_violation:{error + warn}"] if (error + warn) > 0 else []
     return _scored(1.0 - (error + warn) / checked, raw=raw, hits=hits)
+
+
+# ── REL-02~05：按校核类型各自计分 ──
+
+
+async def _rel_inputs(session: AsyncSession, ctx: dict) -> dict:
+    from app.modules.rel.service import load_rel_indicator_inputs
+
+    return await load_rel_indicator_inputs(session, ctx["dataset_id"])
+
+
+def _rel_result(outcome: Any, data: dict) -> OperatorResult:
+    """把扫描结论转成算子结果；raw 里带上快照、规则包与单位来源便于复核。"""
+    raw = {
+        "snapshot_id": data.get("snapshot_id"),
+        "rule_set": data.get("rule_set"),
+        "unit_source": data.get("unit_source"),
+        "detail": outcome.detail,
+    }
+    if outcome.score is None:
+        return _na(outcome.reason or "可靠性指标不可评", raw=raw, hits=outcome.hits)
+    return _scored(outcome.score, raw=raw, hits=outcome.hits)
+
+
+@operator("REL-02")
+async def rel02_reference_deviation(session, ctx, card, inputs) -> OperatorResult:
+    """参考值偏差：与 mev_reference_value 比对，score = 1 / (1 + MAD_norm)。"""
+    from app.modules.rel import scan as rel_scan
+
+    data = await _rel_inputs(session, ctx)
+    outcome = rel_scan.reference_value_metric(data["records"], data["references"], unit_map=data["unit_map"])
+    return _rel_result(outcome, data)
+
+
+@operator("REL-03")
+async def rel03_replicate_agreement(session, ctx, card, inputs) -> OperatorResult:
+    """重复测量一致性：平行样对落在重复性限内的比例。"""
+    from app.modules.rel import scan as rel_scan
+
+    data = await _rel_inputs(session, ctx)
+    outcome = rel_scan.replicate_agreement_metric(data["records"], data["rules"])
+    return _rel_result(outcome, data)
+
+
+@operator("REL-04")
+async def rel04_outlier_rate(session, ctx, card, inputs) -> OperatorResult:
+    """离群率：稳健 MAD 离群标记比例，得分 = 1 − 离群率；<8 条有效数值判不可评。"""
+    from app.modules.rel import scan as rel_scan
+
+    data = await _rel_inputs(session, ctx)
+    outcome = rel_scan.outlier_metric(data["records"], data["rules"])
+    return _rel_result(outcome, data)
+
+
+@operator("REL-05")
+async def rel05_unit_norm(session, ctx, card, inputs) -> OperatorResult:
+    """单位与术语规范性：单位可解析且与规则声明一致的比例（单位经本体/本地归一）。"""
+    from app.modules.rel import scan as rel_scan
+
+    data = await _rel_inputs(session, ctx)
+    outcome = rel_scan.unit_norm_metric(data["records"], data["rules"], unit_map=data["unit_map"])
+    return _rel_result(outcome, data)
 
 
 async def _aiu_pass_rate(session, ctx, kind: str, na_reason: str) -> OperatorResult:
