@@ -147,8 +147,8 @@ _INDICATOR_META: list[dict[str, Any]] = [
         "audit_level": "none",
     },
     {
-        # 草稿：算子已实现（gen-usage-compliance 1.0.0），字典收录需版本升级 + 维度权重评审，
-        # 故暂不进入已发布字典版本；收录后无需改代码。
+        # 卡片版本单独推进到 1.1.0：既有 1.0.0 草稿行在已部署库里保留（未发布、
+        # 不进任何字典），新版本从这里开始随字典 2026.12.1 生效。
         "indicator_id": "GEN-03",
         "dim_l1": "GEN",
         "dim_l2": "用途受控",
@@ -156,11 +156,11 @@ _INDICATOR_META: list[dict[str, Any]] = [
         "definition": "元数据中用途声明（允许用途、禁用场景、隔离存储要求）的完备项比例。",
         "formula": "score = declared_usage_fields / required_usage_fields",
         "operator": ("gen-usage-compliance", "1.0.0"),
+        "card_version": "1.1.0",
         "thresholds": {"excellent": 1.0, "good": 0.90, "pass": 0.70},
         "na_rule": "无用途声明要求的数据集不可评",
         "default_weight": "0.2500",
         "audit_level": "none",
-        "status": "draft",
     },
     {
         "indicator_id": "REL-01",
@@ -365,7 +365,11 @@ INDICATOR_CARD_VERSION = "1.0.0"
 
 
 def indicator_cards() -> list[dict[str, Any]]:
-    """展开为可落库的指标卡字典（published；GEN-03 覆写为 draft）。"""
+    """展开为可落库的指标卡字典。
+
+    卡片版本缺省取 ``INDICATOR_CARD_VERSION``，单张卡需要独立演进时在 meta 里写
+    ``card_version``；这样新增或修订一张卡不必把其余卡整体复制成新版本。
+    """
     from decimal import Decimal
 
     cards: list[dict[str, Any]] = []
@@ -374,7 +378,7 @@ def indicator_cards() -> list[dict[str, Any]]:
         cards.append(
             {
                 "indicator_id": meta["indicator_id"],
-                "version": INDICATOR_CARD_VERSION,
+                "version": meta.get("card_version", INDICATOR_CARD_VERSION),
                 "dim_l1": meta["dim_l1"],
                 "dim_l2": meta["dim_l2"],
                 "name": meta["name"],
@@ -555,12 +559,12 @@ CONFIG_PROFILES: list[dict[str, Any]] = [
     DETECTOR_GENERAL,
 ]
 
-DICT_VERSION = "2026.11.1"
-DICT_NOTE = "首版指标字典：21 张已发布指标卡（GEN-03 草稿不纳入）"
+DICT_VERSION = "2026.12.1"
+DICT_NOTE = "第二版指标字典：22 张已发布指标卡（新增 GEN-03@1.1.0 用途受控声明完备度）"
 
 
 def dict_cards() -> list[dict[str, str]]:
-    """字典快照：全部 published 指标卡（即除 GEN-03 外的 21 张）。"""
+    """字典快照：全部 published 指标卡（当前为 22 张，含 GEN-03@1.1.0）。"""
     return [
         {"indicator_id": c["indicator_id"], "version": c["version"]}
         for c in indicator_cards()
