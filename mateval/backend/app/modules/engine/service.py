@@ -17,7 +17,7 @@ import uuid as _uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Text, func, or_, select
+from sqlalchemy import Text, case, func, or_, select
 from sqlalchemy import false as sa_false
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -722,7 +722,8 @@ async def _evidence_counts(session: AsyncSession, task_ids: set[str]) -> dict[st
             select(
                 MevIndicatorResult.task_id,
                 func.count(),
-                func.sum(MevIndicatorResult.chain_complete),
+                # PG 的 sum(boolean) 不存在，用 CASE 归一到整数，SQLite/PG 均可。
+                func.sum(case((MevIndicatorResult.chain_complete.is_(True), 1), else_=0)),
             )
             .where(MevIndicatorResult.task_id.in_(task_ids))
             .group_by(MevIndicatorResult.task_id)
@@ -1395,7 +1396,7 @@ async def task_operators(ctx: RequestContext, request: Any, session: AsyncSessio
                 MevIndicatorResult.operator_version,
                 func.count(),
                 func.avg(MevIndicatorResult.duration_ms),
-                func.sum(MevIndicatorResult.na_flag),
+                func.sum(case((MevIndicatorResult.na_flag.is_(True), 1), else_=0)),
             )
             .where(MevIndicatorResult.task_id == task_id, MevIndicatorResult.dataset_id == task.dataset_id)
             .group_by(MevIndicatorResult.operator_id, MevIndicatorResult.operator_version)
