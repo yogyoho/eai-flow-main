@@ -449,6 +449,14 @@ export function RelCheckDetail() {
                 </dd>
                 <dt>检查项</dt>
                 <dd>{(row?.checks ?? []).join("、") || "—"}</dd>
+                <dt>证据来源</dt>
+                <dd>{row?.evidence_source === "data_snapshot" ? "数据快照扫描" : "复现偏差复核"}</dd>
+                {row?.snapshot_id && (
+                  <>
+                    <dt>快照编号</dt>
+                    <dd className="mono min-w-0 break-all">{row.snapshot_id}</dd>
+                  </>
+                )}
                 <dt>不可评原因</dt>
                 <dd>{row?.reason ?? "—"}</dd>
                 <dt>完成时间</dt>

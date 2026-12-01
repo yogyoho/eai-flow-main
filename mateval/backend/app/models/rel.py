@@ -27,6 +27,7 @@ class MevRelCheck(Base):
     status = sa.Column(sa.Text, nullable=False, server_default="pending")
     total_records = sa.Column(sa.BigInteger)
     checked_records = sa.Column(sa.BigInteger)
+    snapshot_id = sa.Column(sa.Text)  # 二期：表格扫描所用数据快照
     violation_count_error = sa.Column(sa.Integer, nullable=False, server_default=sa.text("0"))
     violation_count_warn = sa.Column(sa.Integer, nullable=False, server_default=sa.text("0"))
     score = sa.Column(sa.Numeric(6, 4))
@@ -169,6 +170,10 @@ class MevReproTask(Base):
     executor_ref = sa.Column(sa.Text)  # 沙箱句柄 / 节点执行号 / 离线包号
     progress = sa.Column(sa.Numeric(5, 2), nullable=False, server_default=sa.text("0"))
     heartbeat_at = sa.Column(sa.DateTime(timezone=True))
+    # 二期：节点执行租约（§3.3）。lease_owner 记录领取方，过期可被回收重派。
+    lease_owner = sa.Column(sa.Text)
+    lease_expires_at = sa.Column(sa.DateTime(timezone=True))
+    lease_renewals = sa.Column(sa.Integer, nullable=False, server_default=sa.text("0"))
     success_rate = sa.Column(sa.Numeric(4, 3))
     deviation_mean = sa.Column(sa.Numeric(10, 6))
     deviations = sa.Column(sa.JSON, nullable=False, default=list)  # 汇总；逐条见 MevReproDeviation

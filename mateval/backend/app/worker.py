@@ -21,11 +21,15 @@ logger = logging.getLogger("mateval.worker")
 
 
 async def _platform_loops(stop: asyncio.Event) -> None:
-    """平台内常驻循环：出箱投递（每 3 秒）、卡死回收（每 5 分钟）。"""
+    """平台内常驻循环：出箱投递（每 3 秒）、卡死回收（每 5 分钟）、租约与工作流（每 60 秒）。"""
     from app.common.outbox import deliver_pending, reclaim_stale
     from app.db.engine import new_session
+    from app.modules.ops.service import sync_workflow_disputes
+    from app.modules.repro.lease import reap_expired
 
     last_reclaim = 0.0
+    last_lease = 0.0
+    last_workflow = 0.0
     while not stop.is_set():
         try:
             session = new_session()
@@ -35,6 +39,12 @@ async def _platform_loops(stop: asyncio.Event) -> None:
                 if now - last_reclaim > 300:
                     await reclaim_stale(session)
                     last_reclaim = now
+                if now - last_lease > 60:
+                    await reap_expired(session)
+                    last_lease = now
+                if now - last_workflow > 60 and get_settings().dispute_flow_mode == "workflow":
+                    await sync_workflow_disputes(session)
+                    last_workflow = now
             finally:
                 await session.close()
         except Exception as exc:  # noqa: BLE001

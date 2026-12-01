@@ -101,7 +101,6 @@ async def audit_stats(session: AsyncSession, *, now: datetime | None = None) -> 
             .where(MevAuditLog.occurred_at >= since)
             .group_by(MevAuditLog.action)
             .order_by(func.count().desc())
-            .limit(12)
         )
     ).all()
     latest = (await session.execute(select(func.max(MevAuditLog.occurred_at)))).scalar()

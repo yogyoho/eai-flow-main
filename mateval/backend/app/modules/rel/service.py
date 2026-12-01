@@ -176,62 +176,101 @@ async def create_check(
     session.add(row)
     await session.flush()
 
-    # 一期执行：列式扫描依赖的数据快照未接入；改用复现偏差作降级证据。
-    dev_rows = (
-        await session.execute(
-            select(MevReproDeviation, MevReproTask)
-            .join(MevReproTask, MevReproTask.task_id == MevReproDeviation.task_id)
-            .where(
-                MevReproTask.dataset_id == body.dataset_id,
-                MevReproTask.status.in_(("succeeded", "timeout", "not_evaluable")),
-            )
-        )
-    ).all()
+    # 二期：优先按数据快照（表格样本）做列式扫描；无快照时回退一期复现偏差降级证据。
+    from app.modules.data import service as data_service
+    from app.modules.rel import scan as rel_scan
+
+    tabular_snapshot = await data_service.latest_snapshot(session, body.dataset_id, "tabular")
+    tabular_records, _schema = await data_service.tabular_samples(session, body.dataset_id)
+    base_id = (await session.execute(select(func.max(MevRelViolation.violation_id)))).scalar() or 0
 
     result: dict[str, Any]
-    if not dev_rows:
-        row.status = "not_evaluable"
-        row.error_code = NOT_EVALUABLE_REASON  # mev_rel_check 无独立 reason 列，暂存于此
-        row.finished_at = _now()
-        result = {**_check_dict(row), "score": None, "reason": NOT_EVALUABLE_REASON}
-    else:
-        base_id = (await session.execute(select(func.max(MevRelViolation.violation_id)))).scalar() or 0
-        total = len(dev_rows)
-        within = 0
-        warn = 0
-        for seq, (dev, task) in enumerate(dev_rows, start=1):
-            if dev.within_tolerance:
-                within += 1
-                continue
-            warn += 1
+    if tabular_snapshot is not None and tabular_records:
+        scanned = rel_scan.scan_records(tabular_records, (profile.payload or {}).get("rules") or [], list(body.checks))
+        row.snapshot_id = tabular_snapshot.snapshot_id
+        for seq, item in enumerate(scanned.violations, start=1):
             session.add(
                 MevRelViolation(
                     violation_id=base_id + seq,
                     check_id=check_id,
                     dataset_id=body.dataset_id,
-                    rule_id=_REPRO_RULE_ID,
+                    rule_id=item.rule_id,
                     rule_set_version=body.rule_set_version,
-                    severity="warn",
-                    field_path=dev.metric,
-                    record_fingerprint=dev.record_fingerprint,
-                    observed={
-                        "reproduced_value": None if dev.reproduced_value is None else float(dev.reproduced_value)
-                    },
-                    expected={
-                        "original_value": None if dev.original_value is None else float(dev.original_value),
-                        "tolerance": None if dev.tolerance is None else float(dev.tolerance),
-                    },
-                    message=f"复现偏差超差：{dev.metric}",
-                    evidence_uri=task.result_uri,
+                    severity=item.severity,
+                    field_path=item.field_path,
+                    record_fingerprint=item.record_fingerprint,
+                    observed=item.observed,
+                    expected=item.expected,
+                    message=item.message,
+                    evidence_uri=tabular_snapshot.storage_key,
                     occurred_at=_now(),
                 )
             )
         row.status = "succeeded"
-        row.total_records = total
-        row.checked_records = total
-        row.violation_count_warn = warn
+        row.total_records = scanned.total
+        row.checked_records = scanned.checked
+        row.violation_count_error = scanned.error_count
+        row.violation_count_warn = scanned.warn_count
         row.finished_at = _now()
-        result = _check_dict(row)
+        result = {
+            **_check_dict(row),
+            "evidence_source": "data_snapshot",
+            "snapshot_id": tabular_snapshot.snapshot_id,
+            "applied_rule_ids": scanned.applied_rule_ids,
+            "skipped_rule_ids": scanned.skipped_rule_ids,
+        }
+        dev_rows: list[Any] = []
+    else:
+        dev_rows = (
+            await session.execute(
+                select(MevReproDeviation, MevReproTask)
+                .join(MevReproTask, MevReproTask.task_id == MevReproDeviation.task_id)
+                .where(
+                    MevReproTask.dataset_id == body.dataset_id,
+                    MevReproTask.status.in_(("succeeded", "timeout", "not_evaluable")),
+                )
+            )
+        ).all()
+        if not dev_rows:
+            row.status = "not_evaluable"
+            row.error_code = NOT_EVALUABLE_REASON  # mev_rel_check 无独立 reason 列，暂存于此
+            row.finished_at = _now()
+            result = {**_check_dict(row), "score": None, "reason": NOT_EVALUABLE_REASON}
+        else:
+            total = len(dev_rows)
+            warn = 0
+            for seq, (dev, task) in enumerate(dev_rows, start=1):
+                if dev.within_tolerance:
+                    continue
+                warn += 1
+                session.add(
+                    MevRelViolation(
+                        violation_id=base_id + seq,
+                        check_id=check_id,
+                        dataset_id=body.dataset_id,
+                        rule_id=_REPRO_RULE_ID,
+                        rule_set_version=body.rule_set_version,
+                        severity="warn",
+                        field_path=dev.metric,
+                        record_fingerprint=dev.record_fingerprint,
+                        observed={
+                            "reproduced_value": None if dev.reproduced_value is None else float(dev.reproduced_value)
+                        },
+                        expected={
+                            "original_value": None if dev.original_value is None else float(dev.original_value),
+                            "tolerance": None if dev.tolerance is None else float(dev.tolerance),
+                        },
+                        message=f"复现偏差超差：{dev.metric}",
+                        evidence_uri=task.result_uri,
+                        occurred_at=_now(),
+                    )
+                )
+            row.status = "succeeded"
+            row.total_records = total
+            row.checked_records = total
+            row.violation_count_warn = warn
+            row.finished_at = _now()
+            result = _check_dict(row)
 
     await audit.record(
         session,

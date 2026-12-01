@@ -35,6 +35,7 @@ class MevDispute(Base):
     sla_hours = sa.Column(sa.Integer, nullable=False, server_default=sa.text("120"))
     sla_due_at = sa.Column(sa.DateTime(timezone=True), nullable=False)
     workflow_instance_id = sa.Column(sa.Text)  # EAI Workflow 实例
+    workflow_status = sa.Column(sa.Text)  # 二期：running / completed / unreachable …
     temporal_workflow_id = sa.Column(sa.Text)
     resolved_at = sa.Column(sa.DateTime(timezone=True))
     created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())

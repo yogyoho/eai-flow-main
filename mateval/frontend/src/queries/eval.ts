@@ -265,6 +265,9 @@ export interface ReportExplanation {
   gate_notes?: string[];
   attribution?: string[];
   suggestions?: string[];
+  citations?: Array<{ doc?: string; page?: number | null; snippet?: string; score?: number | null }>;
+  citations_status?: string;
+  channel_used?: string;
 }
 
 export interface DimScore {
@@ -390,6 +393,21 @@ export function useConfirmExplanation() {
       apiPost<unknown>(`${API_BASE}/eval/reports/${reportId}/explanation/confirm`, {}),
     onSuccess: (_data, reportId) => {
       void queryClient.invalidateQueries({ queryKey: ["eval-report", reportId] });
+    },
+  });
+}
+
+/** 生成/刷新报告解释；withCitations=true 时附带 RAGFlow 来源引用（未配置则为 disabled）。 */
+export function useExplainReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reportId, withCitations }: { reportId: string; withCitations: boolean }) =>
+      apiPost<{ report_id: string; explanation: ReportExplanation }>(
+        `${API_BASE}/eval/reports/${encodeURIComponent(reportId)}/explain?with_citations=${withCitations ? "true" : "false"}`,
+        {},
+      ),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["eval-report", variables.reportId] });
     },
   });
 }

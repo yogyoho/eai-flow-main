@@ -293,6 +293,9 @@ export interface ProofBundleDetail {
   signature_status?: "valid" | "invalid" | "missing";
   verified?: boolean;
   anchor_count?: number;
+  full_chain_covered?: boolean;
+  gaps?: number[][];
+  chain_head_seq?: number;
   created_at?: string;
   download_url?: string;
   bundle?: {
@@ -304,6 +307,9 @@ export interface ProofBundleDetail {
     signature_status?: "valid" | "invalid" | "missing";
     verified?: boolean;
     interval?: { from_seq?: number; to_seq?: number };
+    full_chain_covered?: boolean;
+    gaps?: number[][];
+    chain_head_seq?: number;
     anchors?: ProofAnchor[];
     timeline?: ProofTimelineRow[];
   };
@@ -359,6 +365,62 @@ export function useProof(proofId: string | undefined) {
   });
 }
 
+// ── 锚定批次与全链覆盖（二期） ──────────────────────────────────────────────
+
+export interface AnchorItem {
+  anchor_id: number;
+  first_seq: number;
+  last_seq: number;
+  row_count?: number;
+  merkle_root?: string;
+  head_hash?: string;
+  signature_alg?: string;
+  signature?: string | null;
+  signature_status?: "valid" | "missing" | string;
+  anchor_type?: string;
+  external_ref?: string | null;
+  external_provider?: string | null;
+  external_receipt?: unknown;
+  head_ok?: boolean;
+  merkle_ok?: boolean;
+  signature_ok?: boolean | null;
+  created_at?: string | null;
+}
+
+export interface AnchorCoverage {
+  tip: number;
+  first_seq: number;
+  anchor_count: number;
+  covered_ranges: number[][];
+  gaps: number[][];
+  full_covered: boolean;
+  merkle_ok: boolean;
+  head_ok: boolean;
+  signature_status: "valid" | "invalid" | "missing";
+  anchors: AnchorItem[];
+}
+
+export function useAnchorCoverage() {
+  return useQuery({
+    queryKey: ["anchor-coverage"],
+    queryFn: () => apiGet<AnchorCoverage>(`${API_BASE}/trace/anchors/coverage`),
+  });
+}
+
+export function useAnchors(query: { page?: number; pageSize?: number; anchorType?: string } = {}) {
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 20;
+  return useQuery({
+    queryKey: ["anchors", { page, pageSize, anchorType: query.anchorType }],
+    queryFn: () =>
+      apiGet<PageData<AnchorItem>>(`${API_BASE}/trace/anchors`, {
+        page,
+        page_size: pageSize,
+        anchor_type: query.anchorType || undefined,
+      }),
+  });
+}
+
 export interface AnchorCreateResult {
   anchor_id?: number;
   first_seq?: number;
@@ -370,6 +432,9 @@ export interface AnchorCreateResult {
   signature?: string | null;
   signature_status?: "valid" | "missing";
   anchor_type?: string;
+  external_ref?: string | null;
+  external_provider?: string | null;
+  external_receipt?: unknown;
   created_at?: string;
 }
 

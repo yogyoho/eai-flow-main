@@ -1,15 +1,16 @@
-"""复现服务（详细设计 §7.5）。
+"""复现服务（详细设计 §7.5；二期 §3 执行面）。
 
-一期执行器口径：仅 offline（离线任务包）可用；sandbox/node 需要执行代理（环境变量
-MATEVAL_REPRO_SANDBOX_PROXY_URL / MATEVAL_REPRO_NODE_PROXY_URL），未配置即 422（MEV-REP-50051，
-一期不可用）。要素完备率低于阈值（默认 0.70）判"复现性不可评"（MEV-REP-42201），不判不合格。
+执行器口径：
+- offline：生成离线任务包（默认，始终可用）；
+- sandbox：经平台供给器起 K8s 沙箱执行（配置 PROVISIONER_URL，否则 422 MEV-REP-50051）；
+- node：节点代理经 `/api/v1/agent/tasks/poll` 领取、本地执行并回传（节点须 active）。
+要素完备率低于阈值（默认 0.70）判"复现性不可评"（MEV-REP-42201），不判不合格。
 回传回填后出箱 repro.task.completed，并创建 scope=["REP"]、trigger_type="repro" 的定向评价任务。
 """
 
 from __future__ import annotations
 
 import logging
-import os
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -22,8 +23,9 @@ from app.common import audit, idempotency, outbox
 from app.common.errors import MODULE_REP, BizError, biz, err, not_found
 from app.common.hashing import canonical_json, sha256_of
 from app.common.objectstore import get_object_store, presign_url
+from app.config import get_settings
 from app.models.audit import MevAuditLog
-from app.models.lineage import MevDataset
+from app.models.lineage import MevDataset, MevNodeRegistry
 from app.models.meta import MevConfigProfile
 from app.models.rel import MevReproDeviation, MevReproSnapshot, MevReproTask
 from app.modules.repro.schemas import ReproTaskCreate, ReproTaskHeartbeat, ReproTaskReport, SnapshotCreate
@@ -43,8 +45,6 @@ EIGHT_ELEMENTS: dict[str, str] = {
 DEFAULT_MIN_COMPLETENESS = 0.70
 ALLOWED_TAXONOMY = ("missing_element", "env_not_restorable", "out_of_tolerance", "timeout")
 VERDICT_CUTS: list[tuple[float, str]] = [(0.95, "excellent"), (0.90, "good"), (0.80, "pass")]
-SANDBOX_PROXY_ENV = "MATEVAL_REPRO_SANDBOX_PROXY_URL"
-NODE_PROXY_ENV = "MATEVAL_REPRO_NODE_PROXY_URL"
 RETURN_FORMAT_SPEC = {
     "format": "json",
     "fields": [
@@ -238,6 +238,40 @@ async def get_completeness(session: AsyncSession, *, snapshot_id: str) -> dict[s
     }
 
 
+async def build_task_package(session: AsyncSession, row: MevReproTask) -> dict[str, Any]:
+    """任务包（离线包 / 沙箱 / 节点代理共用，§3.1）。"""
+    snapshot = await get_snapshot(session, snapshot_id=row.snapshot_id)
+    profile = (
+        await session.execute(
+            select(MevConfigProfile).where(
+                MevConfigProfile.profile_type == "tolerance",
+                MevConfigProfile.profile_id == row.tolerance_profile_id,
+                MevConfigProfile.version == row.tolerance_profile_version,
+            )
+        )
+    ).scalar_one_or_none()
+    return {
+        "task_id": row.task_id,
+        "snapshot": {
+            "snapshot_id": snapshot.snapshot_id,
+            "dataset_id": snapshot.dataset_id,
+            "dataset_fingerprint": snapshot.dataset_fingerprint,
+            "elements": snapshot.elements,
+            "completeness": float(snapshot.completeness),
+            "bundle_fingerprint": snapshot.bundle_fingerprint,
+        },
+        "random_seed": snapshot.random_seed,
+        "tolerance": {
+            "profile_id": row.tolerance_profile_id,
+            "version": row.tolerance_profile_version,
+            "payload": _profile_payload(profile) if profile is not None else {},
+        },
+        "sample_ratio": float(row.sample_ratio),
+        "timeout_minutes": int(row.timeout_minutes),
+        "return_format": RETURN_FORMAT_SPEC,
+    }
+
+
 async def create_task(
     session: AsyncSession, *, ctx: RequestContext, body: ReproTaskCreate, idem: tuple[str, str] | None = None
 ) -> dict[str, Any]:
@@ -282,15 +316,22 @@ async def create_task(
         )
     if body.executor == "node" and not body.node_id:
         raise biz(MODULE_REP, 422, 3, "executor=node 时 node_id 必填", [{"field": "node_id"}])
-    if body.executor in ("sandbox", "node"):
-        proxy_env = SANDBOX_PROXY_ENV if body.executor == "sandbox" else NODE_PROXY_ENV
-        if not os.environ.get(proxy_env):
-            # 一期不可用：code 保持 MEV-REP-50051（执行器不可用），HTTP 状态按接口约定取 422
+    if body.executor == "sandbox" and not get_settings().provisioner_url:
+        # 二期：沙箱执行器经平台供给器；未配置时 fail-closed，不伪造执行。
+        raise BizError(
+            err(MODULE_REP, 500, 51),
+            "执行器 sandbox 不可用：未配置平台供给器（PROVISIONER_URL），请改用 offline 离线任务包",
+            status_code=422,
+            details=[{"field": "executor", "value": body.executor}, {"field": "env", "value": "PROVISIONER_URL"}],
+        )
+    if body.executor == "node":
+        node = await session.get(MevNodeRegistry, body.node_id) if body.node_id else None
+        if node is None or node.status != "active":
             raise BizError(
                 err(MODULE_REP, 500, 51),
-                f"执行器 {body.executor} 一期不可用：未配置执行代理（{proxy_env}），请改用 offline 离线任务包",
+                "执行器 node 不可用：节点不存在或已停用",
                 status_code=422,
-                details=[{"field": "executor", "value": body.executor}, {"field": "env", "value": proxy_env}],
+                details=[{"field": "node_id", "value": body.node_id}],
             )
 
     active = (
@@ -328,22 +369,7 @@ async def create_task(
 
     extra: dict[str, Any] = {}
     if body.executor == "offline":
-        package = {
-            "task_id": row.task_id,
-            "snapshot": {
-                "snapshot_id": snapshot.snapshot_id,
-                "dataset_id": snapshot.dataset_id,
-                "dataset_fingerprint": snapshot.dataset_fingerprint,
-                "elements": snapshot.elements,
-                "completeness": float(snapshot.completeness),
-                "bundle_fingerprint": snapshot.bundle_fingerprint,
-            },
-            "random_seed": snapshot.random_seed,
-            "tolerance": {"profile_id": profile.profile_id, "version": profile.version, "payload": payload},
-            "sample_ratio": body.sample_ratio,
-            "timeout_minutes": body.timeout_minutes,
-            "return_format": RETURN_FORMAT_SPEC,
-        }
+        package = await build_task_package(session, row)
         store = get_object_store()
         key, fp = store.put_bytes("repro", canonical_json(package).encode("utf-8"))
         row.status = "dispatched"
@@ -366,6 +392,10 @@ async def create_task(
     if idem:
         await idempotency.save(session, idem_key=idem[0], req_hash=idem[1], status_code=202, response=data)
     await session.commit()
+    if body.executor == "sandbox":
+        from app.modules.repro import sandbox
+
+        data.update(sandbox.start(row.task_id))
     return data
 
 

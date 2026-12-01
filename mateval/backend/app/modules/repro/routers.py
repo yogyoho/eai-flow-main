@@ -78,6 +78,8 @@ async def create_task(
             "package_key": data.get("package_key"),
             "package_fingerprint": data.get("package_fingerprint"),
             "executor": data.get("executor"),
+            "executor_ref": data.get("executor_ref"),
+            "dispatch_mode": data.get("mode"),
         },
     )
 

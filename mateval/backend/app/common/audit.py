@@ -3,12 +3,26 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.context import current_trace_id
 from app.models.audit import MevAuditLog
+
+
+def _actor_uuid(value: str) -> uuid.UUID | None:
+    """actor_id 列是 UUID：请求上下文给的是字符串，SQLite 需要真正的 UUID 值。
+
+    非 UUID 标识（理论上不该出现）按匿名处理，actor_type 仍记录来源。
+    """
+    if not value:
+        return None
+    try:
+        return uuid.UUID(str(value))
+    except (ValueError, AttributeError, TypeError):
+        return None
 
 
 async def record(
@@ -23,7 +37,8 @@ async def record(
     from app.common.context import current_actor
     from app.db.engine import is_postgres
 
-    actor_id, actor_type = current_actor()
+    raw_actor, actor_type = current_actor()
+    actor_id = _actor_uuid(raw_actor)
     # PG 走序列 DEFAULT nextval；SQLite 复合主键不自增，显式取号（测试用）。
     # 并发连接可能取到同号（MAX+1 竞态）→ 保存点内 flush，撞唯一约束就递增重试。
     from sqlalchemy import text

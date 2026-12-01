@@ -20,8 +20,9 @@ import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
 import { fmtDateTime, fmtNum } from "@/lib/format";
+import { apiFileUrl } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { useCreateAnchor, useProof, useProofs, useVerifyProof } from "@/queries/trace";
+import { useAnchorCoverage, useCreateAnchor, useProof, useProofs, useVerifyProof } from "@/queries/trace";
 import type { ProofItem, ProofTimelineRow } from "@/queries/trace";
 
 const TARGET_OPTIONS = [
@@ -103,9 +104,12 @@ export function TraceProofs() {
   const [tamperBusy, setTamperBusy] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
+  const [externalOpen, setExternalOpen] = useState(false);
+  const [externalRef, setExternalRef] = useState("");
 
   const verify = useVerifyProof();
   const createAnchor = useCreateAnchor();
+  const coverage = useAnchorCoverage();
   const { can, isAdmin } = usePermissions();
   const canAnchor = isAdmin || can("mateval:ops");
   const detail = useProof(proofId ?? undefined);
@@ -150,6 +154,7 @@ export function TraceProofs() {
               signed ? "，已签名" : "，签名待补（未配置签名密钥）"
             }`,
           );
+          void coverage.refetch();
           // 锚定后立即重跑一次核验，页面直接反映最新结论。
           if (targetId.trim()) {
             setProofId(null);
@@ -157,6 +162,27 @@ export function TraceProofs() {
           }
         },
         onError: (error) => toast.error(error instanceof Error ? error.message : "创建锚定批次失败"),
+      },
+    );
+  };
+
+  const anchorExternal = () => {
+    createAnchor.mutate(
+      { anchor_type: "external", external_ref: externalRef.trim() || undefined },
+      {
+        onSuccess: (data) => {
+          setExternalOpen(false);
+          setExternalRef("");
+          toast.success(
+            `外部锚定已完成：${data.external_ref ?? "已回写回执"}（${fmtNum(data.first_seq ?? 0)} – ${fmtNum(data.last_seq ?? 0)}，${fmtNum(data.row_count ?? 0)} 行）`,
+          );
+          void coverage.refetch();
+          if (targetId.trim()) {
+            setProofId(null);
+            runVerify(targetType, targetId);
+          }
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "外部锚定失败"),
       },
     );
   };
@@ -200,7 +226,7 @@ export function TraceProofs() {
       toast.error("当前没有可下载的证据包");
       return;
     }
-    window.open(proof.download_url, "_blank", "noopener");
+    window.open(apiFileUrl(proof.download_url), "_blank", "noopener");
   };
 
   const columns: DataColumn<ProofTimelineRow>[] = [
@@ -332,6 +358,29 @@ export function TraceProofs() {
                 <Link2 className="size-3.5" />
                 {createAnchor.isPending ? "锚定中…" : "创建锚定批次"}
               </button>
+            )}
+            {canAnchor && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setExternalOpen(true)}
+                title="把 Merkle 根提交到外部锚定服务，或人工回填外部回执号"
+              >
+                <ShieldCheck className="size-3.5" />
+                外部锚定
+              </button>
+            )}
+            {coverage.data && (
+              <span
+                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium ${
+                  coverage.data.full_covered
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+                }`}
+                title={coverage.data.gaps.length > 0 ? `未锚定缺口：${coverage.data.gaps.map(([a, b]) => `${a}–${b}`).join("，")}` : "全链已锚定"}
+              >
+                {coverage.data.full_covered ? "全链已锚定" : `全链缺口 ${coverage.data.gaps.length}`}
+              </span>
             )}
             <button type="button" className="btn btn-outline btn-sm" onClick={downloadBundle}>
               <PackageCheck />
@@ -543,6 +592,65 @@ export function TraceProofs() {
 
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex items-center gap-2">
+              <span className="text-[13px] font-semibold">跨窗口覆盖</span>
+              {coverage.isLoading ? (
+                <span className="text-[11px] text-muted-foreground">加载中…</span>
+              ) : coverage.data ? (
+                <Pill tone={coverage.data.full_covered ? "ok" : "warn"}>
+                  {coverage.data.full_covered ? "全链已锚定" : "存在缺口"}
+                </Pill>
+              ) : null}
+            </div>
+            {coverage.data ? (
+              <dl className="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+                <dt>链尾序号</dt>
+                <dd className="tabular-nums">{fmtNum(coverage.data.tip)}</dd>
+                <dt>锚定批次</dt>
+                <dd className="tabular-nums">{fmtNum(coverage.data.anchor_count)} 个</dd>
+                <dt>已覆盖</dt>
+                <dd className="text-[11px]">
+                  {coverage.data.covered_ranges.length === 0
+                    ? "—"
+                    : coverage.data.covered_ranges.map(([a, b]) => `${fmtNum(a)}–${fmtNum(b)}`).join("，")}
+                </dd>
+                <dt>缺口</dt>
+                <dd className={`text-[11px] ${coverage.data.gaps.length > 0 ? "text-amber-700" : ""}`}>
+                  {coverage.data.gaps.length === 0
+                    ? "无"
+                    : coverage.data.gaps.map(([a, b]) => `${fmtNum(a)}–${fmtNum(b)}`).join("，")}
+                </dd>
+                <dt>逐批复算</dt>
+                <dd className="flex flex-wrap gap-1">
+                  <Pill tone={coverage.data.merkle_ok ? "ok" : "err"}>
+                    {coverage.data.merkle_ok ? "Merkle 一致" : "Merkle 不一致"}
+                  </Pill>
+                  <Pill tone={coverage.data.head_ok ? "ok" : "err"}>
+                    {coverage.data.head_ok ? "头哈希一致" : "头哈希不一致"}
+                  </Pill>
+                  <Pill
+                    tone={
+                      coverage.data.signature_status === "valid"
+                        ? "ok"
+                        : coverage.data.signature_status === "invalid"
+                          ? "err"
+                          : "warn"
+                    }
+                  >
+                    {coverage.data.signature_status === "valid"
+                      ? "签名有效"
+                      : coverage.data.signature_status === "invalid"
+                        ? "签名无效"
+                        : "签名待补"}
+                  </Pill>
+                </dd>
+              </dl>
+            ) : (
+              <div className="text-[12px] text-muted-foreground">暂无锚定批次。</div>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-border bg-card p-4">
+            <div className="mb-3 flex items-center gap-2">
               <span className="text-[13px] font-semibold">锚定批次</span>
               <span className="text-[11px] text-muted-foreground">{anchors.length} 个</span>
             </div>
@@ -559,8 +667,18 @@ export function TraceProofs() {
                         {anchor.signature_ok === true ? "签名有效" : anchor.signature_ok === false ? "签名无效" : "签名待补"}
                       </Pill>
                     </div>
-                    <div className="mt-1 text-[11px] text-muted-foreground">
-                      {fmtNum(anchor.first_seq ?? 0)} – {fmtNum(anchor.last_seq ?? 0)} · {anchor.signature_alg ?? "—"}
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span>
+                        {fmtNum(anchor.first_seq ?? 0)} – {fmtNum(anchor.last_seq ?? 0)} · {anchor.signature_alg ?? "—"}
+                      </span>
+                      {anchor.anchor_type === "external" && (
+                        <Pill tone="ok">外部锚定</Pill>
+                      )}
+                      {anchor.external_ref && (
+                        <span className="mono truncate text-[11px]" title={anchor.external_ref}>
+                          {anchor.external_ref}
+                        </span>
+                      )}
                     </div>
                     <div className="mono mt-0.5 truncate text-[11px] text-gray-700" title={anchor.head_hash}>
                       {anchor.head_hash}
@@ -573,10 +691,47 @@ export function TraceProofs() {
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground">
             核验动作写入审计（proof.verify），证据包落对象存储并可离线复核；锚定批次由运维创建（proof.anchor）。
-            配置 `MATEVAL_SIGNING_KEY_FILE` 后锚定以 Ed25519 对 Merkle 根签名，未配置时页面标注“签名待补”；跨窗口完整性二期补齐。
+            配置 `MATEVAL_SIGNING_KEY_FILE` 后锚定以 Ed25519 对 Merkle 根签名，未配置时页面标注“签名待补”。
+            跨窗口覆盖按「创世→链尾」检查锚定连续性；外部锚定需配置适配器或人工回填回执号，未配置时不伪造回执。
           </div>
         </aside>
       </div>
+
+      {externalOpen && (
+        <div className="dialog">
+          <div className="dialog-overlay" onClick={() => setExternalOpen(false)} />
+          <div className="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-external-title">
+            <div className="dialog-header">
+              <div className="dialog-title" id="dlg-external-title">
+                外部锚定
+              </div>
+              <div className="dialog-description">
+                为「上次锚定之后到链尾」的区间计算 Merkle 根，并提交给外部锚定服务；也可人工回填外部回执号（离线锚定）。
+              </div>
+            </div>
+            <div className="dialog-body eai-thin-dialog-body">
+              <label className="mb-1.5 block text-[12px] text-muted-foreground">外部回执号（可选）</label>
+              <input
+                className="input mono w-full"
+                placeholder="留空则调用配置的外部锚定适配器；填写则按人工回填处理"
+                value={externalRef}
+                onChange={(e) => setExternalRef(e.target.value)}
+              />
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                未配置 `MATEVAL_EXTERNAL_ANCHOR_MODE` 且未填写回执号时，服务端返回失败且不落批次；页面不会伪造外部回执。
+              </p>
+            </div>
+            <div className="dialog-footer">
+              <button type="button" className="btn btn-outline" onClick={() => setExternalOpen(false)}>
+                取消
+              </button>
+              <button type="button" className="btn btn-primary" disabled={createAnchor.isPending} onClick={anchorExternal}>
+                {createAnchor.isPending ? "锚定中…" : "提交外部锚定"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {tamper && (
         <div className="dialog">

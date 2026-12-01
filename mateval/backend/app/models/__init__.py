@@ -24,6 +24,7 @@ from app.models.audit import (
     MevProofBundle,
     MevProofChain,
 )
+from app.models.data import MevDataSnapshot
 from app.models.eval import (
     MevEvalReport,
     MevEvalTask,
@@ -76,6 +77,7 @@ __all__ = [
     "MevCredential",
     "MevDataset",
     "MevDatasetVersion",
+    "MevDataSnapshot",
     "MevDictRelease",
     "MevDictItem",
     "MevEnablementFeedback",

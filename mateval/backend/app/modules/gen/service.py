@@ -86,20 +86,20 @@ BUILTIN_DETECTORS: list[dict[str, Any]] = [
     {
         "detector_id": "image-metadata-probe",
         "modality": "image",
-        "version": "0.0.0",
-        "status": "not_integrated",
-        "phase": 1,
+        "version": "2.0.0",
+        "status": "builtin",
+        "phase": 2,
         "optional": True,
-        "description": "图像元数据探针（一期可选，占位）",
+        "description": "图像元数据探针（生成器软件标记/相机 EXIF 缺失，PNG/JPEG）",
     },
     {
         "detector_id": "image-frequency-probe",
         "modality": "image",
-        "version": "0.0.0",
-        "status": "not_integrated",
-        "phase": 1,
+        "version": "2.0.0",
+        "status": "builtin",
+        "phase": 2,
         "optional": True,
-        "description": "图像频域探针（一期可选，占位）",
+        "description": "图像频域探针（8×8 DCT 高频能量占比，8 位非隔行 PNG）",
     },
 ]
 
@@ -297,7 +297,7 @@ async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: Assa
     wanted_modalities: set[str] = set()
     for m in body.modalities:
         if m == "mixed":
-            wanted_modalities.update(("text", "numeric"))
+            wanted_modalities.update(("text", "numeric", "image"))
         else:
             wanted_modalities.add(m)
 
@@ -340,8 +340,11 @@ async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: Assa
             )
         )
 
-    # 文本探针：样本面一期为空 → 统一不可评；LLM 就绪时框架即生效（数据快照接入后自动启用）
+    # 文本探针：样本面来自数据快照（二期）；无样本或 LLM 不可用 → 不可评
     if "text" in wanted_modalities:
+        from app.modules.data import service as data_service
+
+        text_samples = await data_service.text_samples(session, row.dataset_id)
         llm_chat = None
         try:
             from app.common.llm import chat as llm_chat_fn
@@ -349,7 +352,7 @@ async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: Assa
             llm_chat = llm_chat_fn
         except Exception:  # noqa: BLE001 —— LLM 未配置走降级
             llm_chat = None
-        score, reason, style_detail = await det.probe_text_style([], llm_chat)
+        score, reason, style_detail = await det.probe_text_style(text_samples, llm_chat)
         outcomes.append(
             det.DetectorOutcome(
                 "text-style-probe",
@@ -361,7 +364,7 @@ async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: Assa
                 degraded=reason,
             )
         )
-        ppl_score, ppl_reason, ppl_detail = await det.probe_text_perplexity([], llm_chat)
+        ppl_score, ppl_reason, ppl_detail = await det.probe_text_perplexity(text_samples, llm_chat)
         outcomes.append(
             det.DetectorOutcome(
                 "text-perplexity-probe",
@@ -371,6 +374,36 @@ async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: Assa
                 score=ppl_score,
                 detail=ppl_detail,
                 degraded=ppl_reason,
+            )
+        )
+
+    # 图像探针：样本面来自数据快照（二期）；非 PNG/JPEG 或不可解析按不可评
+    if "image" in wanted_modalities:
+        from app.modules.data import service as data_service
+
+        image_samples = await data_service.image_samples(session, row.dataset_id)
+        meta_score, meta_reason, meta_detail = det.probe_image_metadata(image_samples)
+        outcomes.append(
+            det.DetectorOutcome(
+                "image-metadata-probe",
+                "image",
+                "statistical",
+                available=meta_score is not None,
+                score=meta_score,
+                detail=meta_detail,
+                degraded=meta_reason,
+            )
+        )
+        freq_score, freq_reason, freq_detail = det.probe_image_frequency(image_samples)
+        outcomes.append(
+            det.DetectorOutcome(
+                "image-frequency-probe",
+                "image",
+                "statistical",
+                available=freq_score is not None,
+                score=freq_score,
+                detail=freq_detail,
+                degraded=freq_reason,
             )
         )
 

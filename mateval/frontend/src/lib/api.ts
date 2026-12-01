@@ -12,6 +12,15 @@
 /** MatEval 后端在主系统 nginx 上的对外前缀（nginx rewrite /api/mateval/* → /api/v1/*）。 */
 export const API_BASE = "/api/mateval";
 
+/**
+ * 后端签发的文件地址以 `/api/v1/` 开头（如存证下载、数据快照包），浏览器侧要走
+ * nginx 的 `/api/mateval/` 通道；其余地址原样返回。
+ */
+export function apiFileUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  return url.startsWith("/api/v1/") ? `${API_BASE}/${url.slice("/api/v1/".length)}` : url;
+}
+
 export interface Envelope<T> {
   code: string;
   message: string;

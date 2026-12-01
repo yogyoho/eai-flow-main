@@ -39,6 +39,70 @@ def llm_direct_ready() -> bool:
     return bool(s.llm_base_url and s.llm_model)
 
 
+async def _gateway_chat(
+    messages: list[dict[str, str]],
+    *,
+    temperature: float,
+    max_tokens: int,
+    timeout: float,
+) -> dict[str, Any]:
+    """Agent 通道：建线程 → runs/wait；解析最终消息文本。"""
+    s = _settings()
+    base = s.eai_base_url.rstrip("/")
+    if not s.deerflow_internal_token:
+        raise LlmUnavailable("LLM gateway 未配置 DEER_FLOW_INTERNAL_AUTH_TOKEN")
+    headers = {
+        "Content-Type": "application/json",
+        "X-DeerFlow-Internal-Token": s.deerflow_internal_token,
+        "X-DeerFlow-Owner-User-Id": "mateval-service",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            thread = await client.post(f"{base}/api/threads", json={"metadata": {"source": "mateval"}}, headers=headers)
+            if thread.status_code >= 400:
+                raise LlmUnavailable(f"LLM gateway 建线程失败（HTTP {thread.status_code}）")
+            thread_id = str((thread.json() or {}).get("thread_id") or (thread.json() or {}).get("id") or "")
+            if not thread_id:
+                raise LlmUnavailable("LLM gateway 建线程返回缺少 thread_id")
+            run = await client.post(
+                f"{base}/api/threads/{thread_id}/runs/wait",
+                json={
+                    "input": {"messages": messages},
+                    "config": {"temperature": temperature, "max_tokens": max_tokens},
+                },
+                headers=headers,
+            )
+    except httpx.HTTPError as exc:
+        raise LlmUnavailable(f"LLM gateway 不可达：{type(exc).__name__}") from exc
+    if run.status_code >= 400:
+        raise LlmUnavailable(f"LLM gateway 运行失败（HTTP {run.status_code}）")
+    body = run.json() or {}
+    content = _extract_gateway_content(body)
+    if not content:
+        raise LlmUnavailable("LLM gateway 返回缺少消息内容")
+    return {"content": content, "logprobs": None, "model": f"gateway:{s.llm_model or 'agent'}", "channel": "gateway"}
+
+
+def _extract_gateway_content(body: dict[str, Any]) -> str:
+    values = body.get("values") if isinstance(body.get("values"), dict) else body
+    messages = values.get("messages") or body.get("messages") or []
+    for message in reversed(messages):
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role") or (message.get("type") or "")
+        if role not in ("assistant", "ai"):
+            continue
+        content = message.get("content")
+        if isinstance(content, str) and content.strip():
+            return content
+        if isinstance(content, list):
+            parts = [p.get("text") for p in content if isinstance(p, dict) and p.get("text")]
+            if parts:
+                return "".join(parts)
+    output = values.get("output")
+    return output if isinstance(output, str) else ""
+
+
 async def chat(
     messages: list[dict[str, str]],
     *,
@@ -50,18 +114,62 @@ async def chat(
     top_logprobs: int = 0,
     timeout: float = _LLM_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    """OpenAI 兼容补全；返回 {"content", "logprobs", "model"}。
+    """OpenAI 兼容补全；返回 {"content", "logprobs", "model", "channel"}。
 
     - logprobs=True 时返回 choices[0].logprobs.content（逐 token logprob，困惑度探针用）；
-    - 未配置 / gateway 模式未接入 / 不可达 / 非 200 → LlmUnavailable。
+    - gateway 模式优先走 Agent 通道，失败回退 direct（结果标注 channel=direct-fallback）；
+    - 未配置 / 不可达 / 非 200 → LlmUnavailable。
     """
     s = _settings()
-    if s.llm_mode != "direct":
-        # Agent 通道一期未接入（§10.7 优先通道；解释生成走该通道属二期）。
-        raise LlmUnavailable(f"LLM 通道 {s.llm_mode} 一期未接入：仅支持 direct（OpenAI 兼容直连）")
+    if s.llm_mode == "gateway":
+        try:
+            # 困惑度探针需要 logprobs，Agent 通道不提供 → 直接按不可用处理并回退直连
+            if logprobs:
+                raise LlmUnavailable("Agent 通道不返回 logprobs")
+            return await _gateway_chat(messages, temperature=temperature, max_tokens=max_tokens, timeout=timeout)
+        except LlmUnavailable:
+            if not llm_direct_ready():
+                raise
+            entry = await _direct_chat(
+                messages,
+                model=model,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                json_mode=json_mode,
+                logprobs=logprobs,
+                top_logprobs=top_logprobs,
+                timeout=timeout,
+            )
+            entry["channel"] = "direct-fallback"
+            return entry
     if not llm_direct_ready():
         raise LlmUnavailable("LLM 直连未配置（MATEVAL_LLM_BASE_URL / MATEVAL_LLM_MODEL 为空）")
+    entry = await _direct_chat(
+        messages,
+        model=model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        json_mode=json_mode,
+        logprobs=logprobs,
+        top_logprobs=top_logprobs,
+        timeout=timeout,
+    )
+    entry["channel"] = "direct"
+    return entry
 
+
+async def _direct_chat(
+    messages: list[dict[str, str]],
+    *,
+    model: str | None,
+    temperature: float,
+    max_tokens: int,
+    json_mode: bool,
+    logprobs: bool,
+    top_logprobs: int,
+    timeout: float,
+) -> dict[str, Any]:
+    s = _settings()
     payload: dict[str, Any] = {
         "model": model or s.llm_model,
         "messages": messages,

@@ -166,11 +166,17 @@ def _actor_uuid(ctx: RequestContext) -> uuid.UUID:
 # ── 申诉仲裁 ──
 
 
-def _require_builtin_mode() -> None:
-    if get_settings().dispute_flow_mode != "builtin":
+def _flow_mode() -> str:
+    mode = get_settings().dispute_flow_mode
+    if mode not in ("builtin", "workflow"):
         raise biz(
-            MODULE_OPS, 500, 1, "Workflow 对接在二期（builtin 模式已实现；请设 MATEVAL_DISPUTE_FLOW_MODE=builtin）"
+            MODULE_OPS,
+            500,
+            1,
+            "MATEVAL_DISPUTE_FLOW_MODE 仅支持 builtin 或 workflow",
+            [{"field": "MATEVAL_DISPUTE_FLOW_MODE", "value": mode}],
         )
+    return mode
 
 
 async def _dispute_dataset(session: AsyncSession, dispute: MevDispute) -> MevDataset | None:
@@ -188,8 +194,12 @@ def _unlock_dataset(dataset: MevDataset | None) -> None:
 
 
 async def create_dispute(session: AsyncSession, ctx: RequestContext, req: Any) -> dict[str, Any]:
-    """受理申诉：SLA=now+120h、锁定数据集、出箱 dispute.opened、通知仲裁角色；builtin 进入 evidence_review。"""
-    _require_builtin_mode()
+    """受理申诉：SLA=now+120h、锁定数据集、出箱 dispute.opened、通知仲裁角色。
+
+    builtin 直接进入 evidence_review；workflow 模式另建 EAI Workflow 实例并记录
+    instance_id，工作流不可达时申诉仍受理、状态标 unreachable 并出箱告警。
+    """
+    mode = _flow_mode()
     report = (
         await session.execute(select(MevEvalReport).where(MevEvalReport.report_id == req.report_id))
     ).scalar_one_or_none()
@@ -224,7 +234,7 @@ async def create_dispute(session: AsyncSession, ctx: RequestContext, req: Any) -
         reason=req.reason,
         requested_action=req.requested_action,
         evidence_uris=req.evidence_uris,
-        status="evidence_review",  # builtin 模式受理即进入证据复核（_require_builtin_mode 已拦截 workflow 模式）
+        status="evidence_review",
         sla_hours=DISPUTE_SLA_HOURS,
         sla_due_at=now + timedelta(hours=DISPUTE_SLA_HOURS),
         created_at=now,
@@ -266,6 +276,52 @@ async def create_dispute(session: AsyncSession, ctx: RequestContext, req: Any) -
         detail={"report_id": report.report_id, "scope": req.scope, "requested_action": req.requested_action},
         node_id=dataset.node_id if dataset is not None else None,
     )
+
+    if mode == "workflow":
+        from app.common import workflow as workflow_client
+
+        try:
+            instance = await workflow_client.create_instance(
+                {
+                    "flow": "mateval.dispute.arbitration",
+                    "business_key": dispute.dispute_id,
+                    "payload": {
+                        "dispute_id": dispute.dispute_id,
+                        "report_id": report.report_id,
+                        "dataset_id": report.dataset_id,
+                        "scope": req.scope,
+                        "indicator_id": dispute.indicator_id,
+                        "requested_action": req.requested_action,
+                        "applicant_id": str(applicant_id),
+                        "sla_due_at": dispute.sla_due_at.isoformat(),
+                    },
+                }
+            )
+            dispute.workflow_instance_id = instance["instance_id"]
+            dispute.workflow_status = instance.get("status") or "running"
+        except workflow_client.WorkflowUnavailable as exc:
+            dispute.workflow_status = "unreachable"
+            await outbox_enqueue(
+                session,
+                event_type="dispute.workflow.unreachable",
+                aggregate_type="dispute",
+                aggregate_id=dispute.dispute_id,
+                payload={"dispute_id": dispute.dispute_id, "reason": str(exc)[:300]},
+            )
+            await notify_emit(
+                session,
+                kind="arbitration",
+                title=f"申诉工作流不可达：{dispute.dispute_id}",
+                role_code=ARBITER_ROLE,
+                body="申诉已本地受理，工作流恢复后可继续；请检查 WORKFLOW_BASE_URL / 服务令牌。",
+                target_type="dispute",
+                target_id=dispute.dispute_id,
+                severity="warning",
+                link=f"#/ops/disputes/{dispute.dispute_id}",
+            )
+            await session.commit()
+            return dump(dispute)
+
     await session.commit()
     return dump(dispute)
 
@@ -573,6 +629,139 @@ async def arbitrate(session: AsyncSession, ctx: RequestContext, dispute_id: str,
     return dump(dispute)
 
 
+TERMINAL_WORKFLOW_STATES = {
+    "completed",
+    "complete",
+    "succeeded",
+    "success",
+    "finished",
+    "resolved",
+    "rejected",
+    "cancelled",
+    "canceled",
+}
+
+
+async def sync_workflow_disputes(session: AsyncSession) -> dict[str, int]:
+    """轮询 Workflow 仲裁实例（worker 每 60s）：终态回写本地状态，upheld 起定向复评。"""
+    rows = (
+        (
+            await session.execute(
+                select(MevDispute).where(
+                    MevDispute.workflow_instance_id.is_not(None),
+                    MevDispute.status.in_(OPEN_STATUSES),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    checked = updated = 0
+    from app.common import workflow as workflow_client
+
+    for dispute in rows:
+        checked += 1
+        try:
+            info = await workflow_client.get_instance(dispute.workflow_instance_id or "")
+        except workflow_client.WorkflowUnavailable:
+            if dispute.workflow_status != "unreachable":
+                dispute.workflow_status = "unreachable"
+                await outbox_enqueue(
+                    session,
+                    event_type="dispute.workflow.unreachable",
+                    aggregate_type="dispute",
+                    aggregate_id=dispute.dispute_id,
+                    payload={"dispute_id": dispute.dispute_id, "reason": "轮询工作流状态失败"},
+                )
+            continue
+        state = (info.get("status") or "").lower()
+        if state:
+            dispute.workflow_status = state
+        if state not in TERMINAL_WORKFLOW_STATES:
+            continue
+
+        upheld = bool(info.get("upheld"))
+        indicators = [str(i) for i in (info.get("recompute_indicators") or [])]
+        note = str(info.get("note") or "")
+        if upheld and not indicators:
+            # 工作流结论缺少复评范围：保留未结状态并告警，交由人工补全，避免误判。
+            await outbox_enqueue(
+                session,
+                event_type="dispute.workflow.needs_review",
+                aggregate_type="dispute",
+                aggregate_id=dispute.dispute_id,
+                payload={"dispute_id": dispute.dispute_id, "reason": "upheld 缺少 recompute_indicators"},
+            )
+            continue
+
+        now = _now()
+        dataset = await _dispute_dataset(session, dispute)
+        dispute.arbitration_result = {
+            "upheld": upheld,
+            "recompute_indicators": indicators,
+            "note": note,
+            "source": "workflow",
+            "workflow_instance_id": dispute.workflow_instance_id,
+        }
+        dispute.arbitrator_id = SYSTEM_ACTOR
+        dispute.arbitrated_at = now
+        dispute.resolved_at = now
+        dispute.status = "resolved" if upheld else "rejected"
+        _unlock_dataset(dataset)
+
+        if upheld:
+            report = (
+                await session.execute(select(MevEvalReport).where(MevEvalReport.report_id == dispute.report_id))
+            ).scalar_one_or_none()
+            scope = None
+            if report is not None:
+                origin_task = (
+                    await session.execute(select(MevEvalTask).where(MevEvalTask.task_id == report.task_id))
+                ).scalar_one_or_none()
+                scope = origin_task.scope if origin_task is not None else None
+            task = await engine_create_task(
+                session,
+                dataset_id=report.dataset_id if report is not None else (dataset.dataset_id if dataset else ""),
+                scope=scope or ["TRU", "GEN", "REL", "REP", "AIU"],
+                trigger_type="appeal",
+                priority="high",
+                requested_by=str(SYSTEM_ACTOR),
+                targeted_indicators=indicators,
+            )
+            dispute.recompute_task_id = _task_id_of(task)
+
+        await outbox_enqueue(
+            session,
+            event_type=f"dispute.{dispute.status}",
+            aggregate_type="dispute",
+            aggregate_id=dispute.dispute_id,
+            payload={
+                "dispute_id": dispute.dispute_id,
+                "upheld": upheld,
+                "recompute_task_id": dispute.recompute_task_id,
+                "source": "workflow",
+            },
+        )
+        await audit.record(
+            session,
+            action="dispute.arbitrate",
+            target_type="dispute",
+            target_id=dispute.dispute_id,
+            detail={
+                "upheld": upheld,
+                "recompute_indicators": indicators,
+                "recompute_task_id": dispute.recompute_task_id,
+                "note": note,
+                "source": "workflow",
+            },
+            node_id=dataset.node_id if dataset is not None else None,
+        )
+        updated += 1
+
+    await session.commit()
+    return {"checked": checked, "updated": updated}
+
+
 async def withdraw_dispute(session: AsyncSession, ctx: RequestContext, dispute_id: str) -> dict[str, Any]:
     """撤回（仅申请人本人）。"""
     dispute = (
@@ -834,8 +1023,38 @@ async def node_dashboard(session: AsyncSession, request: Any, ctx: RequestContex
     ).all()
     tasks_by_status = {s: int(c) for s, c in task_rows}
 
+    # 二期 §3.4：节点代理在线状态、能力与在途任务（在线窗口来自 MATEVAL_NODE_ONLINE_SECONDS）。
+    settings = get_settings()
+    window = int(settings.node_online_seconds)
+    last_seen = node.last_seen_at
+    if last_seen is not None and last_seen.tzinfo is None:
+        last_seen = last_seen.replace(tzinfo=UTC)
+    online = bool(last_seen is not None and (_now() - last_seen).total_seconds() <= window)
+    inflight = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(MevReproTask)
+                .where(
+                    MevReproTask.executor == "node",
+                    MevReproTask.node_id == node_id,
+                    MevReproTask.status.in_(("dispatched", "running")),
+                )
+            )
+        ).scalar_one()
+    )
+    agent = {
+        "online": online,
+        "last_seen_at": last_seen.isoformat(timespec="seconds").replace("+00:00", "Z") if last_seen else None,
+        "version": node.agent_version,
+        "capabilities": node.capabilities or {},
+        "inflight": inflight,
+        "online_window_seconds": window,
+    }
+
     return {
         "node": dump(node),
+        "agent": agent,
         "datasets": {"total": sum(datasets_by_status.values()), "by_status": datasets_by_status},
         "grades": {"distribution": grade_distribution, "total": sum(grade_distribution.values())},
         "tasks_last_30d": {"total": sum(tasks_by_status.values()), "by_status": tasks_by_status},

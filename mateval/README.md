@@ -15,7 +15,10 @@ mateval/
 │   ├── alembic/         #   迁移（alembic upgrade head）
 │   ├── tests/           #   pytest
 │   └── Dockerfile
-└── frontend/            # 静态单页应用（nginx，base=/mateval/；由前端任务提供）
+├── frontend/            # 静态单页应用（nginx，base=/mateval/）
+├── mcp/                 # 只读 MCP 服务（stdlib，stdio + HTTP）
+├── deploy/              # 离线交付：环境变量模板与部署说明
+└── scripts/             # 离线导出脚本
 ```
 
 ## 平台接入（EAI-CUSTOM）

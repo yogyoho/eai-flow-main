@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext, csrf_enforced, get_authz, get_context
 from app.common.errors import forbidden
+from app.db.engine import get_db
 
 
 async def current_context(request: Request) -> RequestContext:
@@ -37,6 +39,41 @@ async def require_read(request: Request) -> RequestContext:
 async def require_service(request: Request) -> RequestContext:
     """平台内服务 / 节点代理通道（机器）。"""
     return get_authz().service_context(request)
+
+
+async def require_agent(request: Request, session: AsyncSession = Depends(get_db)) -> RequestContext:
+    """节点代理通道（二期 §3.3）：接受 X-Internal-Auth 或节点令牌 `mev_…`。
+
+    节点令牌只解析到 `actor_type="node_agent"` 的上下文，权限点为 `mateval:agent`，
+    且只能用于 `/api/v1/agent/*`；业务路由的 `get_context` 仍拒绝裸 `mev_` 令牌。
+    """
+    authz = get_authz()
+    if authz.check_internal_token(request):
+        return authz.service_context(request)
+
+    token = authz.extract_token(request)
+    if not token or not token.startswith("mev_"):
+        raise HTTPException(status_code=401, detail="节点令牌缺失")
+
+    from sqlalchemy import select
+
+    from app.auth.core import hash_token
+    from app.models.lineage import MevNodeRegistry
+
+    node = (
+        await session.execute(select(MevNodeRegistry).where(MevNodeRegistry.agent_token_hash == hash_token(token)))
+    ).scalar_one_or_none()
+    if node is None or node.status != "active":
+        raise HTTPException(status_code=401, detail="节点令牌无效或节点已停用")
+    return RequestContext(
+        user_id=node.node_id,
+        username=node.name,
+        actor_type="node_agent",
+        permissions=["mateval:agent"],
+        identity={"node_id": node.node_id},
+        token=token,
+        auth_mode="node",
+    )
 
 
 class Scope:

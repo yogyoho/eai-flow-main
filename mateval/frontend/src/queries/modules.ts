@@ -23,8 +23,11 @@ export interface GenAssayItem {
   label_check?: Record<string, unknown>;
   detector_scores?: {
     fusion?: { score?: number; method?: string; verdict?: string };
-    detectors?: Record<string, { score?: number; detail?: string; category?: string; status?: string }>;
-    degraded?: unknown[];
+    detectors?: Record<
+      string,
+      { score?: number; detail?: string; category?: string; status?: string; reason?: string }
+    >;
+    degraded?: Array<{ detector_id?: string; reason?: string; modality?: string }>;
     confidence?: number;
   };
   fusion_score?: number | null;
@@ -224,6 +227,8 @@ export interface RelCheckItem {
   checked_records?: number;
   violation_count_error?: number;
   violation_count_warn?: number;
+  evidence_source?: string;
+  snapshot_id?: string;
   evidence_uri?: string | null;
   error_code?: string | null;
   score?: number | null;

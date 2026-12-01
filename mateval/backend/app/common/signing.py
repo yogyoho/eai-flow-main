@@ -70,4 +70,65 @@ def verify_signature(message: str, signature_hex: str | None, algorithm: str | N
         return False
 
 
-__all__ = ["ALG", "Ed25519PublicKey", "load_private_key", "sign", "verify_signature"]
+# ── 凭证签发方验签（二期 §5.3） ─────────────────────────────────────────────
+
+
+def _load_public_key(path: str) -> Ed25519PublicKey | None:
+    if not path:
+        return None
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as exc:
+        logger.warning("凭证验签公钥不可读（%s）：%s", path, exc)
+        return None
+    try:
+        if b"-----BEGIN" in raw:
+            key = serialization.load_pem_public_key(raw)
+            return key if isinstance(key, Ed25519PublicKey) else None
+        text = raw.decode("ascii").strip()
+        if len(text) == 64:
+            return Ed25519PublicKey.from_public_bytes(bytes.fromhex(text))
+    except (ValueError, TypeError) as exc:
+        logger.warning("凭证验签公钥解析失败（%s）：%s", path, exc)
+    return None
+
+
+def load_credential_public_key() -> Ed25519PublicKey | None:
+    from app.config import get_settings
+
+    return _load_public_key(get_settings().credential_pubkey_file)
+
+
+def credential_message(fields: dict) -> str:
+    """凭证签名对象：字段规范化 JSON 的 sha256（与签发自述一致，可离线复核）。"""
+    import hashlib
+    import json
+
+    material = json.dumps(fields, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def verify_with_public_key(message: str, signature_hex: str | None) -> bool | None:
+    """用配置的签发方公钥验签：无签名/无公钥返回 None（unknown），失败 False。"""
+    if not signature_hex:
+        return None
+    key = load_credential_public_key()
+    if key is None:
+        return None
+    try:
+        key.verify(bytes.fromhex(signature_hex), message.encode("utf-8"))
+        return True
+    except Exception:  # noqa: BLE001 —— 任何失败都按签名无效处理
+        return False
+
+
+__all__ = [
+    "ALG",
+    "Ed25519PublicKey",
+    "credential_message",
+    "load_credential_public_key",
+    "load_private_key",
+    "sign",
+    "verify_signature",
+    "verify_with_public_key",
+]

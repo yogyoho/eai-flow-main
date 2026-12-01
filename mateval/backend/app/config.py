@@ -60,6 +60,16 @@ class Settings(BaseSettings):
     data_dir: str = "./data"
     presign_ttl_seconds: int = 900
 
+    # ── 二期：执行面（§3） ──
+    provisioner_url: str = Field(default="", validation_alias="PROVISIONER_URL")
+    provisioner_api_key: str = Field(default="", validation_alias="PROVISIONER_API_KEY")
+    repro_image_allowlist: str = Field(default="", validation_alias="MATEVAL_REPRO_IMAGE_ALLOWLIST")
+    node_lease_seconds: int = Field(default=120, validation_alias="MATEVAL_NODE_LEASE_SECONDS")
+    node_online_seconds: int = Field(default=90, validation_alias="MATEVAL_NODE_ONLINE_SECONDS")
+    node_lease_renewals: int = Field(default=2, validation_alias="MATEVAL_NODE_LEASE_RENEWALS")
+    data_snapshot_max_bytes: int = Field(default=52428800, validation_alias="MATEVAL_DATA_SNAPSHOT_MAX_BYTES")
+    data_snapshot_max_records: int = Field(default=5000, validation_alias="MATEVAL_DATA_SNAPSHOT_MAX_RECORDS")
+
     # ── 外部能力（可选；不可用即降级） ──
     ragflow_base_url: str = Field(default="", validation_alias="RAGFLOW_BASE_URL")
     ragflow_api_key: str = Field(default="", validation_alias="RAGFLOW_API_KEY")
@@ -77,6 +87,13 @@ class Settings(BaseSettings):
     ontostudio_internal_token: str = Field(default="", validation_alias="ONTOSTUDIO_INTERNAL_AUTH_TOKEN")
     ocr_base_url: str = Field(default="http://eai-flow-ocr:8010", validation_alias="OCR_BASE_URL")
     signing_key_file: str = Field(default="", validation_alias="MATEVAL_SIGNING_KEY_FILE")
+    credential_pubkey_file: str = Field(default="", validation_alias="MATEVAL_CREDENTIAL_PUBKEY_FILE")
+
+    # ── 二期：外部锚定（§5.2） ──
+    external_anchor_mode: str = Field(default="none", validation_alias="MATEVAL_EXTERNAL_ANCHOR_MODE")
+    external_anchor_url: str = Field(default="", validation_alias="MATEVAL_EXTERNAL_ANCHOR_URL")
+    external_anchor_token: str = Field(default="", validation_alias="MATEVAL_EXTERNAL_ANCHOR_TOKEN")
+    external_anchor_timeout: float = Field(default=10.0, validation_alias="MATEVAL_EXTERNAL_ANCHOR_TIMEOUT")
 
     @property
     def effective_jwt_secret(self) -> str:

@@ -18,6 +18,7 @@ available=False 表示该检测器本次不可评，不参与融合，计入 deg
 from __future__ import annotations
 
 import math
+import zlib
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -283,6 +284,285 @@ async def probe_text_perplexity(text_samples: list[str], llm_chat) -> tuple[floa
     # 经验分档：ppl < 8 强可疑；< 15 可疑；其余低疑；映射到 [0,1] 合成痕迹分
     score = 0.8 if ppl < 8 else 0.5 if ppl < 15 else 0.15
     return score, None, {"perplexity": round(ppl, 2), "mean_logprob": round(lp, 4)}
+
+
+# ── 图像探针（二期数据快照样本面，纯标准库） ────────────────────────────────
+
+_GEN_MARKERS = (
+    "stable diffusion",
+    "midjourney",
+    "dall-e",
+    "dall·e",
+    "novelai",
+    "comfyui",
+    "automatic1111",
+    "sd webui",
+    "flux.1",
+    "imagen",
+    "firefly",
+    "leonardo.ai",
+)
+_CAMERA_MARKERS = ("exif", "make", "model", "nikon", "canon", "sony", "fujifilm", "olympus", "panasonic", "apple")
+
+
+def _png_chunks(raw: bytes) -> list[tuple[str, bytes]]:
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return []
+    out: list[tuple[str, bytes]] = []
+    offset = 8
+    while offset + 8 <= len(raw):
+        length = int.from_bytes(raw[offset : offset + 4], "big")
+        ctype = raw[offset + 4 : offset + 8].decode("latin-1")
+        data = raw[offset + 8 : offset + 8 + length]
+        out.append((ctype, data))
+        offset += 12 + length
+        if ctype == "IEND":
+            break
+    return out
+
+
+def _png_text(chunks: list[tuple[str, bytes]]) -> tuple[dict[str, str], bool]:
+    text: dict[str, str] = {}
+    has_exif = False
+    for ctype, data in chunks:
+        if ctype == "tEXt" and b"\x00" in data:
+            key, value = data.split(b"\x00", 1)
+            text[key.decode("latin-1", "ignore")] = value.decode("latin-1", "ignore")
+        elif ctype == "iTXt" and b"\x00" in data:
+            key, rest = data.split(b"\x00", 1)
+            parts = rest.split(b"\x00", 3)
+            if len(parts) == 4:
+                text[key.decode("latin-1", "ignore")] = parts[3].decode("utf-8", "ignore")
+        elif ctype == "eXIf":
+            has_exif = True
+    return text, has_exif
+
+
+def _png_header(chunks: list[tuple[str, bytes]]) -> dict[str, int]:
+    for ctype, data in chunks:
+        if ctype == "IHDR" and len(data) >= 13:
+            width = int.from_bytes(data[0:4], "big")
+            height = int.from_bytes(data[4:8], "big")
+            return {
+                "width": width,
+                "height": height,
+                "bit_depth": data[8],
+                "color_type": data[9],
+                "interlace": data[12],
+            }
+    return {}
+
+
+def _jpeg_strings(raw: bytes) -> list[str]:
+    out: list[str] = []
+    offset = 2
+    while offset + 4 <= len(raw):
+        if raw[offset] != 0xFF:
+            offset += 1
+            continue
+        marker = raw[offset + 1]
+        if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+            offset += 2
+            continue
+        length = int.from_bytes(raw[offset + 2 : offset + 4], "big")
+        if length < 2:
+            break
+        segment = raw[offset + 4 : offset + 2 + length]
+        if marker in (0xE0, 0xE1, 0xE2, 0xEC, 0xED, 0xEE):
+            chunk = segment.decode("latin-1", "ignore")
+            out.extend(part for part in chunk.replace("\x00", "\n").split("\n") if len(part) >= 4)
+        if marker == 0xDA:  # SOS 之后为压缩数据
+            break
+        offset += 2 + length
+    return out
+
+
+def _image_metadata(raw: bytes) -> dict[str, Any] | None:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        chunks = _png_chunks(raw)
+        header = _png_header(chunks)
+        if not header:
+            return None
+        text, has_exif = _png_text(chunks)
+        blob = " ".join(f"{k} {v}" for k, v in text.items()).lower()
+        return {"format": "png", **header, "text_keys": sorted(text), "blob": blob, "has_exif": has_exif}
+    if raw.startswith(b"\xff\xd8"):
+        strings = _jpeg_strings(raw)
+        blob = " ".join(strings).lower()
+        return {
+            "format": "jpeg",
+            "blob": blob,
+            "has_exif": "exif" in blob,
+            "has_camera": any(m in blob for m in ("nikon", "canon", "sony", "fujifilm", "olympus", "panasonic")),
+        }
+    return None
+
+
+def probe_image_metadata(samples: list[dict[str, Any]]) -> tuple[float | None, str | None, dict]:
+    """图像元数据探针：生成器水印/软件标记、相机 EXIF 缺失。
+
+    纯标准库解析 PNG 文本块与 JPEG APP 段；无样本或均不可解析 → 不可评。
+    """
+    if not samples:
+        return None, "无图像样本面（数据快照未登记 image 样本）", {}
+    scores: list[float] = []
+    details: list[dict[str, Any]] = []
+    for sample in samples[:20]:
+        meta = _image_metadata(sample.get("bytes") or b"")
+        if meta is None:
+            continue
+        blob = meta.get("blob") or ""
+        markers = [m for m in _GEN_MARKERS if m in blob]
+        if markers:
+            score = 0.9
+        elif meta.get("has_exif") or meta.get("has_camera"):
+            score = 0.05
+        else:
+            score = 0.35
+        scores.append(score)
+        details.append(
+            {
+                "format": meta.get("format"),
+                "generator_markers": markers,
+                "has_exif": bool(meta.get("has_exif")),
+                "width": meta.get("width"),
+                "height": meta.get("height"),
+            }
+        )
+    if not scores:
+        return None, "图像样本均不可解析（仅支持 PNG/JPEG）", {}
+    return round(sum(scores) / len(scores), 4), None, {"images": len(scores), "samples": details[:5]}
+
+
+_PNG_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+
+
+def _png_luma(raw: bytes, max_side: int = 64) -> list[list[float]] | None:
+    chunks = _png_chunks(raw)
+    header = _png_header(chunks)
+    if not header or header.get("bit_depth") != 8 or header.get("interlace"):
+        return None
+    color_type = header.get("color_type")
+    channels = _PNG_CHANNELS.get(color_type)
+    if channels is None:
+        return None
+    palette: list[tuple[int, int, int]] = []
+    for ctype, data in chunks:
+        if ctype == "PLTE":
+            palette = [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data) - 2, 3)]
+    compressed = b"".join(data for ctype, data in chunks if ctype == "IDAT")
+    try:
+        raw_scan = zlib.decompress(compressed)
+    except zlib.error:
+        return None
+    width, height = header["width"], header["height"]
+    stride = width * channels
+    if stride <= 0 or height <= 0:
+        return None
+    rows: list[list[float]] = []
+    prev = bytearray(stride)
+    pos = 0
+    for _ in range(height):
+        if pos + 1 + stride > len(raw_scan):
+            return None
+        filter_type = raw_scan[pos]
+        line = bytearray(raw_scan[pos + 1 : pos + 1 + stride])
+        pos += 1 + stride
+        for i in range(stride):
+            left = line[i - channels] if i >= channels else 0
+            up = prev[i]
+            up_left = prev[i - channels] if i >= channels else 0
+            if filter_type == 1:
+                line[i] = (line[i] + left) & 0xFF
+            elif filter_type == 2:
+                line[i] = (line[i] + up) & 0xFF
+            elif filter_type == 3:
+                line[i] = (line[i] + ((left + up) >> 1)) & 0xFF
+            elif filter_type == 4:
+                p = left + up - up_left
+                pa, pb, pc = abs(p - left), abs(p - up), abs(p - up_left)
+                pred = left if pa <= pb and pa <= pc else (up if pb <= pc else up_left)
+                line[i] = (line[i] + pred) & 0xFF
+        prev = line
+        row: list[float] = []
+        for x in range(width):
+            chunk = line[x * channels : x * channels + channels]
+            if color_type in (0, 4):
+                luma = chunk[0]
+            elif color_type == 3:
+                idx = chunk[0]
+                luma = sum(palette[idx]) / 3 if idx < len(palette) else 0.0
+            else:
+                luma = 0.299 * chunk[0] + 0.587 * chunk[1] + 0.114 * chunk[2]
+            row.append(luma)
+        rows.append(row)
+    if width > max_side or height > max_side:
+        step_x = max(1, width // max_side)
+        step_y = max(1, height // max_side)
+        rows = [row[::step_x] for row in rows[::step_y]]
+    return rows
+
+
+_COS_TABLE = [[math.cos((2 * x + 1) * u * math.pi / 16) for x in range(8)] for u in range(8)]
+
+
+def _block_high_freq_ratio(block: list[list[float]]) -> float:
+    coeffs: list[list[float]] = [[0.0] * 8 for _ in range(8)]
+    for u in range(8):
+        for v in range(8):
+            total = 0.0
+            for y in range(8):
+                cos_v = _COS_TABLE[v][y]
+                row = block[y]
+                inner = sum(row[x] * _COS_TABLE[u][x] for x in range(8))
+                total += inner * cos_v
+            coeffs[u][v] = total
+    total_energy = sum(c * c for row in coeffs for c in row)
+    if total_energy <= 0:
+        return 0.0
+    high = sum(coeffs[u][v] * coeffs[u][v] for u in range(8) for v in range(8) if u + v >= 8)
+    return high / total_energy
+
+
+def probe_image_frequency(samples: list[dict[str, Any]]) -> tuple[float | None, str | None, dict]:
+    """图像频域探针：PNG 8×8 块 DCT 高频能量占比。
+
+    过平滑（高频占比过低）或明显噪声纹理（占比过高）都提高合成痕迹分。
+    非 PNG 或非 8 位图像不可评（如实标注，不伪造）。
+    """
+    if not samples:
+        return None, "无图像样本面（数据快照未登记 image 样本）", {}
+    ratios: list[float] = []
+    decoded = 0
+    for sample in samples[:10]:
+        rows = _png_luma(sample.get("bytes") or b"")
+        if rows is None:
+            continue
+        decoded += 1
+        height = len(rows) - len(rows) % 8
+        width = (len(rows[0]) if rows else 0) - (len(rows[0]) if rows else 0) % 8
+        for y0 in range(0, height, 8):
+            for x0 in range(0, width, 8):
+                block = [row[x0 : x0 + 8] for row in rows[y0 : y0 + 8]]
+                ratios.append(_block_high_freq_ratio(block))
+    if not ratios:
+        return None, "图像样本不可频域解析（需 8 位非隔行 PNG）", {}
+    mean_ratio = sum(ratios) / len(ratios)
+    if mean_ratio < 0.08:
+        score = 0.6
+    elif mean_ratio > 0.5:
+        score = 0.4
+    else:
+        score = 0.1
+    return (
+        round(score, 4),
+        None,
+        {
+            "images_decoded": decoded,
+            "blocks": len(ratios),
+            "mean_high_freq_ratio": round(mean_ratio, 6),
+        },
+    )
 
 
 # ── 融合与分档（指标字典 GEN-02） ───────────────────────────────────────────

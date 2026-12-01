@@ -22,8 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
 from app.auth.deps import dataset_scope
-from app.common import audit, idempotency, outbox, proof, signing
-from app.common.errors import MODULE_TRC, biz, forbidden, not_found
+from app.common import audit, external_anchor, idempotency, outbox, proof, signing
+from app.common.errors import MODULE_TRC, BizError, biz, err, forbidden, not_found
 from app.common.hashing import canonical_json, sha256_of
 from app.common.objectstore import get_object_store, presign_url
 from app.db.engine import is_postgres, set_scope
@@ -1466,8 +1466,20 @@ async def credential_detail(session: AsyncSession, cred_id: str) -> dict:
     return _credential_dict(cred)
 
 
+def credential_sign_payload(cred: MevCredential) -> dict:
+    """凭证签名对象字段（二期 §5.3）：签发方对规范化 JSON 的 sha256 签名。"""
+    return {
+        "subject_type": cred.subject_type,
+        "subject_id": cred.subject_id,
+        "type": cred.type,
+        "payload_fingerprint": cred.payload_fingerprint,
+        "issued_by": cred.issued_by,
+        "issued_at": _iso(cred.issued_at),
+    }
+
+
 async def verify_credential(session: AsyncSession, ctx: RequestContext, cred_id: str) -> dict:
-    """重算载荷指纹（对象在库时；否则跳过）、判过期与吊销 → 写 last_verify。"""
+    """重算载荷指纹、判过期与吊销、验签发方签名 → 写 last_verify（二期 §5.3）。"""
     cred = await session.get(MevCredential, cred_id)
     if cred is None:
         raise not_found(MODULE_TRC, "凭证")
@@ -1481,12 +1493,19 @@ async def verify_credential(session: AsyncSession, ctx: RequestContext, cred_id:
             actual = "sha256:" + hashlib.sha256(store.read(cred.payload_uri)).hexdigest()
             fingerprint_match = actual == cred.payload_fingerprint
 
-    verified = (not expired) and (not revoked) and (fingerprint_match is not False)
+    # 签名三态：valid / invalid / unknown。unknown（未配置公钥或无签名）不伪造通过。
+    sig_ok = signing.verify_with_public_key(
+        signing.credential_message(credential_sign_payload(cred)), cred.issuer_signature
+    )
+    signature_status = "valid" if sig_ok is True else ("invalid" if sig_ok is False else "unknown")
+
+    verified = (not expired) and (not revoked) and (fingerprint_match is not False) and signature_status != "invalid"
     cred.last_verify = {
         "verified": verified,
         "expired": expired,
         "revoked": revoked,
         "fingerprint_match": fingerprint_match,
+        "signature": signature_status,
         "checked_by": ctx.user_id or ctx.actor_type,
     }
     cred.last_verify_at = _utcnow()
@@ -1505,6 +1524,7 @@ async def verify_credential(session: AsyncSession, ctx: RequestContext, cred_id:
             "revoked": revoked,
             "fingerprint_match": fingerprint_match,
             "signature_present": bool(cred.issuer_signature),
+            "signature": signature_status,
         },
         "last_verify": cred.last_verify,
         "last_verify_at": _iso(cred.last_verify_at),
@@ -1638,6 +1658,9 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
     signature_status = "invalid" if signature_failed else ("valid" if signature_checked else "missing")
     verified = bool(chain_ok and head_ok and merkle_ok and not signature_failed)
 
+    # 二期 §5.1：跨窗口完整性单独披露，不改变区间结论（历史未全锚定不追溯判负）。
+    coverage = await anchor_coverage(session)
+
     proof_id = f"mev.proof.{uuid.uuid4()}"
     bundle = {
         "proof_id": proof_id,
@@ -1650,6 +1673,9 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
         "merkle_verified": bool(merkle_ok),
         "signature_status": signature_status,
         "verified": verified,
+        "full_chain_covered": coverage["full_covered"],
+        "gaps": coverage["gaps"],
+        "chain_head_seq": coverage["tip"],
         "anchors": anchor_items,
         "timeline": [
             {
@@ -1693,7 +1719,14 @@ async def verify_proof(session: AsyncSession, ctx: RequestContext, payload: Proo
         target_id=payload.target_id,
         detail={"proof_id": proof_id, "verified": verified, "from_seq": from_seq, "to_seq": to_seq},
     )
-    result = {"proof_id": proof_id, "verified": verified, "download_url": download_url}
+    result = {
+        "proof_id": proof_id,
+        "verified": verified,
+        "download_url": download_url,
+        "full_chain_covered": coverage["full_covered"],
+        "gaps": coverage["gaps"],
+        "chain_head_seq": coverage["tip"],
+    }
     await session.commit()
     return result
 
@@ -1738,6 +1771,28 @@ async def create_anchor(
     head_hash = row_hashes[-1]
     alg, signature = signing.sign(root)
 
+    # 二期 §5.2：外部锚定必须拿到真实回执；未配置/不可达 → 422 且不落批次。
+    external_provider: str | None = None
+    external_receipt: dict | None = None
+    if anchor_type == "external":
+        if external_ref:
+            external_provider = "manual"
+            external_receipt = {"source": "manual", "external_ref": external_ref}
+        else:
+            try:
+                receipt = await external_anchor.submit(root, from_seq=from_seq, to_seq=end)
+            except external_anchor.ExternalAnchorUnavailable as exc:
+                # 错误码 MEV-TRC-50301（依赖服务不可用）；HTTP 状态按接口约定取 422。
+                raise BizError(
+                    err(MODULE_TRC, 503, 1),
+                    f"外部锚定失败：{exc}",
+                    status_code=422,
+                    details=[{"field": "anchor_type", "value": "external"}],
+                ) from exc
+            external_ref = receipt.external_ref
+            external_provider = receipt.provider
+            external_receipt = receipt.receipt
+
     anchor = MevProofAnchor(
         first_seq=from_seq,
         last_seq=end,
@@ -1747,6 +1802,8 @@ async def create_anchor(
         signature=signature,
         anchor_type=anchor_type,
         external_ref=external_ref,
+        external_provider=external_provider,
+        external_receipt=external_receipt,
     )
     session.add(anchor)
     await session.flush()
@@ -1780,7 +1837,107 @@ async def create_anchor(
         "signature_status": "valid" if signature else "missing",
         "anchor_type": anchor_type,
         "external_ref": external_ref,
+        "external_provider": external_provider,
+        "external_receipt": external_receipt,
         "created_at": _iso(anchor.created_at),
+    }
+
+
+def _anchor_dict(a: MevProofAnchor) -> dict:
+    return {
+        "anchor_id": a.id,
+        "first_seq": a.first_seq,
+        "last_seq": a.last_seq,
+        "row_count": max(0, int(a.last_seq) - int(a.first_seq) + 1),
+        "merkle_root": a.merkle_root,
+        "head_hash": a.head_hash,
+        "signature_alg": a.signature_alg,
+        "signature": a.signature,
+        "signature_status": "valid" if a.signature else "missing",
+        "anchor_type": a.anchor_type,
+        "external_ref": a.external_ref,
+        "external_provider": a.external_provider,
+        "external_receipt": a.external_receipt,
+        "created_at": _iso(a.created_at),
+    }
+
+
+async def list_anchors(
+    session: AsyncSession, *, page: int = 1, page_size: int = 20, anchor_type: str | None = None
+) -> tuple[list[dict], int]:
+    """锚定批次列表（二期 §5.1）。"""
+    conds = []
+    if anchor_type:
+        conds.append(MevProofAnchor.anchor_type == anchor_type)
+    total = int((await session.execute(select(func.count()).select_from(MevProofAnchor).where(*conds))).scalar_one())
+    rows = (
+        (
+            await session.execute(
+                select(MevProofAnchor)
+                .where(*conds)
+                .order_by(MevProofAnchor.first_seq.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [_anchor_dict(a) for a in rows], total
+
+
+async def anchor_coverage(session: AsyncSession) -> dict:
+    """全链锚定覆盖（二期 §5.1）：区间连续性、缺口、逐批 Merkle/头/签名复算。"""
+    tip_row = (await session.execute(select(func.max(MevProofChain.seq)))).scalar()
+    tip = int(tip_row) if tip_row is not None else 0
+    anchors = (await session.execute(select(MevProofAnchor).order_by(MevProofAnchor.first_seq))).scalars().all()
+
+    covered_ranges: list[list[int]] = []
+    gaps: list[list[int]] = []
+    anchors_out: list[dict] = []
+    cursor = 1
+    signature_failed = False
+    verified_any = False
+    for a in anchors:
+        covered_ranges.append([a.first_seq, a.last_seq])
+        if a.first_seq > cursor:
+            gaps.append([cursor, a.first_seq - 1])
+        cursor = max(cursor, a.last_seq + 1)
+        row_hashes = (
+            (
+                await session.execute(
+                    select(MevProofChain.hash)
+                    .where(MevProofChain.seq.between(a.first_seq, a.last_seq))
+                    .order_by(MevProofChain.seq)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        head_ok = bool(row_hashes) and a.head_hash == row_hashes[-1]
+        merkle_ok = bool(row_hashes) and proof.merkle_root(list(row_hashes)) == a.merkle_root
+        sig_ok = signing.verify_signature(a.merkle_root, a.signature, a.signature_alg)
+        if sig_ok is False:
+            signature_failed = True
+        if sig_ok is not None:
+            verified_any = True
+        item = _anchor_dict(a)
+        item.update({"head_ok": head_ok, "merkle_ok": merkle_ok, "signature_ok": sig_ok})
+        anchors_out.append(item)
+    if tip and cursor <= tip:
+        gaps.append([cursor, tip])
+
+    return {
+        "tip": tip,
+        "first_seq": 1 if tip else 0,
+        "anchor_count": len(anchors),
+        "covered_ranges": covered_ranges,
+        "gaps": gaps,
+        "full_covered": bool(tip) and not gaps,
+        "merkle_ok": all(a.get("merkle_ok") for a in anchors_out) if anchors_out else False,
+        "head_ok": all(a.get("head_ok") for a in anchors_out) if anchors_out else False,
+        "signature_status": "invalid" if signature_failed else ("valid" if verified_any else "missing"),
+        "anchors": anchors_out,
     }
 
 
@@ -1844,6 +2001,9 @@ async def get_proof(session: AsyncSession, ctx: RequestContext, proof_id: str) -
         **_proof_bundle_dict(row),
         "signature_status": bundle.get("signature_status"),
         "merkle_verified": bundle.get("merkle_verified"),
+        "full_chain_covered": bundle.get("full_chain_covered"),
+        "gaps": bundle.get("gaps") or [],
+        "chain_head_seq": bundle.get("chain_head_seq"),
         "download_url": presign_url(row.object_key, store.presign_token(row.object_key)),
         "bundle": bundle,
     }

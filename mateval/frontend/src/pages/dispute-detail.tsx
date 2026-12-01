@@ -22,6 +22,18 @@ import { useArbitrateDispute, useDispute, useEvidenceReview, useWithdrawDispute 
 import type { DisputeItem, DisputeReviewRecord } from "@/queries/ops";
 import { DISPUTE_STATUS_INFO, REQUESTED_ACTION_LABELS } from "@/pages/disputes";
 
+/** EAI Workflow 仲裁实例状态（二期 §6.1）；不认识的取值原样展示。 */
+const WORKFLOW_STATUS_LABELS: Record<string, string> = {
+  running: "运行中",
+  pending: "待处理",
+  completed: "已完成",
+  resolved: "已完成",
+  rejected: "已驳回",
+  cancelled: "已取消",
+  canceled: "已取消",
+  unreachable: "工作流不可达",
+};
+
 function ReviewDialog({ disputeId, onClose }: { disputeId: string; onClose: () => void }) {
   const review = useEvidenceReview();
   const [conclusion, setConclusion] = useState<"upheld" | "rejected">("upheld");
@@ -457,6 +469,23 @@ function DetailBody({ dispute }: { dispute: DisputeItem }) {
               <dd className="tabular-nums">{fmtDateTime(dispute.created_at)}</dd>
               <dt>复算任务</dt>
               <dd className="mono min-w-0 break-all">{dispute.recompute_task_id ?? "—"}</dd>
+              {(dispute.workflow_instance_id || dispute.workflow_status) && (
+                <>
+                  <dt>工作流实例</dt>
+                  <dd className="mono min-w-0 break-all">{dispute.workflow_instance_id ?? "—"}</dd>
+                  <dt>工作流状态</dt>
+                  <dd>
+                    <Pill tone={dispute.workflow_status === "unreachable" ? "warn" : "gray"}>
+                      {WORKFLOW_STATUS_LABELS[dispute.workflow_status ?? ""] ?? dispute.workflow_status ?? "—"}
+                    </Pill>
+                    {dispute.workflow_status === "unreachable" && (
+                      <span className="ml-2 text-[11px] text-muted-foreground">
+                        申诉已在本地受理，工作流恢复后继续
+                      </span>
+                    )}
+                  </dd>
+                </>
+              )}
             </dl>
             <div className="border-t border-border px-4 py-3">
               <div className="mb-1 text-[11px] text-muted-foreground">申诉理由</div>

@@ -1,0 +1,34 @@
+# MatEval 离线部署覆盖（设计 §6.5）
+#
+# 与主 compose 叠加使用：
+#   docker load -i mateval-offline/images/*.tar
+#   docker compose -p eai-docker --env-file .env \
+#     -f docker-compose.business.yaml \
+#     -f docker-compose.mateval.yaml \
+#     -f docker-compose.mateval.offline.yaml up -d
+#
+# 本文件只做两件事：禁止拉取与本地构建，强制使用 tar 导入的同名镜像。
+# 要求 Docker Compose 2.24+（`build: !reset` 语法）。
+
+x-offline-backend: &offline-backend
+  build: !reset null
+  image: eai-flow-mateval-backend:${MATEVAL_OFFLINE_TAG:-local}
+  pull_policy: never
+
+services:
+  mateval-migrate:
+    <<: *offline-backend
+
+  mateval-backend:
+    <<: *offline-backend
+
+  mateval-worker:
+    <<: *offline-backend
+
+  mateval-frontend:
+    build: !reset null
+    image: eai-flow-mateval-frontend:${MATEVAL_OFFLINE_TAG:-local}
+    pull_policy: never
+
+  mateval-db-init:
+    pull_policy: never

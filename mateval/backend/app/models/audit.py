@@ -97,6 +97,8 @@ class MevProofAnchor(Base):
     signature = sa.Column(sa.Text)  # 平台密钥对 merkle_root 的签名（hex）
     anchor_type = sa.Column(sa.Text, nullable=False, server_default="internal")
     external_ref = sa.Column(sa.Text)  # 外部锚定凭据（时间戳令牌、交易哈希）
+    external_provider = sa.Column(sa.Text)  # 二期：外部锚定提供方（http / 人工回填）
+    external_receipt = sa.Column(sa.JSON)  # 二期：完整外部回执（可离线复核）
     created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
     verified_at = sa.Column(sa.DateTime(timezone=True))
     verify_result = sa.Column(sa.JSON)

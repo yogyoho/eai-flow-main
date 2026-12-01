@@ -476,6 +476,30 @@ async def create_anchor(
     )
 
 
+@router.get("/anchors")
+async def list_anchors(
+    anchor_type: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """锚定批次列表（二期 §5.1）。"""
+    _ = ctx
+    items, total = await service.list_anchors(session, page=page, page_size=page_size, anchor_type=anchor_type)
+    return paged(items, total, page, page_size)
+
+
+@router.get("/anchors/coverage")
+async def anchor_coverage(
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """全链锚定覆盖：已覆盖区间、缺口、逐批 Merkle/头/签名复算（二期 §5.1）。"""
+    _ = ctx
+    return ok(await service.anchor_coverage(session))
+
+
 @router.get("/proofs")
 async def list_proofs(
     target_type: str | None = None,

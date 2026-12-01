@@ -34,7 +34,7 @@ import { useCrumb } from "@/components/shell/AppShell";
 import { dataClassInfo, dimLabel, fmtConf, fmtDateTime, fmtPercent, fmtScore, gradeLabel, reportDisplayId, reportStatusInfo, triggerLabel, verdictInfo } from "@/lib/format";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { useConfirmExplanation, useCreateDispute, useEvalReport, usePublishReport, useRecomputeReport } from "@/queries/eval";
+import { useConfirmExplanation, useCreateDispute, useEvalReport, useExplainReport, usePublishReport, useRecomputeReport } from "@/queries/eval";
 import type { DimScore, EvalResult, ReportExplanation, VersionChainItem } from "@/queries/eval";
 
 const TABS = [
@@ -75,6 +75,7 @@ export function EvalReportDetail() {
   const recompute = useRecomputeReport();
   const dispute = useCreateDispute();
   const confirmExplanation = useConfirmExplanation();
+  const explain = useExplainReport();
 
   const [tab, setTab] = useState<TabKey>("indicators");
   const [recomputeOpen, setRecomputeOpen] = useState(false);
@@ -402,12 +403,29 @@ export function EvalReportDetail() {
             {tab === "chain" && <ChainPanel results={results} />}
             {tab === "explain" && (
               <div className="space-y-4 p-4">
-                <div className="flex items-center gap-2 text-[13px]">
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
                   <Sparkles className="size-4 text-main-600" />
                   <span className="font-semibold">解释与整改建议</span>
                   <Pill tone="info">由模型生成，仅作解释，不改变分数</Pill>
+                  <span className="flex-1" />
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={explain.isPending}
+                    onClick={() => explain.mutate({ reportId: report.report_id, withCitations: false })}
+                  >
+                    {explain.isPending ? "生成中…" : "刷新解释"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={explain.isPending}
+                    onClick={() => explain.mutate({ reportId: report.report_id, withCitations: true })}
+                  >
+                    附来源引用刷新
+                  </button>
                   {report.explanation_confirmed_by && (
-                    <span className="ml-auto text-[11px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       已由 {report.explanation_confirmed_by.slice(0, 8)}… 确认
                     </span>
                   )}
@@ -661,6 +679,35 @@ function ExplanationBody({ explanation }: { explanation: string | ReportExplanat
       )}
       {explanation.source && (
         <div className="text-[12px] text-muted-foreground">解释来源：{explanation.source}（仅作解释，不改变分数）</div>
+      )}
+      {(explanation.citations_status || (explanation.citations ?? []).length > 0) && (
+        <div className="rounded-lg border border-border">
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-[12px] font-semibold">
+            来源引用
+            <Pill tone={explanation.citations_status === "ok" ? "ok" : "gray"}>
+              {explanation.citations_status === "ok"
+                ? "RAGFlow 已检索"
+                : explanation.citations_status === "unavailable"
+                  ? "检索不可用"
+                  : "未配置"}
+            </Pill>
+          </div>
+          {(explanation.citations ?? []).length === 0 ? (
+            <div className="px-3 py-2 text-[12px] text-muted-foreground">无来源引用；解释正文照常生成。</div>
+          ) : (
+            <ol className="divide-y divide-border">
+              {(explanation.citations ?? []).map((citation, index) => (
+                <li key={index} className="px-3 py-2 text-[12px]">
+                  <div className="font-medium">
+                    {citation.doc || "—"}
+                    {citation.page != null ? ` · 第 ${citation.page} 页` : ""}
+                  </div>
+                  <div className="text-muted-foreground">{citation.snippet || "—"}</div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       )}
     </div>
   );

@@ -27,6 +27,10 @@ class MevNodeRegistry(Base):
     contact_email = sa.Column(sa.Text)
     agent_base_url = sa.Column(sa.Text)
     agent_token_hash = sa.Column(sa.Text)
+    # 二期：节点代理登记的能力与在线状态（§3.3/§3.4）
+    capabilities = sa.Column(sa.JSON)
+    agent_version = sa.Column(sa.Text)
+    last_seen_at = sa.Column(sa.DateTime(timezone=True))
     registered_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
     updated_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
 

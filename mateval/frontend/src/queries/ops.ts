@@ -284,6 +284,14 @@ export function useNodeStats() {
 
 export interface NodeDashboard {
   node: NodeItem;
+  agent?: {
+    online?: boolean;
+    last_seen_at?: string | null;
+    version?: string | null;
+    capabilities?: Record<string, unknown>;
+    inflight?: number;
+    online_window_seconds?: number;
+  };
   datasets: { total?: number; by_status?: Record<string, number> };
   grades: { distribution?: Record<string, number>; total?: number };
   tasks_last_30d: { total?: number; by_status?: Record<string, number> };
@@ -497,6 +505,7 @@ export interface DisputeItem {
   sla_hours?: number;
   sla_due_at?: string;
   workflow_instance_id?: string | null;
+  workflow_status?: string | null;
   temporal_workflow_id?: string | null;
   resolved_at?: string | null;
   created_at?: string;

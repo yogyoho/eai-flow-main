@@ -14,6 +14,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
 MODULE_COM = "COM"
+MODULE_DAT = "DAT"
 MODULE_TRC = "TRC"
 MODULE_EVL = "EVL"
 MODULE_GEN = "GEN"

@@ -91,6 +91,12 @@ export function OpsNodeDetail() {
   const datasetTotal = query.data?.datasets?.total ?? 0;
   const taskTotal = query.data?.tasks_last_30d?.total ?? 0;
   const taskCounts = query.data?.tasks_last_30d?.by_status ?? {};
+  const agent = query.data?.agent;
+  const capabilities = agent?.capabilities ?? {};
+  const capabilityTags = [
+    ...((capabilities.executors as string[] | undefined) ?? []),
+    ...((capabilities.modalities as string[] | undefined) ?? []),
+  ];
 
   const rotateToken = () => {
     if (!window.confirm(`重签节点 ${node.node_id} 的令牌？旧令牌将立即失效。`)) return;
@@ -123,6 +129,9 @@ export function OpsNodeDetail() {
         extras={
           <>
             <Pill tone={node.status === "active" ? "ok" : "gray"}>{node.status === "active" ? "已接入" : (node.status ?? "—")}</Pill>
+            {agent && (
+              <Pill tone={agent.online ? "ok" : "gray"}>{agent.online ? "代理在线" : "代理离线"}</Pill>
+            )}
             <Pill tone="gray">{nodeKindLabel(node.kind)}</Pill>
           </>
         }
@@ -241,6 +250,49 @@ export function OpsNodeDetail() {
         </div>
 
         <div className="space-y-4">
+          <div className="rounded-lg border border-border bg-card p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <Activity className="size-4 text-gray-500" />
+              <div className="text-[13px] font-semibold">节点代理</div>
+              <Pill tone={agent?.online ? "ok" : "gray"}>{agent?.online ? "在线" : "离线"}</Pill>
+            </div>
+            <dl className="space-y-2 text-[12px]">
+              {[
+                { label: "最近心跳", value: fmtDateTime(agent?.last_seen_at) },
+                {
+                  label: "在线窗口",
+                  value: agent?.online_window_seconds ? `${fmtNum(agent.online_window_seconds)} 秒` : "—",
+                },
+                { label: "代理版本", value: agent?.version || "—" },
+                { label: "在途任务", value: agent ? fmtNum(agent.inflight ?? 0) : "—" },
+              ].map((item) => (
+                <div key={item.label} className="grid grid-cols-[74px_minmax(0,1fr)] gap-2">
+                  <dt className="text-muted-foreground">{item.label}</dt>
+                  <dd className="min-w-0 text-gray-900">{item.value}</dd>
+                </div>
+              ))}
+              <div className="grid grid-cols-[74px_minmax(0,1fr)] gap-2">
+                <dt className="text-muted-foreground">能力</dt>
+                <dd className="flex min-w-0 flex-wrap gap-1">
+                  {capabilityTags.length === 0 ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    capabilityTags.map((tag) => (
+                      <Pill key={tag} tone="gray">
+                        {tag}
+                      </Pill>
+                    ))
+                  )}
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              节点代理通过 <span className="mono">POST /api/v1/agent/heartbeat</span> 登记能力与心跳，
+              用 <span className="mono">tasks/poll</span> 领取任务、<span className="mono">tasks/&#123;id&#125;/report</span> 回传；
+              超过在线窗口未心跳即判离线，租约过期的任务会被回收重派。
+            </p>
+          </div>
+
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 text-[13px] font-semibold">接入信息</div>
             <dl className="space-y-2 text-[12px]">

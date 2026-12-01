@@ -25,6 +25,7 @@ import { StatCard, StatRow } from "@/components/eui/stat";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtConf, fmtDateTime, fmtNum, fmtPercent, genReviewInfo, genVerdictInfo } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
+import { useSnapshots } from "@/queries/data";
 import { useDatasets } from "@/queries/datasets";
 import {
   useCreateGenAssay,
@@ -220,7 +221,7 @@ export function GenAssays() {
       <PageHeader
         icon={FlaskConical}
         title="AI 生成鉴定"
-        subtitle="可信度评价 / 数值与文本合成痕迹的探针鉴定与人工复核"
+        subtitle="可信度评价 / 数值、文本与图像的合成痕迹探针鉴定与人工复核"
         actions={
           can("mateval:assay") ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
@@ -279,7 +280,7 @@ export function GenAssays() {
           </button>
         </div>
         <div className="mt-2 text-[11px] text-muted-foreground">
-          一期数值探针为纯统计，文本探针依赖 LLM 直连；样本不足 30 不给出合成占比。
+          数值探针为纯统计（读复现回传偏差），文本与图像探针读取最近数据快照；全部不可评时不落结论。
         </div>
       </div>
 
@@ -471,6 +472,7 @@ export function GenAssayDetail() {
   const [samplePage, setSamplePage] = useState(1);
   const [reviewOpen, setReviewOpen] = useState(false);
   const samples = useGenAssaySamples(id || undefined, { page: samplePage, pageSize: SAMPLE_PAGE_SIZE });
+  const snapshots = useSnapshots({ datasetId: detail.data?.dataset_id, pageSize: 5 });
   const row = detail.data;
   const detectors = Object.entries(row?.detector_scores?.detectors ?? {});
   const labelCheck = (row?.label_check ?? {}) as {
@@ -776,6 +778,18 @@ export function GenAssayDetail() {
                       </tbody>
                     </table>
                   )}
+                  {(row?.detector_scores?.degraded ?? []).length > 0 && (
+                    <div className="border-t border-border bg-warn-50 px-4 py-3">
+                      <div className="mb-1 text-[12px] font-semibold text-warn-700">不可评检测器（如实披露，不补分数）</div>
+                      <ul className="space-y-1 text-[11.5px] text-warn-700">
+                        {(row?.detector_scores?.degraded ?? []).map((item, index) => (
+                          <li key={`${item.detector_id ?? "det"}-${index}`}>
+                            <span className="mono">{item.detector_id ?? "—"}</span>：{item.reason ?? "输入不足"}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <div className="border-t border-border px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
                     平均分为该检测器在抽样上的合成概率；命中按“平均分 ≥ 阈值 0.50”判定。融合分按各模态样本占比加权，
                     复核前的机器结论只作参考。
@@ -792,7 +806,7 @@ export function GenAssayDetail() {
                       columns={sampleColumns}
                       rows={samples.data?.items ?? []}
                       rowKey={(s) => String(s.sample_id)}
-                      empty={<EmptyState icon={FlaskConical} title="暂无复核集样本" hint="逐记录样本面随数据快照接入" />}
+                      empty={<EmptyState icon={FlaskConical} title="暂无复核集样本" hint="上传对应模态数据快照后，逐记录样本面在此展示" />}
                       footer={
                         <TablePagination page={samplePage} pageSize={SAMPLE_PAGE_SIZE} total={sampleTotal} onPageChange={setSamplePage} />
                       }
@@ -953,6 +967,31 @@ export function GenAssayDetail() {
               <div className="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">
                 G2 阈值 1%：显式标识缺失或篡改超过阈值直接判受限；一期仅元数据级核验。
               </div>
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="text-[13px] font-semibold">样本面</span>
+                <span className="ml-auto text-[11px] text-muted-foreground">
+                  最近 {(snapshots.data?.items ?? []).length} 个快照
+                </span>
+              </div>
+              {(snapshots.data?.items ?? []).length === 0 ? (
+                <div className="text-[11px] leading-relaxed text-muted-foreground">
+                  该数据集暂无数据快照；文本/图像探针读取最近快照，缺失时如实判不可评。
+                </div>
+              ) : (
+                <ul className="space-y-1.5 text-[12px]">
+                  {(snapshots.data?.items ?? []).map((item) => (
+                    <li key={item.snapshot_id} className="flex items-center gap-2">
+                      <Pill tone="gray">{MODALITY_LABELS[item.modality ?? ""] ?? item.modality ?? "—"}</Pill>
+                      <span className="tabular-nums">{fmtNum(item.sample_count)} 条</span>
+                      <span className="ml-auto text-[11px] text-muted-foreground">{fmtDateTime(item.created_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-2 text-[11px] text-muted-foreground">在数据集详情「样本面」标签页上传。</div>
             </div>
 
             <div className="rounded-lg border border-border bg-card p-4">

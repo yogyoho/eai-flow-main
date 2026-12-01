@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
@@ -345,6 +345,18 @@ async def recompute_report(
         data.get("status_url", f"/api/v1/eval/tasks/{data['task_id']}"),
         extra={"carried_from_task_id": data.get("carried_from_task_id"), "driver": data.get("driver")},
     )
+
+
+@router.post("/reports/{report_id}/explain")
+async def explain_report(
+    report_id: str,
+    request: Request,
+    with_citations: bool = Query(False),
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    """生成/刷新报告解释（二期 §6.2）：可选 RAGFlow 引用与 LLM 通道标注。"""
+    return ok(await service.explain_report(ctx, request, session, report_id, with_citations=with_citations))
 
 
 @router.post("/reports/{report_id}/explanation/confirm")

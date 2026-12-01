@@ -1159,6 +1159,109 @@ async def recompute(
     }
 
 
+def _report_explanation_base(report: MevEvalReport) -> dict:
+    """由报告字段构造确定性解释骨架（不依赖流水线内存态）。"""
+    total = float(report.total_score) if report.total_score is not None else None
+    parts = []
+    if total is not None:
+        parts.append(f"总分 {total:.4f}，等级 {report.grade}")
+    parts.append(f"覆盖率 {float(report.coverage or 0):.2f}，置信度 {float(report.confidence or 0):.2f}")
+    weak: list[str] = []
+    for dim, info in (report.dim_scores or {}).items():
+        if not isinstance(info, dict):
+            continue
+        score = info.get("score")
+        cov = info.get("coverage", 0)
+        if score is None:
+            weak.append(f"{dim} 维度无可评指标（覆盖率 {float(cov or 0):.2f}）")
+        elif float(score) < 0.60:
+            weak.append(f"{dim} 维度得分 {float(score):.4f} 低于合格线")
+    if weak:
+        parts.append("扣分归因：" + "；".join(weak))
+    if report.gate_hits:
+        parts.append("命中门控，已阻断发布")
+    suggestions = [p.get("action") for p in (report.improvement_plan or []) if isinstance(p, dict) and p.get("action")]
+    return {
+        "source": "builtin",
+        "summary": "。".join(parts) + "。",
+        "attribution": weak,
+        "gate_notes": report.gate_hits or [],
+        "missing_inputs": [],
+        "suggestions": suggestions[:10],
+        "generated_at": datetime.now(UTC).isoformat(),
+    }
+
+
+async def explain_report(
+    ctx: RequestContext,
+    request: Any,
+    session: AsyncSession,
+    report_id: str,
+    *,
+    with_citations: bool = False,
+) -> dict:
+    """生成/刷新报告解释（二期 §6.2）：LLM 可用则润色，不可用保留确定性文本。
+
+    `with_citations=true` 时检索 RAGFlow 前 5 条，返回 `citations` 与 `citations_status`；
+    未配置时引用为空且状态为 disabled，解释正文照常返回。
+    """
+    report = await _get_scoped_report(ctx, request, session, report_id)
+    base = _report_explanation_base(report)
+    channel_used = "builtin"
+    summary = base["summary"]
+    try:
+        from app.common.llm import chat as llm_chat
+
+        entry = await llm_chat(
+            [
+                {
+                    "role": "system",
+                    "content": "你是材料数据可信度评价助手。基于给定要点写一段不超过 300 字的解释，不加新事实。",
+                },
+                {"role": "user", "content": base["summary"]},
+            ],
+            max_tokens=400,
+            timeout=60.0,
+        )
+        content = (entry.get("content") or "").strip()
+        if content:
+            summary = content
+            base["source"] = "llm"
+            channel_used = str(entry.get("channel") or "llm")
+    except Exception as exc:  # noqa: BLE001 —— LLM 不可用按降级，不阻断解释生成
+        channel_used = f"builtin ({type(exc).__name__})"
+
+    citations: list[dict] = []
+    citations_status = "disabled"
+    if with_citations:
+        from app.common import ragflow
+
+        citations, citations_status = await ragflow.retrieve(summary[:500], limit=5)
+
+    explanation = {
+        **base,
+        "summary": summary,
+        "citations": citations,
+        "citations_status": citations_status,
+        "channel_used": channel_used,
+    }
+    report.explanation = explanation
+    await audit.record(
+        session,
+        action="eval.explanation.generate",
+        target_type="eval_report",
+        target_id=report_id,
+        detail={
+            "with_citations": with_citations,
+            "citations": len(citations),
+            "citations_status": citations_status,
+            "channel_used": channel_used,
+        },
+    )
+    await session.commit()
+    return {"report_id": report_id, "explanation": explanation}
+
+
 async def confirm_explanation(ctx: RequestContext, session: AsyncSession, report_id: str) -> dict:
     report = await session.get(MevEvalReport, report_id)
     if report is None:

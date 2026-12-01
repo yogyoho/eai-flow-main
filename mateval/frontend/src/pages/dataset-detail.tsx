@@ -10,19 +10,23 @@ import {
   BadgeCheck,
   Coins,
   Database,
+  Download,
+  FileJson,
   GitBranch,
   Layers,
   Play,
   Plus,
   TableProperties,
   Target,
+  Upload,
 } from "lucide-react";
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { DataTable } from "@/components/eui/data-table";
+import { DataTable, TablePagination } from "@/components/eui/data-table";
 import type { DataColumn } from "@/components/eui/data-table";
 import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
@@ -33,7 +37,10 @@ import { EvaluateDialog } from "@/components/mev/evaluate-dialog";
 import { useCrumb } from "@/components/shell/AppShell";
 import { useDictItems } from "@/queries/dict";
 import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum, fmtScore, gradeLabel, reportStatusInfo, scenarioLabel, triggerLabel } from "@/lib/format";
+import { API_BASE, apiFileUrl, apiGet } from "@/lib/api";
 import { useDataset, useIngestLineageEvents, useLineageGraph, useRegisterDatasetVersion } from "@/queries/datasets";
+import { useCreateSnapshot, useSnapshots } from "@/queries/data";
+import type { SnapshotField, SnapshotItem, SnapshotModality } from "@/queries/data";
 import { usePermissions } from "@/lib/permissions";
 import { useValueAssessments } from "@/queries/modules";
 import type { DatasetCredential, DatasetEvalHistory, DatasetItem, DatasetVersion, LineageEdge, LineageNode } from "@/queries/datasets";
@@ -43,6 +50,7 @@ const TABS = [
   { key: "lineage", label: "血缘图" },
   { key: "creds", label: "凭证" },
   { key: "history", label: "评价历史" },
+  { key: "snapshots", label: "样本面" },
   { key: "value", label: "价值评估" },
 ] as const;
 
@@ -226,6 +234,14 @@ export function DatasetDetail() {
             )}
             {tab === "creds" && <CredentialsPanel credentials={credentials} />}
             {tab === "history" && <HistoryPanel history={evalHistory} />}
+            {tab === "snapshots" && (
+              <SnapshotsPanel
+                datasetId={dataset.dataset_id}
+                highValue={dataset.data_class === "high_value"}
+                canUpload={can("mateval:evaluate")}
+                canHighValue={can("mateval:highvalue")}
+              />
+            )}
             {tab === "value" && <ValuePanel datasetId={dataset.dataset_id} />}
           </div>
         </div>
@@ -904,6 +920,314 @@ function LineageDialog({ datasetId, onClose }: { datasetId: string; onClose: () 
           </button>
           <button type="button" className="btn btn-primary" disabled={mutation.isPending} onClick={submit}>
             {mutation.isPending ? "上报中…" : "上报事件"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── 样本面页签（二期数据快照，设计 §4） ──────────────────────────────────────
+
+const SNAPSHOT_MODALITY_LABELS: Record<string, string> = {
+  text: "文本",
+  image: "图像",
+  tabular: "表格",
+  mixed: "混合",
+};
+
+const SNAPSHOT_MODALITY_OPTIONS = [
+  { value: "", label: "全部模态" },
+  { value: "text", label: "文本" },
+  { value: "tabular", label: "表格" },
+  { value: "image", label: "图像" },
+  { value: "mixed", label: "混合" },
+];
+
+const SNAPSHOT_PAGE_SIZE = 10;
+
+function schemaSummary(schema: SnapshotField[] | null | undefined): string {
+  const names = (schema ?? []).map((field) => field.name).filter(Boolean);
+  if (names.length === 0) return "—";
+  const shown = names.slice(0, 4).join("、");
+  return names.length > 4 ? `${shown} 等 ${names.length} 列` : shown;
+}
+
+function SnapshotsPanel({
+  datasetId,
+  highValue,
+  canUpload,
+  canHighValue,
+}: {
+  datasetId: string;
+  highValue: boolean;
+  canUpload: boolean;
+  canHighValue: boolean;
+}) {
+  const [modality, setModality] = useState("");
+  const [page, setPage] = useState(1);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const query = useSnapshots({ datasetId, modality, page, pageSize: SNAPSHOT_PAGE_SIZE });
+  const download = useMutation({
+    mutationFn: (snapshotId: string) =>
+      apiGet<SnapshotItem>(`${API_BASE}/data/snapshots/${encodeURIComponent(snapshotId)}`),
+    onSuccess: (data) => {
+      const url = apiFileUrl(data.download_url);
+      if (!url) {
+        toast.error("快照下载地址缺失");
+        return;
+      }
+      window.open(url, "_blank", "noopener");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "下载失败"),
+  });
+
+  const rows = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
+  const blocked = highValue && !canHighValue;
+
+  const columns: DataColumn<SnapshotItem>[] = [
+    {
+      key: "id",
+      header: "快照编号",
+      render: (row) => (
+        <div>
+          <div className="mono text-[12px]">{row.snapshot_id}</div>
+          <div className="mono text-[10.5px] text-gray-500">{row.storage_fingerprint ?? "—"}</div>
+        </div>
+      ),
+    },
+    {
+      key: "modality",
+      header: "模态",
+      render: (row) => <Pill tone="gray">{SNAPSHOT_MODALITY_LABELS[row.modality ?? ""] ?? row.modality ?? "—"}</Pill>,
+    },
+    {
+      key: "count",
+      header: "样本量",
+      headerClassName: "text-right",
+      className: "px-3 py-2 text-right tabular-nums",
+      render: (row) => fmtNum(row.sample_count),
+    },
+    {
+      key: "schema",
+      header: "列定义",
+      className: "px-3 py-2 align-middle min-w-[200px] whitespace-normal",
+      render: (row) => <span className="text-[12px] text-muted-foreground">{schemaSummary(row.schema)}</span>,
+    },
+    {
+      key: "created",
+      header: "登记时间",
+      className: "px-3 py-2 tabular-nums text-muted-foreground",
+      render: (row) => fmtDateTime(row.created_at),
+    },
+    {
+      key: "actions",
+      header: "操作",
+      render: (row) => (
+        <button
+          type="button"
+          className="btn btn-ghost btn-text"
+          disabled={blocked || download.isPending}
+          onClick={() => download.mutate(row.snapshot_id)}
+        >
+          <Download className="size-3.5" />
+          下载
+        </button>
+      ),
+    },
+  ];
+
+  if (blocked) {
+    return (
+      <div className="p-4">
+        <EmptyState
+          icon={FileJson}
+          title="高值数据集样本面受限"
+          hint="样本整包不出域：登记与下载均需 mateval:highvalue 权限，请向数据管理员申请。"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+        <div className="text-[13px] font-semibold">样本面</div>
+        <span className="text-[12px] text-muted-foreground">共 {total} 个快照</span>
+        <Select
+          ariaLabel="样本模态"
+          value={modality}
+          onChange={(value) => {
+            setPage(1);
+            setModality(value);
+          }}
+          options={SNAPSHOT_MODALITY_OPTIONS}
+          width="w-[120px]"
+        />
+        <span className="flex-1" />
+        {canUpload && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setUploadOpen(true)}>
+            <Upload />
+            上传样本面
+          </button>
+        )}
+      </div>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        loading={query.isLoading}
+        rowKey={(row) => row.snapshot_id}
+        empty={
+          query.isError ? (
+            <EmptyState
+              icon={FileJson}
+              title="样本面加载失败"
+              hint={query.error instanceof Error ? query.error.message : "请稍后重试"}
+            />
+          ) : (
+            <EmptyState
+              icon={FileJson}
+              title="暂无数据快照"
+              hint="上传样本面后，GEN 文本/图像探针与 REL 表格扫描将直接读取最近快照。"
+            />
+          )
+        }
+        footer={
+          <TablePagination page={page} pageSize={SNAPSHOT_PAGE_SIZE} total={total} onPageChange={setPage} />
+        }
+      />
+      <div className="border-t border-border px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
+        样本整包以 canonical JSON 存对象存储，库内只保留 key、指纹与列定义；上传与下载计入审计。
+      </div>
+      {uploadOpen && (
+        <SnapshotDialog datasetId={datasetId} highValue={highValue} onClose={() => setUploadOpen(false)} />
+      )}
+    </div>
+  );
+}
+
+/** 上传样本面：记录为 JSON 数组；图像模态要求每条带 image_b64（base64，PNG/JPEG）。 */
+function SnapshotDialog({
+  datasetId,
+  highValue,
+  onClose,
+}: {
+  datasetId: string;
+  highValue: boolean;
+  onClose: () => void;
+}) {
+  const create = useCreateSnapshot();
+  const [modality, setModality] = useState<SnapshotModality>("tabular");
+  const [records, setRecords] = useState("");
+  const [schema, setSchema] = useState("");
+
+  const parseJsonArray = (raw: string, label: string): unknown[] | null | undefined => {
+    if (!raw.trim()) return label === "列定义" ? null : undefined;
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (!Array.isArray(value)) {
+        toast.error(`${label}必须是 JSON 数组`);
+        return undefined;
+      }
+      return value;
+    } catch (error) {
+      toast.error(`${label}解析失败：${error instanceof Error ? error.message : "JSON 格式错误"}`);
+      return undefined;
+    }
+  };
+
+  const submit = () => {
+    const parsedRecords = parseJsonArray(records, "记录");
+    if (!parsedRecords || parsedRecords.length === 0) {
+      toast.error("请填写至少一条记录（JSON 数组）");
+      return;
+    }
+    const parsedSchema = parseJsonArray(schema, "列定义");
+    if (parsedSchema === undefined) return;
+    create.mutate(
+      {
+        dataset_id: datasetId,
+        modality,
+        records: parsedRecords as Array<Record<string, unknown>>,
+        schema: parsedSchema as SnapshotField[] | null,
+      },
+      {
+        onSuccess: (data) => {
+          toast.success(`样本面已登记（${fmtNum(data.sample_count)} 条）`);
+          onClose();
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "上传样本面失败"),
+      },
+    );
+  };
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-snapshot-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-snapshot-title">
+            上传样本面
+          </div>
+          <div className="dialog-description">
+            样本整包按 canonical JSON 存对象存储，库内只留存 key、指纹与列定义。
+            {highValue ? " 高值数据集另需 mateval:highvalue 权限。" : ""}
+          </div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">数据集 · 模态</div>
+            <div className="grid grid-cols-[minmax(0,1fr)_160px] gap-3">
+              <input className="input mono" value={datasetId} readOnly />
+              <Select
+                ariaLabel="样本模态"
+                value={modality}
+                onChange={(value) => setModality(value as SnapshotModality)}
+                options={[
+                  { value: "tabular", label: "表格" },
+                  { value: "text", label: "文本" },
+                  { value: "image", label: "图像" },
+                  { value: "mixed", label: "混合" },
+                ]}
+                width="w-full"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">记录（JSON 数组）</div>
+            <textarea
+              className="textarea mono h-40 w-full text-[12px]"
+              placeholder={
+                modality === "image"
+                  ? '[{"key":"img-1","media_type":"image/png","image_b64":"iVBORw0KGgo…"}]'
+                  : modality === "text"
+                    ? '[{"text":"900℃ 持久寿命 320 h，断口为沿晶。"}]'
+                    : '[{"composition.total":100.0,"tensile_strength":812.0}]'
+              }
+              value={records}
+              onChange={(e) => setRecords(e.target.value)}
+            />
+            <div className="text-[11px] text-muted-foreground">
+              表格按列名取值；图像每条须带 image_b64（base64）；混合记录可同时带 text 与 image_b64。
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">列定义（可选，JSON 数组）</div>
+            <textarea
+              className="textarea mono h-20 w-full text-[12px]"
+              placeholder='[{"name":"composition.total","type":"number","unit":"wt%"}]'
+              value={schema}
+              onChange={(e) => setSchema(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="btn btn-primary" disabled={create.isPending} onClick={submit}>
+            {create.isPending ? "上传中…" : "上传样本面"}
           </button>
         </div>
       </div>
