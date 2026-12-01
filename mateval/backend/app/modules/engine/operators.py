@@ -7,8 +7,11 @@
   （na_reason 带算子错误码 MEV-EVL-50001），不向上抛；
 - 缺输入判 N/A 并给"等待上报/补齐"类 na_reason，不猜值、不用统计值冒充。
 
-一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/02/03/04/05/06、GEN-01/02；
-其余指标（GEN-03 等草稿卡）统一 N/A（na_reason="一期未实现"）。
+一期实现：TRU-01/02/03/04、REL-01~05、REL-06、REP-01/02/03、AIU-01/02/03/04/05/06、GEN-01/02/03；
+未注册的指标统一 N/A（na_reason="一期未实现"）。
+
+GEN-03 用途受控声明完备度读数据快照 `metadata`，卡片仍是 draft（字典版本与权重待产品确认），
+算子已在位，字典收录即可生效。
 
 REL-02~05 从最近表格快照与规则包现算（`app.modules.rel.scan` 的 `*_metric`）：
 分母按校核类型各自计算，缺参考值/不确定度/重复测量/单位声明时判不可评，
@@ -614,6 +617,36 @@ async def gen02_fusion_strength(session, ctx, card, inputs) -> OperatorResult:
     else:
         score = 0.30
     return _scored(score, raw={"assay_id": assay.assay_id, "fusion_score": fusion, "verdict": assay.verdict})
+
+
+@operator("GEN-03")
+async def gen03_usage_compliance(session, ctx, card, inputs) -> OperatorResult:
+    """用途受控声明完备度：允许用途 / 禁用场景 / 隔离存储要求的已声明比例。
+
+    声明随数据快照 `metadata`（`usage_declaration` 或同名顶层字段）上报并绑定指纹；
+    要求触发缺省是 `data_class = high_value`，快照可声明 `usage_declaration_required=true`
+    加严但**不能**放行。判不了就 N/A：不要求（未纳入）、无快照都不可评；
+    高值数据有快照但一项未声明是真实 0 分，不是"未知"。
+    """
+    from app.modules.gen.usage import is_required, load_usage_evidence, usage_metric
+
+    dataset = ctx.get("dataset") or {}
+    data_class = dataset.get("data_class")
+    if data_class is None:
+        from app.models.lineage import MevDataset
+
+        row = await session.get(MevDataset, ctx["dataset_id"])
+        data_class = row.data_class if row is not None else None
+
+    declaration, flag, snapshot_id = await load_usage_evidence(
+        session, ctx["dataset_id"], ctx.get("dataset_fingerprint")
+    )
+    required, source = is_required(data_class, flag)
+    outcome = usage_metric(declaration, required=required, requirement_source=source, snapshot_id=snapshot_id)
+    raw = {"data_class": data_class, "detail": outcome.detail}
+    if outcome.score is None:
+        return _na(outcome.reason or "用途声明完备度不可评", raw=raw)
+    return _scored(outcome.score, raw=raw, hits=outcome.hits)
 
 
 # ── 缺省与入口 ──

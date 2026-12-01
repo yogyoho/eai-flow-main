@@ -57,6 +57,7 @@ OPERATORS: list[dict[str, Any]] = [
     _op("aiu-modality-alignment", "1.2.0", "模态对齐度算子", "AIU"),
     _op("gen-label-compliance", "1.0.0", "标识合规性算子", "GEN"),
     _op("gen-ratio-transparency", "1.1.0", "合成占比透明度算子", "GEN"),
+    _op("gen-usage-compliance", "1.0.0", "用途受控声明完备度算子", "GEN"),
 ]
 
 
@@ -146,14 +147,15 @@ _INDICATOR_META: list[dict[str, Any]] = [
         "audit_level": "none",
     },
     {
-        # 草稿：用途受控声明完备度，暂无算子绑定，不纳入字典
+        # 草稿：算子已实现（gen-usage-compliance 1.0.0），字典收录需版本升级 + 维度权重评审，
+        # 故暂不进入已发布字典版本；收录后无需改代码。
         "indicator_id": "GEN-03",
         "dim_l1": "GEN",
         "dim_l2": "用途受控",
         "name": "用途受控声明完备度",
         "definition": "元数据中用途声明（允许用途、禁用场景、隔离存储要求）的完备项比例。",
         "formula": "score = declared_usage_fields / required_usage_fields",
-        "operator": None,
+        "operator": ("gen-usage-compliance", "1.0.0"),
         "thresholds": {"excellent": 1.0, "good": 0.90, "pass": 0.70},
         "na_rule": "无用途声明要求的数据集不可评",
         "default_weight": "0.2500",

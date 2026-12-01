@@ -106,6 +106,13 @@ cd backend && python -m pytest tests -q -k "nginx or compose"
   （`AIU03_COMPONENT_WEIGHTS`，集中一处便于按维度偏好调整）；只有一项时按该项计分并
   披露 `missing_component`，全缺才 N/A。`normalize_summary` 的 `annotation_audit` 分支负责
   识别计数并推导 `agreement_rate`（`sampled_items=0` 视为没抽检）。
+- **GEN-03 用途声明随快照上报，缺省只限高值数据**：必需项是允许用途、禁用场景、隔离存储
+  要求（分母固定 3），位置 `metadata.usage_declaration`（别名 `usage`）优先、回退同名顶层
+  字段；空白串/空数组/对象视为未声明。要求触发缺省 `data_class = high_value`，快照
+  `usage_declaration_required: true` 只能加严、**不能**放行高值数据——放行只能改
+  `data_class`（有审计）。未纳入要求、要求成立但无快照 → N/A；有快照但一项未声明 → 0 分
+  （真实不合格，不是"未知"）。卡片仍是 draft：发布它会改变已发布字典版本构成与权重，
+  需先做字典版本升级评审。
 - **读 AIU 依赖摘要必须走 `aiu.service.dependency_summary`**：`mev_aiu_dependency.summary`
   落的是归一化完整结果 `{"summary": {...}, "missing": [...]}`，算子直接
   `dep.summary.get("accuracy")` 会对不上包装层、永远判 N/A（2026-12-01 修复）。
