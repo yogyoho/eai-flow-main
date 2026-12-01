@@ -13,5 +13,7 @@ tests/
 .pytest_cache/
 .ruff_cache/
 
-# 开发辅助脚本（ontology_lint.py 等本地工具，app/ 不依赖）
-scripts/
+# 开发辅助脚本（ontology_lint.py 等本地工具，app/ 不依赖）；只放行词表种子
+scripts/*
+!scripts/seed_materials_vocabulary.py
+!scripts/materials_vocabulary.yaml

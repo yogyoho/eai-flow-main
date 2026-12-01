@@ -37,6 +37,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # 应用代码（.dockerignore 已排除 .venv/tests/缓存 —— .venv 是 Windows 二进制，严禁入镜像）
 COPY app ./app
 
+# 运维脚本：材料评价词表种子（M4）。只拷这两个文件，避免把开发期一次性 driver
+# 及其测试依赖带进生产镜像。运行示例（容器内已有 EXTENSIONS_DB_*；脚本按
+# `python scripts/xxx.py` 方式定位 app 包，需显式 PYTHONPATH=/app）：
+#   docker exec -e PYTHONPATH=/app -w /app ontostudio-backend \
+#     /app/.venv/bin/python scripts/seed_materials_vocabulary.py
+COPY scripts/seed_materials_vocabulary.py scripts/materials_vocabulary.yaml ./scripts/
+
 EXPOSE 8005
 
 # --no-sync: 运行时零网络依赖（离线容器必需；照 gateway CMD 惯例）
