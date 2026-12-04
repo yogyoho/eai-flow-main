@@ -2720,18 +2720,18 @@ async def start_run_reporting_reuse(
     if not await thread_access_allowed():
         raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
 
-        # Upstream 2026-12 (coordination workers): managed coordination worker
-        # threads short-circuit to their task driver before EAI's hoisted
-        # pipeline. Indented +4 into EAI's try (upstream's prelude sits before
-        # its own try; EAI's hoisted pipeline above already did the user-context,
-        # normalize and internal-caller work this branch would duplicate).
-        from app.gateway.coordination_workers import direct_worker_run, managed_task
-        from deerflow.persistence.coordination.workers import RUN_GRANT_METADATA, THREAD_PREFIX, WORKER_CHECKPOINT_RUN
+    # Upstream 2026-12 (coordination workers): managed coordination worker
+    # threads short-circuit to their task driver before EAI's hoisted
+    # pipeline (function level: upstream's prelude sits before its try, and
+    # EAI's hoisted block below already did the user-context, normalize and
+    # internal-caller work this branch would otherwise duplicate).
+    from app.gateway.coordination_workers import direct_worker_run, managed_task
+    from deerflow.persistence.coordination.workers import RUN_GRANT_METADATA, THREAD_PREFIX, WORKER_CHECKPOINT_RUN
 
-        if thread_id.startswith(THREAD_PREFIX) and not getattr(request.state, "coordination_execution_id", None):
-            if task_id := await managed_task(request, thread_id):
-                record = await direct_worker_run(request, task_id, body, idempotency_key)
-                return RunStart(record, created=False, reused=bool(record.idempotency_reused))
+    if thread_id.startswith(THREAD_PREFIX) and not getattr(request.state, "coordination_execution_id", None):
+        if task_id := await managed_task(request, thread_id):
+            record = await direct_worker_run(request, task_id, body, idempotency_key)
+            return RunStart(record, created=False, reused=bool(record.idempotency_reused))
 
     # deerflow_trace_id is server-issued, so the caller's value is replaced
     # here at the trust boundary. body.metadata forks two ways -- through
