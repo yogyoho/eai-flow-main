@@ -8,6 +8,7 @@ import "@/styles/eai-overrides.css";
 import "katex/dist/katex.min.css";
 
 import { type Metadata } from "next";
+import localFont from "next/font/local";
 
 import { BRAND_NAME } from "@/brand";
 import { ChunkErrorHandler } from "@/components/chunk-error-handler";
@@ -21,6 +22,53 @@ import { detectLocaleServer } from "@/core/i18n/server";
 import { AuthProvider } from "@/extensions/hooks/useAuth";
 import { LicenseShell } from "@/extensions/license/LicenseShell";
 // EAI-CUSTOM: 按客户品牌化（构建期注入，见 brand.ts）
+
+const newsreader = localFont({
+  src: [
+    {
+      path: "./fonts/newsreader-latin.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+    {
+      path: "./fonts/newsreader-italic-latin.woff2",
+      weight: "400 600",
+      style: "italic",
+    },
+  ],
+  variable: "--font-landing-serif",
+  display: "swap",
+  preload: false,
+});
+
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "400 700",
+  style: "normal",
+  variable: "--font-landing-sans",
+  display: "swap",
+  preload: false,
+});
+
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 600",
+  style: "normal",
+  variable: "--font-mono",
+  fallback: [
+    "ui-monospace",
+    "SFMono-Regular",
+    "Menlo",
+    "Monaco",
+    "Consolas",
+    "Liberation Mono",
+    "Courier New",
+    "monospace",
+  ],
+  adjustFontFallback: false,
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: BRAND_NAME,
@@ -52,7 +100,12 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang={locale} suppressContentEditableWarning suppressHydrationWarning>
+<html
+      lang={locale}
+      className={`${newsreader.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      suppressContentEditableWarning
+      suppressHydrationWarning
+    >
       <body>
         <ChunkErrorHandler />
         <ThemeProvider attribute="class" enableSystem disableTransitionOnChange>

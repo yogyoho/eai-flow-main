@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.skip(reason="benchmark against EAI-diverged checkpointer (CachedHistorySaver) (EAI-CUSTOM skip 2026-08-15)")
+pytestmark = pytest.mark.benchmark
 
 
 def _load_module():

@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest  # EAI-CUSTOM (upstream-sync 2026-08-26): skip markers below
+import pytest
+from support.nginx_conf import NGINX_CONFIGS, extract_location_block
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -14,29 +15,8 @@ def _read(path: str) -> str:
     return (REPO_ROOT / path).read_text(encoding="utf-8")
 
 
-def _extract_nginx_location_block(content: str, location: str) -> str:
-    needle = f"location {location} {{"
-    start = content.find(needle)
-    assert start != -1, f"missing nginx {needle}"
-
-    brace_start = content.find("{", start)
-    assert brace_start != -1, f"missing nginx block opener for {needle}"
-
-    depth = 0
-    for index in range(brace_start, len(content)):
-        char = content[index]
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return content[start : index + 1]
-
-    raise AssertionError(f"missing nginx block closer for {needle}")
-
-
 def _assert_frontend_upgrade_header_is_conditional(content: str) -> None:
-    frontend_block = _extract_nginx_location_block(content, "/")
+    frontend_block = extract_location_block(content, "/")
 
     assert "map $http_upgrade $connection_upgrade" in content
     assert "proxy_set_header Upgrade $http_upgrade;" in frontend_block
@@ -44,12 +24,6 @@ def _assert_frontend_upgrade_header_is_conditional(content: str) -> None:
     assert "proxy_set_header Connection 'upgrade';" not in frontend_block
 
 
-# EAI-CUSTOM (upstream-sync 2026-08-26): these assert upstream cleaned transition-era
-# gateway/langgraph artifacts out of serve.sh / Makefile / docs. EAI deliberately
-# keeps its gateway-embedded topology targets (docker-start-pro, .langgraph_api
-# compose service, EXPOSE 2024) — the files are EAI-diverged infra, not stale
-# upstream state. Revisit only if EAI converges its serve/Makefile back upstream.
-@pytest.mark.skip(reason="upstream transition-cleanup assertions do not apply to EAI-diverged infra (EAI-CUSTOM)")
 def test_root_makefile_no_longer_exposes_transition_gateway_targets():
     makefile = _read("Makefile")
 
@@ -81,12 +55,6 @@ def test_service_launchers_always_use_gateway_runtime():
         assert "LANGGRAPH_REWRITE" not in content, path
 
 
-# EAI-CUSTOM (upstream-sync 2026-08-26): these assert upstream cleaned transition-era
-# gateway/langgraph artifacts out of serve.sh / Makefile / docs. EAI deliberately
-# keeps its gateway-embedded topology targets (docker-start-pro, .langgraph_api
-# compose service, EXPOSE 2024) — the files are EAI-diverged infra, not stale
-# upstream state. Revisit only if EAI converges its serve/Makefile back upstream.
-@pytest.mark.skip(reason="upstream transition-cleanup assertions do not apply to EAI-diverged infra (EAI-CUSTOM)")
 def test_docker_dev_mounts_mutable_configs_through_project_directory():
     compose = _read("docker/docker-compose-dev.yaml")
 
@@ -97,12 +65,6 @@ def test_docker_dev_mounts_mutable_configs_through_project_directory():
     assert "DEER_FLOW_EXTENSIONS_CONFIG_PATH=/app/project/extensions_config.json" in compose
 
 
-# EAI-CUSTOM (upstream-sync 2026-08-26): these assert upstream cleaned transition-era
-# gateway/langgraph artifacts out of serve.sh / Makefile / docs. EAI deliberately
-# keeps its gateway-embedded topology targets (docker-start-pro, .langgraph_api
-# compose service, EXPOSE 2024) — the files are EAI-diverged infra, not stale
-# upstream state. Revisit only if EAI converges its serve/Makefile back upstream.
-@pytest.mark.skip(reason="upstream transition-cleanup assertions do not apply to EAI-diverged infra (EAI-CUSTOM)")
 def test_local_dev_gateway_reload_excludes_runtime_state_with_absolute_dirs():
     serve_sh = _read("scripts/serve.sh")
 
@@ -133,12 +95,6 @@ def test_backend_make_dev_gateway_reload_excludes_runtime_state_with_absolute_di
     assert '--reload-exclude="$(BACKEND_SANDBOX_HOME)"' in makefile
 
 
-# EAI-CUSTOM (upstream-sync 2026-08-26): these assert upstream cleaned transition-era
-# gateway/langgraph artifacts out of serve.sh / Makefile / docs. EAI deliberately
-# keeps its gateway-embedded topology targets (docker-start-pro, .langgraph_api
-# compose service, EXPOSE 2024) — the files are EAI-diverged infra, not stale
-# upstream state. Revisit only if EAI converges its serve/Makefile back upstream.
-@pytest.mark.skip(reason="upstream transition-cleanup assertions do not apply to EAI-diverged infra (EAI-CUSTOM)")
 def test_backend_container_only_exposes_gateway_port():
     dockerfile = _read("backend/Dockerfile")
 
@@ -147,12 +103,6 @@ def test_backend_container_only_exposes_gateway_port():
     assert re.search(r"^EXPOSE\s+8001\b", dockerfile, re.M)
 
 
-# EAI-CUSTOM (upstream-sync 2026-08-26): these assert upstream cleaned transition-era
-# gateway/langgraph artifacts out of serve.sh / Makefile / docs. EAI deliberately
-# keeps its gateway-embedded topology targets (docker-start-pro, .langgraph_api
-# compose service, EXPOSE 2024) — the files are EAI-diverged infra, not stale
-# upstream state. Revisit only if EAI converges its serve/Makefile back upstream.
-@pytest.mark.skip(reason="upstream transition-cleanup assertions do not apply to EAI-diverged infra (EAI-CUSTOM)")
 def test_root_makefile_clean_does_not_reference_langgraph_server_cache():
     makefile = _read("Makefile")
 
@@ -167,6 +117,13 @@ def test_nginx_routes_official_langgraph_prefix_to_gateway_api():
         assert "proxy_pass http://langgraph" not in content
         assert "rewrite ^/api/langgraph/(.*) /api/$1 break;" in content
         assert "proxy_pass http://gateway" in content or "proxy_pass http://$gateway_upstream" in content
+
+
+@pytest.mark.parametrize("path", NGINX_CONFIGS)
+def test_nginx_keeps_the_provisioner_internal(path: str):
+    config = _read(path)
+    assert not re.search(r"^\s*(?:proxy_pass|set|server)\s+[^;#\n]*provisioner", config, re.M)
+    assert re.search(r"^\s*proxy_pass http://\$?gateway(?:_upstream)?;", extract_location_block(config, "/api/"), re.M)
 
 
 def test_nginx_defers_cors_to_gateway_allowlist():
@@ -268,12 +225,6 @@ def test_gateway_runtime_docs_do_not_reference_transition_modes():
         assert "`/api/langgraph/*` → LangGraph" not in content, path
 
 
-# EAI-CUSTOM (upstream-sync 2026-08-26): these assert upstream cleaned transition-era
-# gateway/langgraph artifacts out of serve.sh / Makefile / docs. EAI deliberately
-# keeps its gateway-embedded topology targets (docker-start-pro, .langgraph_api
-# compose service, EXPOSE 2024) — the files are EAI-diverged infra, not stale
-# upstream state. Revisit only if EAI converges its serve/Makefile back upstream.
-@pytest.mark.skip(reason="upstream transition-cleanup assertions do not apply to EAI-diverged infra (EAI-CUSTOM)")
 def test_agent_instruction_docs_do_not_reference_standalone_langgraph_server():
     """Agent/Copilot instruction docs must describe only the Gateway-embedded
     runtime — no standalone LangGraph service, port 2024, or langgraph.log."""

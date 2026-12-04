@@ -757,7 +757,7 @@ class DeerFlowTUI(App):
             # Make this terminal session visible in the Web UI sidebar by writing a
             # threads_meta row under the local default user (best-effort, no-op on
             # memory backends). Done on this worker thread to keep the UI responsive.
-            writer.ensure_created(thread_id, assistant_id="lead-agent", metadata={"source": "tui"})
+            writer.ensure_created(thread_id, assistant_id="lead_agent", metadata={"source": "tui"})
 
         latest_title: str | None = None
         for action in stream_actions(self.session.client, text, thread_id=thread_id, **kwargs):
@@ -799,7 +799,7 @@ class DeerFlowTUI(App):
         self._refresh_status()
 
     def _flush_transcript(self) -> None:
-        if self._transcript_dirty:
+        if self.is_running and self._transcript_dirty:
             self._transcript_dirty = False
             self._refresh_transcript()
 
@@ -872,7 +872,7 @@ class DeerFlowTUI(App):
         self._refresh_status()
 
     def _tick_spinner(self) -> None:
-        if self._streaming:
+        if self.is_running and self._streaming:
             self._spinner_idx = (self._spinner_idx + 1) % len(SYMBOLS["spinner"])
             self._refresh_status()
 

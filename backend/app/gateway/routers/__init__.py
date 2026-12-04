@@ -23,6 +23,7 @@ from . import (
     threads,
     ui,
     uploads,
+    voice_input,
 )
 
 __all__ = [
@@ -36,6 +37,7 @@ __all__ = [
     "features",
     "feedback",
     "input_polish",
+    "voice_input",
     "mcp",
     "memory",
     "models",
