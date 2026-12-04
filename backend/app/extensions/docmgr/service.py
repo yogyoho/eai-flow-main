@@ -1,5 +1,6 @@
 """AI Document service for extensions module."""
 
+import asyncio
 import json
 import logging
 import mimetypes
@@ -94,6 +95,144 @@ def _stat_stable(p: Path, attempts: int = 3):
                 raise
             _time.sleep(0.05 * (attempt + 1))
     raise OSError(f"stat unstable after retries: {p}")
+
+
+def _personal_scan_signature(threads_dir: Path) -> tuple:
+    """廉价签名：iterdir + 逐 outputs 目录 stat（~0.1s，在工作线程执行）。"""
+    sig_pairs: list[tuple[str, float | None]] = []
+    for thread_dir in threads_dir.iterdir():
+        if not thread_dir.is_dir():
+            continue
+        outputs_dir = thread_dir / "user-data" / "outputs"
+        try:
+            mt: float | None = outputs_dir.stat().st_mtime if outputs_dir.is_dir() else None
+        except OSError:
+            mt = None
+        sig_pairs.append((thread_dir.name, mt))
+    sig_pairs.sort()
+    return tuple(sig_pairs)
+
+
+def _scan_personal_outputs_tree(
+    threads_dir: Path,
+    base_dir: Path,
+    signature: tuple,
+) -> tuple[list[dict], dict[str, dict]]:
+    """全量扫描（工作线程执行）：threads_meta + 候选收集 + 排序 + has_visible + 文件详情。
+
+    返回 (排序后的候选条目（含 _has_visible 标记，未做项目排除）, tid→详情映射)。
+    纯同步 FS/CPU 工作——由 asyncio.to_thread 调用，绝不占事件循环。
+    """
+    import sqlite3
+    from datetime import datetime as _dt
+
+    display_names: dict[str, str] = {}
+    thread_created: dict[str, str] = {}
+    try:
+        meta_db = base_dir / "data" / "deerflow.db"
+        if meta_db.exists():
+            conn = sqlite3.connect(str(meta_db))
+            try:
+                rows = conn.execute("SELECT thread_id, display_name, created_at FROM threads_meta").fetchall()
+                for tid, dn, ca in rows:
+                    if dn:
+                        display_names[tid] = dn
+                    if ca:
+                        thread_created[tid] = ca
+            finally:
+                conn.close()
+    except Exception:
+        pass
+
+    all_threads: list[dict] = []
+    for thread_dir in threads_dir.iterdir():
+        if not thread_dir.is_dir():
+            continue
+        if not (thread_dir / "user-data" / "outputs").is_dir():
+            continue
+        tid = thread_dir.name
+        try:
+            outputs_mtime = (thread_dir / "user-data" / "outputs").stat().st_mtime
+        except OSError:
+            outputs_mtime = 0.0
+        all_threads.append(
+            {
+                "thread_id": tid,
+                "thread_dir": thread_dir,
+                "_created_at": thread_created.get(tid, ""),
+                # bug-3071：sqlite→postgres 切换后 threads_meta 不再更新（created_at 全空，
+                # 排序退化为 thread_id 字典序、新线程被埋中段）。回退键 = outputs 目录 mtime
+                # （最近产出时间，与「最近生成在前」直觉一致）。
+                "_outputs_mtime": outputs_mtime,
+                "display_name": display_names.get(tid, ""),
+            }
+        )
+
+    def _sort_key(t: dict) -> float:
+        ca = t.get("_created_at")
+        if ca:
+            try:
+                if isinstance(ca, (int, float)):
+                    return float(ca)
+                return _dt.fromisoformat(str(ca).replace("Z", "+00:00")).timestamp()
+            except Exception:
+                pass
+        return float(t.get("_outputs_mtime") or 0.0)  # bug-3071 回退键
+
+    # 次级 key thread_id 保证排序稳定（created_at 相同/为空时分页不重复/遗漏）
+    all_threads.sort(key=lambda t: (_sort_key(t), t["thread_id"]), reverse=True)
+
+    def _has_visible_file(outputs_dir: Path) -> bool:
+        """outputs 目录里是否存在非隐藏文件（与下方文件收集的过滤口径一致）。"""
+        for fp in _rglob_files_with_retry(outputs_dir):
+            if _is_file_stable(fp) and not any(p.startswith(".") for p in fp.relative_to(outputs_dir).parts):
+                return True
+        return False
+
+    details_by_tid: dict[str, dict] = {}
+    for t in all_threads:
+        outputs_dir = t["thread_dir"] / "user-data" / "outputs"
+        visible = _has_visible_file(outputs_dir)
+        t["_has_visible"] = visible
+        if not visible:
+            continue
+        tid = t["thread_id"]
+        files: list[dict] = []
+        for fp in sorted(_rglob_files_with_retry(outputs_dir)):
+            if not _is_file_stable(fp):
+                continue
+            rel = str(fp.relative_to(outputs_dir))
+            if any(p.startswith(".") for p in Path(rel).parts):
+                continue
+            try:
+                st = _stat_stable(fp)
+            except FileNotFoundError:
+                continue
+            mime, _ = mimetypes.guess_type(fp.name)
+            files.append(
+                {
+                    "name": fp.name,
+                    "rel_path": rel,
+                    "size": st.st_size,
+                    "mime": mime or "application/octet-stream",
+                    "modified_at": datetime.fromtimestamp(st.st_mtime, tz=UTC),
+                }
+            )
+        if not files:
+            continue
+        display_name = t["display_name"] or None
+        if not display_name:
+            for f in files:
+                if f["name"].endswith(".md"):
+                    display_name = f["name"].removesuffix(".md")
+                    break
+        if not display_name:
+            display_name = Path(files[0]["name"]).stem
+        if not display_name:
+            display_name = tid[:8]
+        details_by_tid[tid] = {"display_name": display_name, "files": files}
+
+    return all_threads, details_by_tid
 
 
 class AIDocumentService:
@@ -509,9 +648,7 @@ class AIDocumentService:
         目录/文件增删会改 outputs 目录 mtime → 即时失效重扫；纯内容编辑（不改
         文件集合）最多延迟 TTL 秒反映（列表只展示文件名集合，不受影响）。
         """
-        import sqlite3
         import time as _time
-        from datetime import datetime as _dt
 
         from deerflow.config.paths import Paths
         from deerflow.runtime.user_context import get_effective_user_id
@@ -524,144 +661,22 @@ class AIDocumentService:
         if not threads_dir.is_dir():
             return {"threads": [], "total": 0, "has_more": False, "next_skip": 0}
 
-        # EAI-CUSTOM: 廉价签名——只 iterdir + 逐 outputs 目录 stat（~0.1s），
-        # 目录/文件增删都会体现为 mtime 变化。
-        sig_pairs: list[tuple[str, float | None]] = []
-        for thread_dir in threads_dir.iterdir():
-            if not thread_dir.is_dir():
-                continue
-            outputs_dir = thread_dir / "user-data" / "outputs"
-            try:
-                mt: float | None = outputs_dir.stat().st_mtime if outputs_dir.is_dir() else None
-            except OSError:
-                mt = None
-            sig_pairs.append((thread_dir.name, mt))
-        sig_pairs.sort()
-        signature = tuple(sig_pairs)
+        # EAI-CUSTOM (bug-4260): 签名与全量扫描在工作线程执行（asyncio.to_thread）
+        # ——2-4s 的同步 FS 扫描若跑在事件循环上会阻塞 gateway 全部并发请求
+        # （实测 docmgr 页 4 个并发 API 同时卡 7.1s 等扫描结束）。
+        signature = await asyncio.to_thread(_personal_scan_signature, threads_dir)
         cache_key = f"{effective_uid}:{threads_dir}"
         cached = _PERSONAL_SCAN_CACHE.get(cache_key)
         now_mono = _time.monotonic()
 
         if cached is not None and cached["signature"] == signature and (now_mono - cached["at"]) < _PERSONAL_SCAN_TTL_SECONDS:
-            # 缓存命中：直接复用排序候选 + has_visible 标记
+            # 缓存命中：直接复用排序候选 + has_visible 标记 + 文件详情快照
             all_threads = cached["entries"]
+            details_by_tid = cached["details"]
         else:
-            # created_at + display_name from threads_meta（一次 sqlite 查询）
-            display_names: dict[str, str] = {}
-            thread_created: dict[str, str] = {}
-            try:
-                meta_db = paths.base_dir / "data" / "deerflow.db"
-                if meta_db.exists():
-                    conn = sqlite3.connect(str(meta_db))
-                    try:
-                        rows = conn.execute("SELECT thread_id, display_name, created_at FROM threads_meta").fetchall()
-                        for tid, dn, ca in rows:
-                            if dn:
-                                display_names[tid] = dn
-                            if ca:
-                                thread_created[tid] = ca
-                    finally:
-                        conn.close()
-            except Exception:
-                pass
-
-            # 第一遍：收集所有线程目录（只检查 outputs 目录存在，不扫文件）+ 排序
-            all_threads = []
-            for thread_dir in threads_dir.iterdir():
-                if not thread_dir.is_dir():
-                    continue
-                if not (thread_dir / "user-data" / "outputs").is_dir():
-                    continue
-                tid = thread_dir.name
-                try:
-                    outputs_mtime = (thread_dir / "user-data" / "outputs").stat().st_mtime
-                except OSError:
-                    outputs_mtime = 0.0
-                all_threads.append(
-                    {
-                        "thread_id": tid,
-                        "thread_dir": thread_dir,
-                        "_created_at": thread_created.get(tid, ""),
-                        # bug-3071：sqlite→postgres 切换后 threads_meta 不再更新（created_at 全空，
-                        # 排序退化为 thread_id 字典序、新线程被埋中段）。回退键 = outputs 目录 mtime
-                        # （最近产出时间，与「最近生成在前」直觉一致）。
-                        "_outputs_mtime": outputs_mtime,
-                        "display_name": display_names.get(tid, ""),
-                    }
-                )
-
-            def _sort_key(t: dict) -> float:
-                ca = t.get("_created_at")
-                if ca:
-                    try:
-                        if isinstance(ca, (int, float)):
-                            return float(ca)
-                        return _dt.fromisoformat(str(ca).replace("Z", "+00:00")).timestamp()
-                    except Exception:
-                        pass
-                return float(t.get("_outputs_mtime") or 0.0)  # bug-3071 回退键
-
-            # EAI-CUSTOM: 排除绑定项目的线程（项目产物只出现在项目区，不回流个人区）
-            project_tids = await AIDocumentService._personal_project_thread_ids(db)
-            if project_tids:
-                all_threads = [t for t in all_threads if t["thread_id"] not in project_tids]
-
-            # 次级 key thread_id 保证排序稳定（created_at 相同/为空时分页不重复/遗漏）
-            all_threads.sort(key=lambda t: (_sort_key(t), t["thread_id"]), reverse=True)
-
-            def _has_visible_file(outputs_dir: Path) -> bool:
-                """outputs 目录里是否存在非隐藏文件（与下方文件收集的过滤口径一致）。"""
-                for fp in _rglob_files_with_retry(outputs_dir):
-                    if _is_file_stable(fp) and not any(p.startswith(".") for p in fp.relative_to(outputs_dir).parts):
-                        return True
-                return False
-
-            # EAI-CUSTOM (bug-2232): has_visible 标记与文件详情随扫描一次性算好并进
-            # 缓存——total 的 rglob 全量 pass 与详情走查（两大成本项，9P 上 2-4s/次）
-            # 只在缓存未命中时发生。star/share 是用户态元数据，保持每调用新鲜覆盖。
-            details_by_tid: dict[str, dict] = {}
-            for t in all_threads:
-                outputs_dir = t["thread_dir"] / "user-data" / "outputs"
-                visible = _has_visible_file(outputs_dir)
-                t["_has_visible"] = visible
-                if not visible:
-                    continue
-                tid = t["thread_id"]
-                files: list[dict] = []
-                for fp in sorted(_rglob_files_with_retry(outputs_dir)):
-                    if not _is_file_stable(fp):
-                        continue
-                    rel = str(fp.relative_to(outputs_dir))
-                    if any(p.startswith(".") for p in Path(rel).parts):
-                        continue
-                    try:
-                        st = _stat_stable(fp)
-                    except FileNotFoundError:
-                        continue
-                    mime, _ = mimetypes.guess_type(fp.name)
-                    files.append(
-                        {
-                            "name": fp.name,
-                            "rel_path": rel,
-                            "size": st.st_size,
-                            "mime": mime or "application/octet-stream",
-                            "modified_at": datetime.fromtimestamp(st.st_mtime, tz=UTC),
-                        }
-                    )
-                if not files:
-                    continue
-                display_name = t["display_name"] or None
-                if not display_name:
-                    for f in files:
-                        if f["name"].endswith(".md"):
-                            display_name = f["name"].removesuffix(".md")
-                            break
-                if not display_name:
-                    display_name = Path(files[0]["name"]).stem
-                if not display_name:
-                    display_name = tid[:8]
-                details_by_tid[tid] = {"display_name": display_name, "files": files}
-
+            all_threads, details_by_tid = await asyncio.to_thread(
+                _scan_personal_outputs_tree, threads_dir, paths.base_dir, signature
+            )
             _PERSONAL_SCAN_CACHE[cache_key] = {
                 "signature": signature,
                 "at": now_mono,
