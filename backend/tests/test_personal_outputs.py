@@ -130,6 +130,15 @@ class TestListPersonalOutputs:
         (threads_dir / "tid-2" / "user-data" / "outputs").mkdir(parents=True)  # 空 outputs
         (threads_dir / "tid-1" / "user-data" / "outputs").mkdir(parents=True)
         (threads_dir / "tid-1" / "user-data" / "outputs" / "b.md").write_text("# b")
+        # 排序断言依赖 outputs 目录 mtime 相对顺序；三目录若落进同一 FS 时钟 tick
+        # （Windows ~10-15ms），mtime 全等时顺序由 iterdir 枚举序（NTFS 字母序，
+        # tid-1 最前）决定，本断言（只收 tid-1）会随机翻车——2026-12-04 缓存上线
+        # 后实测 ~1/6。显式钉 mtime：tid-1(最新) > tid-2 > tid-3(最旧)。
+        import os as _os
+
+        _os.utime(threads_dir / "tid-3" / "user-data" / "outputs", (1000, 1000))
+        _os.utime(threads_dir / "tid-2" / "user-data" / "outputs", (2000, 2000))
+        _os.utime(threads_dir / "tid-1" / "user-data" / "outputs", (3000, 3000))
 
         with patch("deerflow.config.paths.Paths") as mock_paths:
             mock_paths.return_value.base_dir = tmp_path
@@ -159,6 +168,12 @@ class TestListPersonalOutputs:
             (threads_dir / f"tid-{i}" / "user-data" / "outputs").mkdir(parents=True)
         (threads_dir / "tid-1" / "user-data" / "outputs").mkdir(parents=True)
         (threads_dir / "tid-1" / "user-data" / "outputs" / "x.md").write_text("# x")
+        # 同上：显式钉 mtime 消除同 tick 目录的排序运气（tid-1 最旧 → 空线程排前）
+        import os as _os
+
+        for i in range(2, 7):
+            _os.utime(threads_dir / f"tid-{i}" / "user-data" / "outputs", (1000 + i, 1000 + i))
+        _os.utime(threads_dir / "tid-1" / "user-data" / "outputs", (500, 500))
 
         with patch("deerflow.config.paths.Paths") as mock_paths:
             mock_paths.return_value.base_dir = tmp_path
@@ -173,6 +188,41 @@ class TestListPersonalOutputs:
                 skip = page["next_skip"]
             assert seen == {"tid-1"}, "按 next_skip 翻页必须能到达全部非空线程"
             assert hops < 10
+
+
+    @pytest.mark.asyncio
+    async def test_cache_invalidates_when_new_thread_appears(self, tmp_path: Path):
+        """2026-12-04 性能缓存回归：签名未变时复用扫描，新线程目录出现必须
+        改变签名 → 立即重扫可见（不许 TTL 窗口内隐藏新文档）。
+        顺带覆盖缓存命中路径：同签名重复调用的结果必须与首次一致。"""
+        user_id = uuid4()
+        threads_dir = tmp_path / "users" / str(user_id) / "threads"
+        (threads_dir / "tid-1" / "user-data" / "outputs").mkdir(parents=True)
+        (threads_dir / "tid-1" / "user-data" / "outputs" / "a.md").write_text("# a")
+
+        with patch("deerflow.config.paths.Paths") as mock_paths:
+            mock_paths.return_value.base_dir = tmp_path
+            first = await AIDocumentService.list_personal_outputs(AsyncMock(), user_id)
+            assert first["total"] == 1
+
+            # 缓存命中：同签名重复调用结果一致
+            again = await AIDocumentService.list_personal_outputs(AsyncMock(), user_id)
+            assert again["total"] == first["total"]
+            assert [t["thread_id"] for t in again["threads"]] == [t["thread_id"] for t in first["threads"]]
+
+            # 新线程出现（t2 带文件）→ outputs 目录集合 mtime 变化 → 签名失效 → 重扫
+            (threads_dir / "tid-2" / "user-data" / "outputs").mkdir(parents=True)
+            (threads_dir / "tid-2" / "user-data" / "outputs" / "b.md").write_text("# b")
+            second = await AIDocumentService.list_personal_outputs(AsyncMock(), user_id)
+            ids = {t["thread_id"] for t in second["threads"]}
+            assert "tid-2" in ids, "缓存失效路径失灵：新文档线程在 TTL 窗口内不可见"
+            assert second["total"] == 2
+
+            # 已有线程新增文件（outputs 目录 mtime 变化）→ 同样必须重扫可见
+            (threads_dir / "tid-1" / "user-data" / "outputs" / "c.md").write_text("# c")
+            third = await AIDocumentService.list_personal_outputs(AsyncMock(), user_id)
+            t1_files = next(t for t in third["threads"] if t["thread_id"] == "tid-1")["files"]
+            assert {f["name"] for f in t1_files} == {"a.md", "c.md"}, "已有线程新增文件未被缓存失效捕获"
 
 
 class TestPersonalOutputsResponseContract:

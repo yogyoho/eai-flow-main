@@ -330,3 +330,19 @@ def learnings_loop():
     except Exception:
         pass
     loop.close()
+
+
+# --- Windows: tmp_path 编号目录轮转的 delete-pending 瞬态（bug-4260 后续）--------
+# pytest 默认 basetemp 在 pytest-of-{user}/pytest-{N} 按 N 轮转（保留 3 个），
+# 回环复用旧目录时先删后建；Windows 上刚删除的目录/文件有异步 delete-pending
+# 窗口，测试里 mkdir/stat/rglob 会短暂 ENOENT 或 is_dir()=False——文件树型测试
+# 随机翻车（实测 ~1/6，list_personal_outputs 缓存上线后时序变化使其显形）。
+# 改为每进程 PID 唯一 basetemp：永不复用旧目录 → 无 delete-pending 竞态。
+# 旧目录留给系统 temp 清理（OS 会在磁盘压力下清理）。
+import os as _os  # noqa: E402
+import tempfile as _tempfile  # noqa: E402
+
+
+def pytest_configure(config):
+    if not config.option.basetemp:
+        config.option.basetemp = _os.path.join(_tempfile.gettempdir(), f"pytest-{_os.getpid()}")

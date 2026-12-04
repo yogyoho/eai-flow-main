@@ -31,6 +31,71 @@ class _StaleWrite(Exception):
     """文件已被他人修改（client 持有的 mtime 过期）。"""
 
 
+# EAI-CUSTOM (2026-12-04 性能优化): list_personal_outputs 的进程内扫描缓存。
+# key = (uid, threads_dir)；value = {signature, at, entries}。TTL 内签名一致即
+# 命中（见 list_personal_outputs 内注释）。单进程语义——多 worker 部署时每个
+# worker 独立缓存，TTL 60s 内的新文档可见性一致。
+_PERSONAL_SCAN_CACHE: dict[str, dict] = {}
+_PERSONAL_SCAN_TTL_SECONDS = 60
+
+
+def _rglob_files_with_retry(outputs_dir: Path, attempts: int = 3) -> list[Path]:
+    """rglob 全量列举 + OSError 退避重试（bug-4260）。
+
+    Windows 上刚写盘的文件会被 Defender/索引器短暂锁住（sharing violation），
+    容器侧 9P mount 也有瞬态 ENOENT——pathlib 的 glob 设计为静默吞 OSError，
+    直接 rglob 会让文档瞬间从列表消失（flag 与 detail 两次列举的锁定窗口不同，
+    还会出现 total 与 threads 不一致）。未捕获的 FileNotFoundError（目录确不存在）
+    视为终态返回空；其余 OSError 退避重试，三次后按当前可见结果返回。
+    """
+    import time as _time
+
+    last: list[Path] = []
+    for attempt in range(attempts):
+        try:
+            return list(outputs_dir.rglob("*"))
+        except FileNotFoundError:
+            return []
+        except OSError:
+            if attempt == attempts - 1:
+                return last
+            _time.sleep(0.05 * (attempt + 1))
+    return last
+
+
+def _is_file_stable(p: Path, attempts: int = 3) -> bool:
+    """is_file() 的抗锁版本：PermissionError/OSError 重试，FileNotFound 终态 False。"""
+    import stat as _stat
+    import time as _time
+
+    for attempt in range(attempts):
+        try:
+            return _stat.S_ISREG(p.stat().st_mode)
+        except FileNotFoundError:
+            return False
+        except OSError:
+            if attempt == attempts - 1:
+                return False
+            _time.sleep(0.05 * (attempt + 1))
+    return False
+
+
+def _stat_stable(p: Path, attempts: int = 3):
+    """stat() 的抗锁版本：OSError 退避重试，FileNotFound 抛终态（调用方按缺失处理）。"""
+    import time as _time
+
+    for attempt in range(attempts):
+        try:
+            return p.stat()
+        except FileNotFoundError:
+            raise
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            _time.sleep(0.05 * (attempt + 1))
+    raise OSError(f"stat unstable after retries: {p}")
+
+
 class AIDocumentService:
     """AI Document service."""
 
@@ -435,8 +500,17 @@ class AIDocumentService:
         切片后只对分页内的线程扫描文件详情。返回 {threads, total, has_more, next_skip}。
         total 只数有可见文件的非空线程（与前端文件夹数一致，bug-2232）；
         has_more/next_skip 按候选目录数推进（驱动翻页，与 total 单位不同）。
+
+        EAI-CUSTOM (2026-12-04 性能优化): 扫描结果进程内缓存。threads 树在 9P
+        bind mount 上（单文件操作 1-2ms），全量扫描 78 目录 ≈2-4s/次，docmgr
+        每次访问/翻页都触发。缓存 key = (uid, threads_dir)，签名 =
+        sorted[(tid, outputs_dir mtime)]（仅 stat，~0.1s）；签名未变且未过 TTL
+        时复用上次扫描的排序候选与 has_visible 标记，跳过 rglob 全量 pass。
+        目录/文件增删会改 outputs 目录 mtime → 即时失效重扫；纯内容编辑（不改
+        文件集合）最多延迟 TTL 秒反映（列表只展示文件名集合，不受影响）。
         """
         import sqlite3
+        import time as _time
         from datetime import datetime as _dt
 
         from deerflow.config.paths import Paths
@@ -450,91 +524,169 @@ class AIDocumentService:
         if not threads_dir.is_dir():
             return {"threads": [], "total": 0, "has_more": False, "next_skip": 0}
 
-        # created_at + display_name from threads_meta（一次 sqlite 查询）
-        display_names: dict[str, str] = {}
-        thread_created: dict[str, str] = {}
-        try:
-            meta_db = paths.base_dir / "data" / "deerflow.db"
-            if meta_db.exists():
-                conn = sqlite3.connect(str(meta_db))
-                try:
-                    rows = conn.execute("SELECT thread_id, display_name, created_at FROM threads_meta").fetchall()
-                    for tid, dn, ca in rows:
-                        if dn:
-                            display_names[tid] = dn
-                        if ca:
-                            thread_created[tid] = ca
-                finally:
-                    conn.close()
-        except Exception:
-            pass
-
-        # 第一遍：收集所有线程目录（只检查 outputs 目录存在，不扫文件）+ 排序
-        all_threads: list[dict] = []
+        # EAI-CUSTOM: 廉价签名——只 iterdir + 逐 outputs 目录 stat（~0.1s），
+        # 目录/文件增删都会体现为 mtime 变化。
+        sig_pairs: list[tuple[str, float | None]] = []
         for thread_dir in threads_dir.iterdir():
             if not thread_dir.is_dir():
                 continue
-            if not (thread_dir / "user-data" / "outputs").is_dir():
-                continue
-            tid = thread_dir.name
+            outputs_dir = thread_dir / "user-data" / "outputs"
             try:
-                outputs_mtime = (thread_dir / "user-data" / "outputs").stat().st_mtime
+                mt: float | None = outputs_dir.stat().st_mtime if outputs_dir.is_dir() else None
             except OSError:
-                outputs_mtime = 0.0
-            all_threads.append(
-                {
-                    "thread_id": tid,
-                    "thread_dir": thread_dir,
-                    "_created_at": thread_created.get(tid, ""),
-                    # bug-3071：sqlite→postgres 切换后 threads_meta 不再更新（created_at 全空，
-                    # 排序退化为 thread_id 字典序、新线程被埋中段）。回退键 = outputs 目录 mtime
-                    # （最近产出时间，与「最近生成在前」直觉一致）。
-                    "_outputs_mtime": outputs_mtime,
-                    "display_name": display_names.get(tid, ""),
-                }
-            )
+                mt = None
+            sig_pairs.append((thread_dir.name, mt))
+        sig_pairs.sort()
+        signature = tuple(sig_pairs)
+        cache_key = f"{effective_uid}:{threads_dir}"
+        cached = _PERSONAL_SCAN_CACHE.get(cache_key)
+        now_mono = _time.monotonic()
 
-        def _sort_key(t: dict) -> float:
-            ca = t.get("_created_at")
-            if ca:
+        if cached is not None and cached["signature"] == signature and (now_mono - cached["at"]) < _PERSONAL_SCAN_TTL_SECONDS:
+            # 缓存命中：直接复用排序候选 + has_visible 标记
+            all_threads = cached["entries"]
+        else:
+            # created_at + display_name from threads_meta（一次 sqlite 查询）
+            display_names: dict[str, str] = {}
+            thread_created: dict[str, str] = {}
+            try:
+                meta_db = paths.base_dir / "data" / "deerflow.db"
+                if meta_db.exists():
+                    conn = sqlite3.connect(str(meta_db))
+                    try:
+                        rows = conn.execute("SELECT thread_id, display_name, created_at FROM threads_meta").fetchall()
+                        for tid, dn, ca in rows:
+                            if dn:
+                                display_names[tid] = dn
+                            if ca:
+                                thread_created[tid] = ca
+                    finally:
+                        conn.close()
+            except Exception:
+                pass
+
+            # 第一遍：收集所有线程目录（只检查 outputs 目录存在，不扫文件）+ 排序
+            all_threads = []
+            for thread_dir in threads_dir.iterdir():
+                if not thread_dir.is_dir():
+                    continue
+                if not (thread_dir / "user-data" / "outputs").is_dir():
+                    continue
+                tid = thread_dir.name
                 try:
-                    if isinstance(ca, (int, float)):
-                        return float(ca)
-                    return _dt.fromisoformat(str(ca).replace("Z", "+00:00")).timestamp()
-                except Exception:
-                    pass
-            return float(t.get("_outputs_mtime") or 0.0)  # bug-3071 回退键
+                    outputs_mtime = (thread_dir / "user-data" / "outputs").stat().st_mtime
+                except OSError:
+                    outputs_mtime = 0.0
+                all_threads.append(
+                    {
+                        "thread_id": tid,
+                        "thread_dir": thread_dir,
+                        "_created_at": thread_created.get(tid, ""),
+                        # bug-3071：sqlite→postgres 切换后 threads_meta 不再更新（created_at 全空，
+                        # 排序退化为 thread_id 字典序、新线程被埋中段）。回退键 = outputs 目录 mtime
+                        # （最近产出时间，与「最近生成在前」直觉一致）。
+                        "_outputs_mtime": outputs_mtime,
+                        "display_name": display_names.get(tid, ""),
+                    }
+                )
 
-        # EAI-CUSTOM: 排除绑定项目的线程（项目产物只出现在项目区，不回流个人区）
+            def _sort_key(t: dict) -> float:
+                ca = t.get("_created_at")
+                if ca:
+                    try:
+                        if isinstance(ca, (int, float)):
+                            return float(ca)
+                        return _dt.fromisoformat(str(ca).replace("Z", "+00:00")).timestamp()
+                    except Exception:
+                        pass
+                return float(t.get("_outputs_mtime") or 0.0)  # bug-3071 回退键
+
+            # EAI-CUSTOM: 排除绑定项目的线程（项目产物只出现在项目区，不回流个人区）
+            project_tids = await AIDocumentService._personal_project_thread_ids(db)
+            if project_tids:
+                all_threads = [t for t in all_threads if t["thread_id"] not in project_tids]
+
+            # 次级 key thread_id 保证排序稳定（created_at 相同/为空时分页不重复/遗漏）
+            all_threads.sort(key=lambda t: (_sort_key(t), t["thread_id"]), reverse=True)
+
+            def _has_visible_file(outputs_dir: Path) -> bool:
+                """outputs 目录里是否存在非隐藏文件（与下方文件收集的过滤口径一致）。"""
+                for fp in _rglob_files_with_retry(outputs_dir):
+                    if _is_file_stable(fp) and not any(p.startswith(".") for p in fp.relative_to(outputs_dir).parts):
+                        return True
+                return False
+
+            # EAI-CUSTOM (bug-2232): has_visible 标记与文件详情随扫描一次性算好并进
+            # 缓存——total 的 rglob 全量 pass 与详情走查（两大成本项，9P 上 2-4s/次）
+            # 只在缓存未命中时发生。star/share 是用户态元数据，保持每调用新鲜覆盖。
+            details_by_tid: dict[str, dict] = {}
+            for t in all_threads:
+                outputs_dir = t["thread_dir"] / "user-data" / "outputs"
+                visible = _has_visible_file(outputs_dir)
+                t["_has_visible"] = visible
+                if not visible:
+                    continue
+                tid = t["thread_id"]
+                files: list[dict] = []
+                for fp in sorted(_rglob_files_with_retry(outputs_dir)):
+                    if not _is_file_stable(fp):
+                        continue
+                    rel = str(fp.relative_to(outputs_dir))
+                    if any(p.startswith(".") for p in Path(rel).parts):
+                        continue
+                    try:
+                        st = _stat_stable(fp)
+                    except FileNotFoundError:
+                        continue
+                    mime, _ = mimetypes.guess_type(fp.name)
+                    files.append(
+                        {
+                            "name": fp.name,
+                            "rel_path": rel,
+                            "size": st.st_size,
+                            "mime": mime or "application/octet-stream",
+                            "modified_at": datetime.fromtimestamp(st.st_mtime, tz=UTC),
+                        }
+                    )
+                if not files:
+                    continue
+                display_name = t["display_name"] or None
+                if not display_name:
+                    for f in files:
+                        if f["name"].endswith(".md"):
+                            display_name = f["name"].removesuffix(".md")
+                            break
+                if not display_name:
+                    display_name = Path(files[0]["name"]).stem
+                if not display_name:
+                    display_name = tid[:8]
+                details_by_tid[tid] = {"display_name": display_name, "files": files}
+
+            _PERSONAL_SCAN_CACHE[cache_key] = {
+                "signature": signature,
+                "at": now_mono,
+                "entries": all_threads,
+                "details": details_by_tid,
+            }
+
+        # EAI-CUSTOM: 项目排除改在缓存命中路径上做（project_tids 来自 PG，单查询
+        # 毫秒级，保持每调用新鲜——项目绑定关系不进缓存）。
         project_tids = await AIDocumentService._personal_project_thread_ids(db)
         if project_tids:
             all_threads = [t for t in all_threads if t["thread_id"] not in project_tids]
-
-        # 次级 key thread_id 保证排序稳定（created_at 相同/为空时分页不重复/遗漏）
-        all_threads.sort(key=lambda t: (_sort_key(t), t["thread_id"]), reverse=True)
-
-        def _has_visible_file(outputs_dir: Path) -> bool:
-            """outputs 目录里是否存在非隐藏文件（与下方文件收集的过滤口径一致）。"""
-            try:
-                for fp in outputs_dir.rglob("*"):
-                    if fp.is_file() and not any(p.startswith(".") for p in fp.relative_to(outputs_dir).parts):
-                        return True
-            except OSError:
-                pass
-            return False
 
         # EAI-CUSTOM (bug-2232): total 只数「有可见文件」的线程，与前端可见文件夹数一致
         # （旧实现按候选目录数计，空 outputs 线程不渲染但被计入 → 「共 64 个」对不上 38 个文件夹）。
         # has_more/next_skip 仍按候选数推进——两个计数单位不同，混用会让翻页提前终止。
         scanned = len(all_threads)
-        total = sum(1 for t in all_threads if _has_visible_file(t["thread_dir"] / "user-data" / "outputs"))
+        total = sum(1 for t in all_threads if t["_has_visible"])
         page = all_threads[skip : skip + limit]
         has_more = skip + limit < scanned
 
         if not page:
             return {"threads": [], "total": total, "has_more": has_more, "next_skip": skip}
 
-        # star/share：只查分页内的线程
+        # star/share：用户态元数据（收藏/共享），保持每调用新鲜
         page_tids = [t["thread_id"] for t in page]
         star_share: dict[tuple[str, str], tuple[bool, bool]] = {}
         try:
@@ -551,52 +703,27 @@ class AIDocumentService:
         except Exception:
             pass
 
-        # 第二遍：只对分页线程扫描文件详情
+        # EAI-CUSTOM (2026-12-04 性能优化): 组装走缓存的文件详情快照 + 新鲜的
+        # star/share 覆盖——每调用不再发生任何 rglob/stat（9P 上 2-4s → <50ms）。
+        details_by_tid = _PERSONAL_SCAN_CACHE.get(cache_key, {}).get("details", {})
         result: list[dict] = []
         for t in page:
-            outputs_dir = t["thread_dir"] / "user-data" / "outputs"
             tid = t["thread_id"]
-            display_name = t["display_name"] or None
-
-            files: list[dict] = []
-            for fp in sorted(outputs_dir.rglob("*")):
-                if not fp.is_file():
-                    continue
-                rel = str(fp.relative_to(outputs_dir))
-                if any(p.startswith(".") for p in Path(rel).parts):
-                    continue
-                st = fp.stat()
-                mime, _ = mimetypes.guess_type(fp.name)
-                starred, shared = star_share.get((tid, rel), (False, False))
-                files.append(
-                    {
-                        "name": fp.name,
-                        "rel_path": rel,
-                        "size": st.st_size,
-                        "mime": mime or "application/octet-stream",
-                        "modified_at": datetime.fromtimestamp(st.st_mtime, tz=UTC),
-                        "starred": starred,
-                        "shared": shared,
-                    }
-                )
-
-            if not files:
-                continue  # 空目录不显示
-
-            if not display_name:
-                for f in files:
-                    if f["name"].endswith(".md"):
-                        display_name = f["name"].removesuffix(".md")
-                        break
-            if not display_name and files:
-                display_name = Path(files[0]["name"]).stem
-            if not display_name:
-                display_name = tid[:8]
-
+            d = details_by_tid.get(tid)
+            if d is None:
+                continue  # 空目录/隐藏-only 不显示
+            files = [
+                {
+                    **f,
+                    "starred": star_share.get((tid, f["rel_path"]), (False, False))[0],
+                    "shared": star_share.get((tid, f["rel_path"]), (False, False))[1],
+                }
+                for f in d["files"]
+            ]
             result.append(
                 {
                     "thread_id": tid,
-                    "display_name": display_name,
+                    "display_name": d["display_name"],
                     "files": files,
                 }
             )
