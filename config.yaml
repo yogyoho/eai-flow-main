@@ -15,7 +15,7 @@
 # ============================================================================
 # Bump this number when the config schema changes.
 # Run `make config-upgrade` to merge new fields into your local config.yaml.
-config_version: 64
+config_version: 68
 
 # ============================================================================
 # Logging
@@ -2833,6 +2833,7 @@ subagent_runtime:
   max_queued: 64
   admission_policy: queue       # queue or reject when all slots are occupied
   queue_timeout_seconds: 300
+  checkpoint_enabled: false
 
 # subagents:
 #   # Default timeout (seconds) for built-in subagents (default: 1800 = 30 min).
@@ -3122,3 +3123,27 @@ deployment:
 # local run and suppresses durable finalization; grace_seconds only delays when
 # a peer may reclaim the expired row.
 
+# ===== EAI-CUSTOM (upstream-sync 2026-12-04, config-upgrade v64->68): new
+# upstream feature sections appended manually after the upgrade tool stripped
+# EAI's customized sections (see config.yaml.bak for the pre-upgrade state).
+# All defaults-off: enabling hitl_approval turns on tool-call human review.
+hitl_approval:
+  enabled: true
+  tools: []
+  default_mode: ask
+  allowed_modes:
+  - ask
+  - auto
+  review_unknown_tools: true
+  allow_tools: []
+  deny_tools: []
+  always_ask_tools: []
+  reviewer_model: null
+  reviewer_timeout_seconds: 30
+  reviewer_max_input_bytes: 65536
+  max_payload_bytes: 524288
+  child_approval_timeout_seconds: 300
+  non_interactive: deny
+  max_actions: 32
+
+mcp_agent_auth: {}
