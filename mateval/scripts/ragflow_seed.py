@@ -137,10 +137,14 @@ def list_documents(dataset_id: str) -> list[dict]:
 def upload_document(dataset_id: str, name: str, content: bytes) -> str:
     boundary = f"----mateval_seed_{uuid.uuid4().hex}"
     body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="file"; filename="{name}"\r\n'
-        "Content-Type: text/markdown; charset=utf-8\r\n\r\n"
-    ).encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="{name}"\r\n'
+            "Content-Type: text/markdown; charset=utf-8\r\n\r\n"
+        ).encode()
+        + content
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
     payload = call(
         "POST",
         f"/api/v1/datasets/{dataset_id}/documents",
@@ -171,7 +175,10 @@ def wait_parsed(dataset_id: str, doc_name: str, *, timeout: int = 300) -> dict:
         docs = list_documents(dataset_id)
         last = next((doc for doc in docs if doc.get("name") == doc_name), last)
         status = _ingestion_status(last) or f"run={last.get('run') or '-'}"
-        print(f"  解析中 status={status} progress={last.get('progress') if last.get('progress') is not None else '-'}", flush=True)
+        print(
+            f"  解析中 status={status} progress={last.get('progress') if last.get('progress') is not None else '-'}",
+            flush=True,
+        )
         if _ingestion_status(last) in FAILED_INGESTION or str(last.get("run") or "") == PARSE_FAILED:
             raise SystemExit(f"解析失败：{last.get('progress_msg') or last}")
         if _finished(last):

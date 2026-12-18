@@ -47,9 +47,7 @@ def main() -> int:
     parser.add_argument("--engine-url", default=DEFAULT_ENGINE, help="doc-engine MCP 地址（缺省 %(default)s）")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="输出 docx 路径")
     parser.add_argument("--container", default="eai-flow-docengine", help="doc-engine 容器名（docker cp 取回用）")
-    parser.add_argument(
-        "--in-container-path", default=None, help="引擎侧保存路径（缺省 = /data/模板_<时间戳>.docx）"
-    )
+    parser.add_argument("--in-container-path", default=None, help="引擎侧保存路径（缺省 = /data/模板_<时间戳>.docx）")
     args = parser.parse_args()
 
     import time
@@ -64,7 +62,9 @@ def main() -> int:
         return 1
 
     file_id = call(args.engine_url, "create_doc", {})["file_id"]
-    inserted = call(args.engine_url, "doc_insert_markdown", {"file_id": file_id, "idx": 0, "markdown": TEMPLATE_MARKDOWN})
+    inserted = call(
+        args.engine_url, "doc_insert_markdown", {"file_id": file_id, "idx": 0, "markdown": TEMPLATE_MARKDOWN}
+    )
     saved = call(args.engine_url, "save_file", {"file_id": file_id, "file_path": in_container})
     engine_path = saved.get("saved") or in_container
 

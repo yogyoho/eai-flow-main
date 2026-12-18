@@ -31,7 +31,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "mateval" / "backend"))
 
-from app.common.docx_parse import BASIC_LABELS, CONTENT_SECTIONS, parse_document_parse  # noqa: E402
+from app.common.docx_parse import BASIC_LABELS, parse_document_parse  # noqa: E402
 
 DEFAULT_MATEVAL = "http://127.0.0.1:8040"
 
