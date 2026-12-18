@@ -13,6 +13,7 @@ export default defineConfig({
     siteTitle: "MatEval 文档中心",
     nav: [
       { text: "首页", link: "/" },
+      { text: "总体设计", link: "/overview/requirements" },
       { text: "操作指南", link: "/guide/" },
       { text: "运行口径", link: "/operating/" },
       { text: "参考", link: "/reference/indicators" },
@@ -20,6 +21,16 @@ export default defineConfig({
       { text: "更新记录", link: "/changelog" },
     ],
     sidebar: {
+      "/overview/": [
+        {
+          text: "总体设计",
+          items: [
+            { text: "需求规格说明", link: "/overview/requirements" },
+            { text: "系统设计思路", link: "/overview/system-design" },
+            { text: "总体技术架构", link: "/overview/architecture" },
+          ],
+        },
+      ],
       "/guide/": [
         {
           text: "操作指南",

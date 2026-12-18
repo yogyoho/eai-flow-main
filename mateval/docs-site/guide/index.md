@@ -1,5 +1,9 @@
 # 操作指南总览
 
+先看总体设计：[需求规格说明](/overview/requirements)（做什么）·
+[系统设计思路](/overview/system-design)（为什么）·
+[总体技术架构](/overview/architecture)（怎么摆）。
+
 按角色找入口：
 
 | 我想…… | 去哪 |

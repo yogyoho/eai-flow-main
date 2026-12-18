@@ -7,16 +7,20 @@ hero:
   tagline: 操作指南 · 运行口径 · 指标卡/算子参考 · 设计交付 — 与代码与种子同源、随版本演进
   actions:
     - theme: brand
+      text: 需求规格说明
+      link: /overview/requirements
+    - theme: alt
+      text: 总体技术架构
+      link: /overview/architecture
+    - theme: alt
       text: 快速上手
       link: /guide/01-quickstart
-    - theme: alt
-      text: 操作指南
-      link: /guide/
-    - theme: alt
-      text: 指标卡目录
-      link: /reference/indicators
 
 features:
+  - title: 📐 总体设计
+    details: 我要看系统要做什么、为什么这样设计、怎么部署——需求规格、设计思路、技术架构三份总纲。
+    link: /overview/requirements
+    icon: 📐
   - title: 🧭 业务操作
     details: 我是数据管理员/评价发起人——数据集登记、证据上报、评价发起、报告判读、复核发布，从操作指南开始。
     link: /guide/
