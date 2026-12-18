@@ -738,6 +738,47 @@ class TestLineageForcedZero:
         assert result.raw_value.get("na_streak") == 1
 
 
+class TestAutoIntegrity:
+    """报告完整性自动判定（硬门 fail / 证据链全齐 pass / 其余 na，真实性跟随）。"""
+
+    def test_hard_gate_hit_yields_fail(self):
+        from app.modules.engine.pipeline import _auto_integrity
+
+        assert _auto_integrity([{"gate": "G1", "name": "凭证伪造"}], True) == "fail"
+        assert _auto_integrity([{"gate": "G2", "name": "标识篡改"}], False) == "fail"
+
+    def test_complete_evidence_yields_pass_and_incomplete_na(self):
+        from app.modules.engine.pipeline import _auto_integrity
+
+        assert _auto_integrity([], True) == "pass"
+        assert _auto_integrity([], False) == "na"
+        assert _auto_integrity(None, False) == "na"
+
+    def test_gate_hit_report_records_fail_and_na_authenticity(self, client):
+        """G1 命中（凭证伪造）→ 报告 integrity=fail、authenticity=na（守卫口径）。"""
+        from app.models import MevDataset
+        from app.modules.engine import pipeline
+
+        ds_id = _dataset(client)["dataset_id"]
+
+        async def _run() -> dict:
+            async with pipeline._session() as session:
+                dataset = await session.get(MevDataset, ds_id)
+                task_id = await _seed_pipeline_task(ds_id, dataset.current_fingerprint)
+            state: dict = {"task_id": task_id}
+            await pipeline._prepare(task_id, state)
+            state["gate_hits"] = [{"gate": "G1", "name": "凭证伪造", "detail": {}}]
+            await pipeline._collect(task_id, state)
+            await pipeline._compute(task_id, state)
+            return await pipeline._aggregate(task_id, state)
+
+        aggregate = asyncio.run(_run())
+        assert aggregate["integrity_verdict"] == "fail"
+        report = client.get(f"/api/v1/eval/reports/{aggregate['report_id']}", headers=H).json()["data"]["report"]
+        assert report["integrity_verdict"] == "fail"
+        assert report["authenticity_verdict"] == "na"
+
+
 # ── DOC 流水线接线：恒加载、doc_score 门槛、不进五维加权 ─────────────────────
 
 
@@ -832,6 +873,8 @@ class TestDocPipeline:
         assert aggregate["limited"] is True
         report = client.get(f"/api/v1/eval/reports/{aggregate['report_id']}", headers=H).json()["data"]["report"]
         assert report["doc_score"] == pytest.approx(0.5), "DOC-01 3/6 与 DOC-02 2/4 的维度分"
+        assert report["integrity_verdict"] == "pass", "可评指标证据链全齐 → 自动判定 pass"
+        assert report["authenticity_verdict"] is None
         assert "DOC" not in (report.get("dim_scores") or {}), "DOC 不参与五维加权"
         rows = client.get(f"/api/v1/eval/tasks/{task_id}/results", params={"page_size": 100}, headers=H).json()["data"][
             "items"

@@ -1155,8 +1155,13 @@ async def get_report(ctx: RequestContext, request: Any, session: AsyncSession, r
         for r in versions
     ]
     # 门控全量状态（G1..G5）：命中即 blocked，未命中记 pass；报告未落 gate 明细时按命中列表推导
-    hits = set(report_data.get("gate_hits") or [])
-    gates = [{"code": code, "status": "hit" if code in hits else "pass"} for code in ("G1", "G2", "G3", "G4", "G5")]
+    # 命中项可能是 {"gate": "G1", ...} dict（流水线落库形态）或裸字符串（历史形态），两者都认。
+    hit_codes = {
+        str(item.get("gate")) if isinstance(item, dict) else str(item) for item in (report_data.get("gate_hits") or [])
+    }
+    gates = [
+        {"code": code, "status": "hit" if code in hit_codes else "pass"} for code in ("G1", "G2", "G3", "G4", "G5")
+    ]
     return {
         "report": report_data,
         "results": [result_to_dict(r) for r in results],

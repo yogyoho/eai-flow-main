@@ -852,6 +852,22 @@ async def _gate(task_id: str, state: dict) -> dict:
 # ── aggregate：聚合公式 → 报告草稿 ──
 
 
+# 硬门（G1 凭证伪造 / G2 标识篡改）→ 完整性判 fail；详见详细设计 §5.4 双层判定。
+AUTO_INTEGRITY_HARD_GATES = frozenset({"G1", "G2"})
+
+
+def _auto_integrity(gate_hits: list[dict] | None, evidence_complete: bool) -> str:
+    """报告完整性自动判定：硬门命中 → fail；可评指标证据链全齐 → pass；否则 na。
+
+    na = 证据不足，无法判定（不伪造）；fail/pass 之后仍可经判定接口人工复核改写
+    （未发布前）。真实性按守卫口径跟随：fail/na 时 authenticity 落 na。
+    """
+    for hit in gate_hits or []:
+        if str(hit.get("gate") or "") in AUTO_INTEGRITY_HARD_GATES:
+            return "fail"
+    return "pass" if evidence_complete else "na"
+
+
 @_handler("aggregate")
 async def _aggregate(task_id: str, state: dict) -> dict:
     async with _session() as session:
@@ -990,6 +1006,13 @@ async def _aggregate(task_id: str, state: dict) -> dict:
         evaluable = [i for i in items if i.score is not None]
         evidence_complete = bool(evaluable) and all(i.chain_complete for i in evaluable)
 
+        # 真实性自动判定（PATCH P0 双层判定）：硬门命中 fail、证据链全齐 pass、
+        # 其余 na（不伪造）；完整性非 pass 时真实性按守卫落 na。
+        auto_integrity = _auto_integrity(state.get("gate_hits") or [], evidence_complete)
+        auto_authenticity = None if auto_integrity == "pass" else "na"
+        bundle["integrity_verdict"] = auto_integrity
+        bundle["authenticity_verdict"] = auto_authenticity
+
         status = "draft" if limited else ("in_review" if needs_review else "publishable")
         sampling = (state.get("collect") or {}).get("sampling")
         sampling_coverage = (
@@ -1026,6 +1049,8 @@ async def _aggregate(task_id: str, state: dict) -> dict:
             gate_hits=state.get("gate_hits") or [],
             blocked=gate_hit,
             evidence_complete=evidence_complete,
+            integrity_verdict=auto_integrity,
+            authenticity_verdict=auto_authenticity,
             improvement_plan=result["improvement_plan"],
             explanation=None,
             evidence_bundle_uri=bundle_key,
@@ -1053,6 +1078,7 @@ async def _aggregate(task_id: str, state: dict) -> dict:
             "limited": limited,
             "needs_review": needs_review,
             "gate_hit": gate_hit,
+            "integrity_verdict": auto_integrity,
             "bundle_uri": bundle_key,
         }
 
