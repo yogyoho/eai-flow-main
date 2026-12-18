@@ -250,6 +250,11 @@ export interface NodeItem {
   grade_distribution?: Record<string, number>;
   last_active_at?: string | null;
   token_fingerprint?: string | null;
+  tenant_id?: string | null;
+  data_domain_refs?: string[] | null;
+  isolation_rules?: Record<string, unknown> | null;
+  access_reviewed_at?: string | null;
+  access_reviewed_by?: string | null;
 }
 
 export function useNodes(query: { page: number; pageSize: number; status?: string; keyword?: string }) {
@@ -334,11 +339,36 @@ export function useCreateNode() {
       contact_name?: string;
       contact_email?: string;
       agent_base_url?: string;
+      tenant_id?: string;
+      data_domain_refs?: string[];
+      isolation_rules?: Record<string, unknown>;
     }) => apiPost<{ node?: NodeItem; token?: string; node_token?: string }>(`${API_BASE}/ops/nodes`, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ops-nodes"] });
       void queryClient.invalidateQueries({ queryKey: ["ops-nodes-stats"] });
       void queryClient.invalidateQueries({ queryKey: ["ops-dashboard"] });
+    },
+  });
+}
+
+export function useUpdateNodeIsolation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      nodeId,
+      body,
+    }: {
+      nodeId: string;
+      body: {
+        tenant_id?: string | null;
+        data_domain_refs?: string[];
+        isolation_rules?: Record<string, unknown>;
+        review?: boolean;
+      };
+    }) => apiPost<NodeItem>(`${API_BASE}/ops/nodes/${nodeId}/isolation`, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ops-nodes"] });
+      void queryClient.invalidateQueries({ queryKey: ["ops-node-dashboard"] });
     },
   });
 }

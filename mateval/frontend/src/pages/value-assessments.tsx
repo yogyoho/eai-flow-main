@@ -295,6 +295,7 @@ function CreateAssessmentDialog({ onClose }: { onClose: () => void }) {
   const [reportId, setReportId] = useState("");
   const [scenario, setScenario] = useState<"training" | "trading" | "regulation">("training");
   const [windowMonths, setWindowMonths] = useState("12");
+  const [benchmarkId, setBenchmarkId] = useState("");
   const create = useCreateValueAssessment();
 
   const reports = useEvalReports({ page: 1, pageSize: 100, datasetId: datasetId || undefined, status: "published" });
@@ -324,6 +325,7 @@ function CreateAssessmentDialog({ onClose }: { onClose: () => void }) {
         quality_report_id: reportId,
         scenario,
         window_months: Number(windowMonths) || 12,
+        benchmark_id: benchmarkId.trim() || null,
       },
       {
         onSuccess: () => {
@@ -377,6 +379,16 @@ function CreateAssessmentDialog({ onClose }: { onClose: () => void }) {
             <div className="text-[11px] text-muted-foreground">
               仅列出该数据集已发布、等级 A/B 的报告；报告未发布或等级不足会被后端拒绝。
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">对照实验 ID（可选）</div>
+            <input
+              className="input mono w-full"
+              placeholder="br-2026-12-0091；填写后按已完成贡献标记已验证/预期"
+              value={benchmarkId}
+              onChange={(event) => setBenchmarkId(event.target.value)}
+            />
+            <div className="text-[11px] text-muted-foreground">不填只能出“预期价值”；填写已完成的对照实验后才允许标记为已验证价值。</div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -449,6 +461,9 @@ export function ValueAssessmentDetail() {
             <>
               <Pill tone={statusInfo.tone}>{statusInfo.label}</Pill>
               <Pill tone="main">{scenarioLabel(row.scenario)}</Pill>
+              <Pill tone={row.value_basis === "verified" ? "ok" : "warn"}>
+                {row.value_basis === "verified" ? "已验证价值" : "预期价值"}
+              </Pill>
             </>
           ) : null
         }

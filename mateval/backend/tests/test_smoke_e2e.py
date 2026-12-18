@@ -190,7 +190,7 @@ def test_e2e_register_evaluate_publish(client, h):
         },
         headers=h,
     )
-    assert snap["completeness"] == pytest.approx(0.875)
+    assert snap["completeness"] == pytest.approx(0.8125)  # (7 通用要素 + 6 服务端元数据) / 16
     task = _post(
         client,
         "/api/v1/repro/tasks",

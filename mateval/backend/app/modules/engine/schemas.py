@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class EvalTaskCreate(BaseModel):
@@ -23,6 +23,8 @@ class EvalTaskCreate(BaseModel):
     weight_profile_id: str | None = None
     weight_profile_version: str | None = None
     dict_ver: str | None = None
+    sampling_plan_id: str | None = None
+    sampling_plan_version: str | None = None
     priority: str = "normal"
     callback_url: str | None = None
     idempotency_key: str | None = None
@@ -52,6 +54,57 @@ class TaskBatchCreate(BaseModel):
     weight_profile_version: str | None = None
 
 
+class RecordResultItemIn(BaseModel):
+    """记录级结果单行；A/B 口径字段由服务端派生。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    record_key: str = Field(min_length=1)
+    field_path: str = ""
+    observed: dict[str, Any] | None = None
+    expected: dict[str, Any] | None = None
+    score: float | None = Field(default=None, ge=0, le=1)
+    verdict: Literal["pass", "abnormal", "key_missing", "insufficient"]
+    rule_id: str | None = None
+    rule_version: str | None = None
+    evidence_uri: str | None = None
+    evidence_fingerprint: str | None = None
+
+
+class RecordResultBatchIn(BaseModel):
+    """POST /eval/tasks/{task_id}/records：批量写入记录级结果。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    indicator_id: str = Field(min_length=1)
+    indicator_version: str = Field(min_length=1)
+    source: Literal["pipeline", "manual"] = "pipeline"
+    records: list[RecordResultItemIn] = Field(min_length=1, max_length=10000)
+
+
+class ReportVerdictsIn(BaseModel):
+    """POST /reports/{id}/verdicts：报告双层判定与 PATCH P0 字段（只写新增列）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    file_integrity: Literal["pass", "fail", "na"] | None = None
+    integrity_verdict: Literal["pass", "fail", "na"] | None = None
+    authenticity_verdict: Literal["pass", "fail", "na"] | None = None
+    evidence_sufficiency: Literal["full", "partial", "lacking", "na"] | None = None
+    content_consistency: Literal["consistent", "partial", "inconsistent", "na"] | None = None
+    applicability: dict[str, Any] | None = None
+    clause_refs: list[str] | None = None
+    feature_contribution: dict[str, Any] | None = None
+    llm_report_uri: str | None = None
+
+    @field_validator("clause_refs")
+    @classmethod
+    def _dedupe_clauses(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return list(dict.fromkeys(v.strip() for v in value if v and v.strip()))
+
+
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
@@ -72,6 +125,8 @@ def task_to_dict(task: Any) -> dict:
         "weight_profile_id": task.weight_profile_id,
         "weight_profile_version": task.weight_profile_version,
         "dict_ver": task.dict_ver,
+        "sampling_plan_id": task.sampling_plan_id,
+        "sampling_plan_version": task.sampling_plan_version,
         "priority": task.priority,
         "status": task.status,
         "stage": task.stage,
@@ -148,6 +203,14 @@ def report_to_dict(report: Any) -> dict:
         "coverage": _num(report.coverage),
         "grade": report.grade,
         "limited": bool(report.limited),
+        "key_downgrade": bool(getattr(report, "key_downgrade", False)),
+        "doc_score": _num(report.doc_score),
+        "doc_threshold": 0.6,
+        "sampling_plan_id": report.sampling_plan_id,
+        "sampling_plan_version": report.sampling_plan_version,
+        "sampling_run_id": report.sampling_run_id,
+        "sample_size": report.sample_size,
+        "sampling_coverage": report.sampling_coverage,
         "dim_scores": report.dim_scores or {},
         "gate_hits": report.gate_hits or [],
         "blocked": bool(report.blocked),
@@ -166,4 +229,14 @@ def report_to_dict(report: Any) -> dict:
         "superseded_by": report.superseded_by,
         "proof_seq": int(report.proof_seq) if report.proof_seq else None,
         "created_at": _iso(report.created_at),
+        # PATCH P0：双层判定与条款/特征贡献（历史报告为 NULL）
+        "file_integrity": report.file_integrity,
+        "integrity_verdict": report.integrity_verdict,
+        "authenticity_verdict": report.authenticity_verdict,
+        "evidence_sufficiency": report.evidence_sufficiency,
+        "content_consistency": report.content_consistency,
+        "applicability": report.applicability,
+        "clause_refs": report.clause_refs,
+        "feature_contribution": report.feature_contribution,
+        "llm_report_uri": report.llm_report_uri,
     }

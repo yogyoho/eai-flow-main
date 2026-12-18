@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报告生成留痕 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-28" data-crumb="生成留痕">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="p-05-report-detail.html" aria-label="返回报告详情"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="sparkles" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">报告生成留痕</h2>
+            <span class="pill pill-gray">P-28</span>
+            <span class="pill pill-warn">G2209</span>
+            <span class="pill pill-warn gap-1"><svg data-icon="triangle-alert" class="size-3"></svg>1 段无锚点</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">报告 <span class="mono">rpt-20261215-0042</span> · 特征贡献（SHAP / 置换重要性）+ LLM 报告原文与引用锚点 · 生成于 2026-12-15 10:24</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已开始下载留痕包（含 prompt、原始输出、逐段 diff 与校验清单）" data-toast-type="success"><svg data-icon="download"></svg>导出留痕包</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-regen"><svg data-icon="refresh-cw"></svg>重新生成</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="trending-up" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">+0.092</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">最大正向贡献</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="trending-down" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">−0.038</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">最大负向拖累</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="file-check-2" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3 / 4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">段落锚点覆盖</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">无锚点段落</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="pencil" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">人工修改次数</div></div></div>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span><b>锚点强制</b>：LLM 报告每条结论必须挂条款或指标锚点；无锚点段落高亮提醒复核，未标注不得对外发布。</span>
+        <span class="ml-auto shrink-0"><button class="btn btn-ghost btn-sm h-6 px-1.5 text-[12px] text-warn-700" data-toast="原型：已在正文中定位到 1 处无锚点段落（§3）" data-toast-type="warning">定位无锚点</button></span>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 特征贡献 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">特征贡献</span>
+              <span class="text-[11px] text-muted-foreground">对总分的影响（SHAP 均值 | 置换重要性排序）</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">top 8 / 23</span>
+            </div>
+            <div class="p-4">
+              <div class="space-y-3">
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="Q3 关键字段完整性">Q3 关键字段完整性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:92%"></div></div><span class="text-right tabular-nums">+0.092</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="TRU-03 存证完整性">TRU-03 存证完整性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:74%"></div></div><span class="text-right tabular-nums">+0.074</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="AIU-01 AI 生成检测">AIU-01 AI 生成检测</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:61%"></div></div><span class="text-right tabular-nums">+0.061</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="REL-03 取值范围">REL-03 取值范围</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:44%"></div></div><span class="text-right tabular-nums">+0.044</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="REP-02 复现要素完备">REP-02 复现要素完备</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:38%"></div></div><span class="text-right tabular-nums text-warn-700">−0.038</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="DOC-02 内容特征">DOC-02 内容特征</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:33%"></div></div><span class="text-right tabular-nums text-warn-700">−0.033</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="TRU-09 原始记录">TRU-09 原始记录</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:21%"></div></div><span class="text-right tabular-nums text-warn-700">−0.021</span></div>
+                <div class="grid grid-cols-[180px_1fr_64px] items-center gap-3 text-[13px]"><span class="mono truncate" title="GEN-03 生成声明">GEN-03 生成声明</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-gray-300" style="width:12%"></div></div><span class="text-right tabular-nums text-muted-foreground">N/A</span></div>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-[11px] text-muted-foreground">
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#4f46e5"></span>正向贡献</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#d97706"></span>负向拖累</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#d1d5db"></span>不可评（不参与归一化）</span>
+                <span class="flex-1"></span>
+                <span>重要性为 5 次重算均值 · <span class="mono">shap@0.46 + permutation</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 特征明细 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="table-properties" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">特征明细</span>
+              <span class="text-[11px] text-muted-foreground">可下钻到指标卡与证据</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">6 项</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[140px]">特征</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">重要性</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">方向</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">对应指标</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[220px]">说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap font-medium">关键字段完整性</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.092</td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正向</span></td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline mono">REL-02</span></td><td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="单位与量纲齐备率提升，带动总分上升">单位与量纲齐备率提升，带动总分上升</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap font-medium">存证完整性</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.074</td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正向</span></td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline mono">TRU-03</span></td><td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="18,422 个叶子节点证据全部匹配存证链">18,422 个叶子节点证据全部匹配存证链</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap font-medium">AI 生成检测</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.061</td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">正向</span></td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline mono">AIU-01</span></td><td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="未检出生成样本，占比 0.4%">未检出生成样本，占比 0.4%</span></td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/60"><td class="px-3 py-2 align-middle whitespace-nowrap font-medium">复现要素完备率</td><td class="px-3 py-2 text-right align-middle tabular-nums text-warn-700">−0.038</td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">负向</span></td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline mono">REP-02</span></td><td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="执行命令缺失，完备率 0.72">执行命令缺失，完备率 0.72</span></td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/60"><td class="px-3 py-2 align-middle whitespace-nowrap font-medium">文档内容特征</td><td class="px-3 py-2 text-right align-middle tabular-nums text-warn-700">−0.033</td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">负向</span></td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline mono">DOC-02</span></td><td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="证据不足 1 项（实验记录扫描件缺页）">证据不足 1 项（实验记录扫描件缺页）</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap font-medium">生成声明一致性</td><td class="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">N/A</td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">不可评</span></td><td class="px-3 py-2 align-middle whitespace-nowrap"><span class="badge badge-outline mono">GEN-03</span></td><td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="未提交生成声明，按规则不计权">未提交生成声明，按规则不计权</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>重要性为 5 次重算均值，方法 <span class="mono">shap@0.46 + permutation</span>；不可评项不参与归一化。</span>
+            </div>
+          </div>
+
+          <!-- LLM 报告原文与锚点 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="bot" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">LLM 报告原文与锚点</span>
+              <span class="text-[11px] text-muted-foreground">每条结论必须挂条款或指标锚点</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">1 段无锚点</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[13px] text-main-600" data-toast="原型：切换正文锚点标记显示" data-toast-type="info"><svg data-icon="eye"></svg>锚点标记</button>
+            </div>
+            <div class="space-y-4 p-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[13px] font-semibold">§1 总体结论</span>
+                  <span class="flex-1"></span>
+                  <span class="text-[11px] text-muted-foreground">锚点</span>
+                  <span class="badge badge-outline mono">REL-02</span>
+                  <span class="badge badge-outline mono">TRU-03</span>
+                </div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-gray-800">该数据集综合可信度 0.812（B 级，置信度 0.87）。关键字段完整性 0.9669、存证完整性 0.9333，构成主要正向贡献；DOC 与 REP 维度为主要拖累项，建议补充原始记录与复现执行命令后再申请复评。</p>
+              </div>
+              <div class="border-t border-border pt-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[13px] font-semibold">§2 证据链说明</span>
+                  <span class="flex-1"></span>
+                  <span class="text-[11px] text-muted-foreground">锚点</span>
+                  <span class="badge badge-outline mono">TRU-04</span>
+                  <span class="badge badge-outline">条款 TC609-T3</span>
+                </div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-gray-800">数据集已存证并完成 4 项分项校验，其中文件哈希、签名、时间戳通过，版本关系因 3 条处理边缺 <span class="mono">proof_uri</span> 判为部分通过；该缺失已列入治理任务 GOV-2026-12-0188。</p>
+              </div>
+              <div class="rounded-lg border border-warn-700/30 bg-warn-50 p-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[13px] font-semibold">§3 适用建议</span>
+                  <span class="flex-1"></span>
+                  <span class="pill pill-warn gap-1"><svg data-icon="triangle-alert" class="size-3"></svg>无锚点</span>
+                </div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-gray-800">该数据集适用于大多数钢铁材料的性能预测任务，也可用于跨牌号的迁移学习，建议优先在内部研发场景使用。</p>
+                <div class="mt-1.5 text-[11px] text-warn-700">该段未挂任何条款或指标锚点，且「大多数」「跨牌号迁移」超出报告适用条件，需人工复核或删除。</div>
+              </div>
+              <div class="border-t border-border pt-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[13px] font-semibold">§4 整改建议</span>
+                  <span class="flex-1"></span>
+                  <span class="text-[11px] text-muted-foreground">锚点</span>
+                  <span class="badge badge-outline mono">DOC-02</span>
+                  <span class="badge badge-outline mono">REP-02</span>
+                  <span class="badge badge-outline">条款 TC609-D2</span>
+                </div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-gray-800">建议补齐实验记录扫描件 p.12–p.14 与 VASP 执行命令，并补录 3 条处理边存证；整改完成后可发起定向复算（DOC、REP 两维），预计总分可提升 0.03–0.05。</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="sparkles" class="size-3.5 shrink-0"></svg>
+              <span>含「预计提升」等预测性表述，须标注为模型推断而非事实结论。</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[11px] text-main-600" data-open="dlg-regen">重新生成（附锚点约束）</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="fingerprint-pattern" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">生成元信息</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">已留痕</span>
+            </div>
+            <div class="p-4">
+              <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+                <dt>报告编号</dt><dd class="mono">rpt-20261215-0042</dd>
+                <dt>生成模型</dt><dd class="mono">llm-report@1.4</dd>
+                <dt>提示词版本</dt><dd class="mono">prompt-report@2.2</dd>
+                <dt>温度 / 种子</dt><dd class="mono">0.2 / 20261215</dd>
+                <dt>生成时间</dt><dd class="mono">2026-12-15 10:24</dd>
+                <dt>输入快照</dt><dd class="mono">eval-ctx-0042-v3</dd>
+                <dt>输出指纹</dt><dd class="mono flex items-center gap-1">sha256:0e18…9f2c<button class="btn btn-ghost btn-text" data-copy="sha256:0e18c4b7a95d02e6f81c3b4a7d90e2f5c61b8a34d7e0f92c5b18a6d3f4e09f2c">复制</button></dd>
+              </dl>
+            </div>
+            <div class="border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">元信息与输出指纹随报告一同存证，发布后只读。</div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="pencil" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">人工修改记录</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">2 次</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="flex items-start gap-3 px-4 py-2.5">
+                <span class="mono shrink-0 text-gray-500">10:31</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px]">结论段：补充适用条件限制</div>
+                  <div class="mt-0.5 text-[11px] text-muted-foreground">陈立 · 修改前已挂锚点，仅收敛表述范围</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 px-4 py-2.5">
+                <span class="mono shrink-0 text-gray-500">10:29</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px]">解释段：修正「来源 A」表述</div>
+                  <div class="mt-0.5 text-[11px] text-muted-foreground">陈立 · 改为「西部材料节点」</div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>逐段 diff 可在留痕包中查看；人工修改不改变 LLM 原始输出指纹。</span>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="lock" class="size-4"></svg>
+            <span><b>发布后留痕只读</b><br />重新生成会创建新的输出指纹，旧留痕原样保留；报告分数与指标结果不因重生成而改变。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：重新生成 -->
+<div class="dialog" id="dlg-regen" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-regen-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-regen-title">重新生成报告文本</div>
+      <div class="dialog-description">生成新的输出指纹并保留旧留痕；仅替换解释文本，不改分数与指标结果。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">提示词版本</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">prompt-report@2.3（强锚点约束）</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+        <div class="space-y-1.5"><div class="label text-[13px]">温度</div><input class="input tabular-nums" value="0.2" /></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">约束</div>
+        <textarea class="input h-28 w-full resize-none py-1.5">每条结论必须挂至少一个指标或条款锚点；禁止使用「大多数」「跨牌号」等超出适用条件的表述；预测性内容须标注为模型推断。</textarea>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>重新生成不改变报告分数与指标结果，仅替换解释文本；发布后需重新签署。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="重新生成已提交，将生成新的输出指纹（sha256:…）" data-toast-type="success"><svg data-icon="refresh-cw"></svg>重新生成</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

@@ -35,12 +35,21 @@ from app.common.outbox import enqueue as outbox_enqueue
 from app.models.eval import MevEvalReport
 from app.models.lineage import MevCredential, MevDataset, MevNodeRegistry
 from app.models.meta import MevConfigProfile
-from app.models.value import MevEnablementFeedback, MevUsageEvent, MevValueAssessment, MevValueBenchmark
+from app.models.value import (
+    MevEnablementFeedback,
+    MevUsageEvent,
+    MevValueAssessment,
+    MevValueBenchmark,
+    MevValueBenchmarkRun,
+    MevValueContribution,
+)
 from app.modules.notify.service import emit as notify_emit
 
 DISCLAIMER = "参考值，不作为唯一交易定价依据"
 NEUTRAL_NOTE = "无数据源，默认中性"
 DIMENSIONS = ("scarcity", "demand", "coverage", "reuse", "enablement", "rights", "economy")
+# 配置侧历史键 → 计算侧维度键
+_WEIGHT_ALIASES = {"rights": "rights_clarity", "economy": "econ_ref"}
 DIMENSION_LABELS = {
     "scarcity": "稀缺性",
     "demand": "需求热度",
@@ -127,12 +136,22 @@ def _equal_weights() -> dict[str, float]:
 
 
 def _normalize_weights(raw: Any) -> dict[str, float] | None:
-    """配置 payload → 归一化权重（和为 1）；缺维记 0；非法返回 None。"""
+    """配置 payload → 归一化权重（和为 1）；缺维补 0；非法返回 None。
+
+    配置侧历史键 `rights_clarity / econ_ref` 映射到计算侧 `rights / economy`，
+    否则权益与经济两维会被静默置 0 并把其余维度重新归一。
+    """
     if not isinstance(raw, dict):
         return None
     weights: dict[str, float] = {}
     for dim in DIMENSIONS:
-        v = raw.get(dim, 0)
+        v = raw.get(dim)
+        if v is None:
+            alias = _WEIGHT_ALIASES.get(dim)
+            if alias and alias in raw:
+                v = raw[alias]
+        if v is None:
+            v = 0
         if isinstance(v, bool) or not isinstance(v, (int, float, str, Decimal)):
             return None
         try:
@@ -376,10 +395,60 @@ async def create_assessment(session: AsyncSession, ctx: RequestContext, req: Any
     peer_rank = bench.rank if bench is not None else None
     peer_total = bench.total if bench is not None else None
 
+    benchmark_id = getattr(req, "benchmark_id", None)
+    benchmark_contributions: list[dict[str, Any]] = []
+    value_basis = "expected"
+    if benchmark_id:
+        run = await session.get(MevValueBenchmarkRun, benchmark_id)
+        if run is None or run.dataset_id != dataset.dataset_id:
+            raise biz(MODULE_VAL, 422, 5, "对照实验不存在或不属于该数据集", [{"field": "benchmark_id"}])
+        if run.status != "completed":
+            raise biz(MODULE_VAL, 422, 6, "对照实验尚未完成，不能标记为已验证价值", [{"field": "benchmark_id"}])
+        contributions = (
+            (
+                await session.execute(
+                    select(MevValueContribution)
+                    .where(MevValueContribution.benchmark_id == benchmark_id)
+                    .order_by(MevValueContribution.created_at.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not contributions:
+            raise biz(MODULE_VAL, 422, 7, "对照实验没有贡献记录，不能标记为已验证价值", [{"field": "benchmark_id"}])
+        benchmark_contributions = [
+            {
+                "metric": item.metric,
+                "direction": item.direction,
+                "net_contribution": _jsonable(item.net_contribution),
+                "ci_low": _jsonable(item.ci_low),
+                "ci_high": _jsonable(item.ci_high),
+                "conclusion": item.conclusion,
+                "verified": bool(item.verified),
+            }
+            for item in contributions
+        ]
+        value_basis = "verified" if any(item.verified for item in contributions) else "expected"
+        low_confidence = low_confidence or not any(item.verified for item in contributions)
+        attribution.append(
+            {
+                "dimension": "benchmark",
+                "label": "对照实验贡献",
+                "weight": None,
+                "score": None,
+                "contribution": None,
+                "note": f"对照实验 {benchmark_id}：{value_basis}",
+                "evidence": benchmark_contributions,
+            }
+        )
+
     assess = MevValueAssessment(
         assess_id=f"mev.valueassess.{uuid.uuid4()}",
         dataset_id=dataset.dataset_id,
         quality_report_id=report.report_id,
+        benchmark_id=benchmark_id,
+        value_basis=value_basis,
         quality_score=report.total_score,
         quality_grade=report.grade,
         scenario=req.scenario,
@@ -440,7 +509,14 @@ async def create_assessment(session: AsyncSession, ctx: RequestContext, req: Any
         link=f"#/value/assessments/{assess.assess_id}",
     )
     await session.commit()
-    return dump(assess, {"disclaimer": DISCLAIMER, "cohort_effective": peer_cohort})
+    return dump(
+        assess,
+        {
+            "disclaimer": DISCLAIMER,
+            "cohort_effective": peer_cohort,
+            "benchmark_contributions": benchmark_contributions,
+        },
+    )
 
 
 def _peer_cohort(dataset: MevDataset) -> str:
@@ -682,3 +758,107 @@ async def ingest_enablement_feedback(session: AsyncSession, req: Any) -> dict[st
     await session.flush()
     await session.commit()
     return {"id": row.id, "deduplicated": False}
+
+
+# ── P-23 权重影响预演 ────────────────────────────────────────────────────────
+
+DEFAULT_VALUE_THRESHOLDS = {"A": 0.85, "B": 0.72, "C": 0.60, "D": 0.0}
+GRADE_ORDER = {"A": 4, "B": 3, "C": 2, "D": 1}
+PREVIEW_LIMIT = 500
+
+
+def _parse_thresholds(raw: Any) -> dict[str, float]:
+    thresholds = dict(DEFAULT_VALUE_THRESHOLDS)
+    if raw:
+        if not isinstance(raw, dict):
+            raise biz(MODULE_VAL, 422, 53, "分级门槛必须是对象", [{"field": "thresholds"}])
+        for grade in ("A", "B", "C", "D"):
+            if raw.get(grade) is None:
+                continue
+            try:
+                value = float(raw[grade])
+            except (TypeError, ValueError):
+                raise biz(MODULE_VAL, 422, 53, f"{grade} 级门槛非法", [{"field": f"thresholds.{grade}"}]) from None
+            if value < 0 or value > 1:
+                raise biz(MODULE_VAL, 422, 53, f"{grade} 级门槛必须在 [0,1]", [{"field": f"thresholds.{grade}"}])
+            thresholds[grade] = value
+    if not (thresholds["D"] <= thresholds["C"] < thresholds["B"] < thresholds["A"]):
+        raise biz(MODULE_VAL, 422, 53, "分级门槛必须满足 D ≤ C < B < A", [{"field": "thresholds"}])
+    return thresholds
+
+
+def _value_grade(score01: float, thresholds: dict[str, float]) -> str:
+    if score01 >= thresholds["A"]:
+        return "A"
+    if score01 >= thresholds["B"]:
+        return "B"
+    if score01 >= thresholds["C"]:
+        return "C"
+    return "D"
+
+
+async def preview_weights(
+    session: AsyncSession,
+    *,
+    weights: Any,
+    thresholds: Any = None,
+    scenario: str | None = None,
+) -> dict[str, Any]:
+    """按新权重重算历史评估，输出等级变化比例；无历史评估时 sample_size=0。"""
+    normalized = _normalize_weights(weights)
+    if normalized is None:
+        raise biz(MODULE_VAL, 422, 53, "七维权重非法：需为 [0,1] 且和大于 0", [{"field": "weights"}])
+    parsed_thresholds = _parse_thresholds(thresholds)
+    conds = [MevValueAssessment.status == "succeeded", MevValueAssessment.dims.is_not(None)]
+    if scenario:
+        conds.append(MevValueAssessment.scenario == scenario)
+    rows = (
+        (
+            await session.execute(
+                select(MevValueAssessment)
+                .where(*conds)
+                .order_by(MevValueAssessment.created_at.desc())
+                .limit(PREVIEW_LIMIT)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    old_counts = {grade: 0 for grade in GRADE_ORDER}
+    new_counts = {grade: 0 for grade in GRADE_ORDER}
+    changed = upgrades = downgrades = 0
+    sample_size = 0
+    for row in rows:
+        dims = row.dims or {}
+        if not isinstance(dims, dict) or not any(float(dims.get(dim) or 0) > 0 for dim in DIMENSIONS):
+            continue
+        if row.value_score is None:
+            continue
+        q = GRADE_Q.get(row.quality_grade or "", 0.5)
+        new_score = 100.0 * sum(normalized[d] * float(dims.get(d) or 0) for d in DIMENSIONS) * q
+        old_grade = _value_grade(float(row.value_score) / 100.0, parsed_thresholds)
+        new_grade = _value_grade(new_score / 100.0, parsed_thresholds)
+        sample_size += 1
+        old_counts[old_grade] += 1
+        new_counts[new_grade] += 1
+        if old_grade != new_grade:
+            changed += 1
+            if GRADE_ORDER[new_grade] > GRADE_ORDER[old_grade]:
+                upgrades += 1
+            else:
+                downgrades += 1
+    change_ratio = round(changed / sample_size, 4) if sample_size else 0.0
+    return {
+        "weights": normalized,
+        "thresholds": parsed_thresholds,
+        "scenario": scenario,
+        "sample_size": sample_size,
+        "changed": changed,
+        "upgrades": upgrades,
+        "downgrades": downgrades,
+        "change_ratio": change_ratio,
+        "old_counts": old_counts,
+        "new_counts": new_counts,
+        "requires_reason": change_ratio > 0.2,
+        "note": "无历史评估样本，未计算等级变化" if sample_size == 0 else None,
+    }

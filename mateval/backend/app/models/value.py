@@ -16,6 +16,8 @@ class MevValueAssessment(Base):
     assess_id = sa.Column(sa.Text, primary_key=True)
     dataset_id = sa.Column(sa.Text, sa.ForeignKey("mev_dataset.dataset_id"), nullable=False)
     quality_report_id = sa.Column(sa.Text, sa.ForeignKey("mev_eval_report.report_id"), nullable=False)
+    benchmark_id = sa.Column(sa.Text)  # P-24～P-26：已验证价值引用的对照实验
+    value_basis = sa.Column(sa.Text, nullable=False, server_default="expected")  # expected / verified
     quality_score = sa.Column(sa.Numeric(6, 4), nullable=False)
     quality_grade = sa.Column(sa.Text, nullable=False)
     scenario = sa.Column(sa.Text, nullable=False)
@@ -44,6 +46,7 @@ class MevValueAssessment(Base):
             name="fk_value_weight_profile",
         ),
         sa.CheckConstraint("scenario IN ('training','trading','regulation')", name="ck_value_scenario"),
+        sa.CheckConstraint("value_basis IN ('expected','verified')", name="ck_value_basis"),
         sa.CheckConstraint("status IN ('pending','running','succeeded','failed','cancelled')", name="ck_value_status"),
         sa.CheckConstraint("value_score IS NULL OR value_score BETWEEN 0 AND 100", name="ck_value_score"),
         sa.Index("idx_value_dataset", "dataset_id", sa.text("created_at DESC")),
@@ -88,6 +91,97 @@ class MevUsageEvent(Base):
         sa.CheckConstraint("event_type IN ('download','view','cite','reuse','train_job')", name="ck_usage_type"),
         sa.CheckConstraint("event_count >= 0", name="ck_usage_count"),
         sa.Index("idx_usage_ds_date", "dataset_id", "occurred_date"),
+    )
+
+
+class MevValueBenchmarkRun(Base):
+    """P-24 四臂对照实验：四要素强制约束；一致性预检由服务端计算。"""
+
+    __tablename__ = "mev_value_benchmark_run"
+
+    benchmark_id = sa.Column(sa.Text, primary_key=True)
+    dataset_id = sa.Column(sa.Text, sa.ForeignKey("mev_dataset.dataset_id"), nullable=False)
+    scenario = sa.Column(sa.Text, nullable=False)
+    reference_model = sa.Column(sa.Text, nullable=False)
+    test_split_id = sa.Column(sa.Text, nullable=False)
+    test_split_frozen = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    test_split_note = sa.Column(sa.Text)
+    train_pipeline = sa.Column(sa.Text, nullable=False)
+    budget = sa.Column(sa.JSON, nullable=False, default=dict)
+    arms = sa.Column(sa.JSON, nullable=False, default=dict)
+    repeat_cnt = sa.Column(sa.Integer, nullable=False, server_default=sa.text("1"))
+    random_seed = sa.Column(sa.Text, nullable=False)
+    metrics = sa.Column(sa.JSON, nullable=False, default=list)
+    check_result = sa.Column(sa.JSON, nullable=False, default=dict)
+    status = sa.Column(sa.Text, nullable=False, server_default="draft")
+    created_by = sa.Column(sa.Uuid)
+    created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+    started_at = sa.Column(sa.DateTime(timezone=True))
+    completed_at = sa.Column(sa.DateTime(timezone=True))
+
+    __table_args__ = (
+        sa.CheckConstraint("scenario IN ('training','trading','regulation')", name="ck_bench_run_scenario"),
+        sa.CheckConstraint(
+            "status IN ('draft','checked','running','completed','rejected')", name="ck_bench_run_status"
+        ),
+        sa.CheckConstraint("repeat_cnt >= 1", name="ck_bench_run_repeat"),
+        sa.Index("idx_bench_run_dataset", "dataset_id", sa.text("created_at DESC")),
+        sa.Index("idx_bench_run_status", "status"),
+    )
+
+
+class MevValueContribution(Base):
+    """P-25 贡献记录：只追加；净贡献 = after − same_size_ctrl。"""
+
+    __tablename__ = "mev_value_contribution"
+
+    contribution_id = sa.Column(sa.Text, primary_key=True)
+    benchmark_id = sa.Column(sa.Text, sa.ForeignKey("mev_value_benchmark_run.benchmark_id"), nullable=False)
+    dataset_id = sa.Column(sa.Text, nullable=False)
+    metric = sa.Column(sa.Text, nullable=False)
+    direction = sa.Column(sa.Text, nullable=False)
+    before = sa.Column(sa.Numeric(12, 6))
+    after = sa.Column(sa.Numeric(12, 6))
+    same_size_ctrl = sa.Column(sa.Numeric(12, 6))
+    quality_ctrl = sa.Column(sa.Numeric(12, 6))
+    delta = sa.Column(sa.Numeric(12, 6))
+    net_contribution = sa.Column(sa.Numeric(12, 6))
+    ci_low = sa.Column(sa.Numeric(12, 6))
+    ci_high = sa.Column(sa.Numeric(12, 6))
+    conclusion = sa.Column(sa.Text, nullable=False)
+    verified = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (
+        sa.UniqueConstraint("benchmark_id", "metric", name="uk_contribution_metric"),
+        sa.CheckConstraint("direction IN ('lower_better','higher_better')", name="ck_contribution_direction"),
+        sa.CheckConstraint(
+            "conclusion IN ('confirmed','uncertain','expected','stable','coverage_added')",
+            name="ck_contribution_conclusion",
+        ),
+        sa.Index("idx_contribution_dataset", "dataset_id", sa.text("created_at DESC")),
+    )
+
+
+class MevValueRerunStat(Base):
+    """P-26 价值评估重跑统计：异常运行保留但排除出均值与一致率。"""
+
+    __tablename__ = "mev_value_rerun_stat"
+
+    rerun_id = sa.Column(sa.Text, primary_key=True)
+    assess_id = sa.Column(sa.Text, sa.ForeignKey("mev_value_assessment.assess_id"), nullable=False)
+    run_no = sa.Column(sa.Integer, nullable=False)
+    value_score = sa.Column(sa.Numeric(6, 4), nullable=False)
+    grade = sa.Column(sa.Text, nullable=False)
+    outlier = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    excluded_reason = sa.Column(sa.Text)
+    run_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (
+        sa.UniqueConstraint("assess_id", "run_no", name="uk_rerun_assess_run"),
+        sa.CheckConstraint("grade IN ('A','B','C','D')", name="ck_rerun_grade"),
+        sa.CheckConstraint("run_no >= 1", name="ck_rerun_run_no"),
+        sa.Index("idx_rerun_assess", "assess_id", sa.text("run_at DESC")),
     )
 
 

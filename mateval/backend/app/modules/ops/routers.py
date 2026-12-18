@@ -313,6 +313,16 @@ async def create_node(
     return created(await service.create_node(session, ctx, body), "节点已注册")
 
 
+@router.post("/nodes/{node_id}/isolation")
+async def update_node_isolation(
+    node_id: str,
+    body: schemas.NodeIsolationIn,
+    ctx: RequestContext = Depends(require("mateval:ops")),
+    session: AsyncSession = Depends(get_db),
+):
+    return ok(await service.update_node_isolation(session, ctx, node_id, body), "隔离规则已保存")
+
+
 @router.get("/nodes/{node_id}/dashboard")
 async def node_dashboard(
     request: Request,

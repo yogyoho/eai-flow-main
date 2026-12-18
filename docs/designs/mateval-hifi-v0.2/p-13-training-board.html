@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>训练与推理任务看板 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-13" data-crumb="任务队列">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="cpu" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">训练与推理任务看板</h2>
+            <span class="pill pill-gray">P-13</span>
+            <span class="pill pill-warn">G1207</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">模型服务 / 任务队列 · GPU 配额 · 失败重试 · 产物指纹登记</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已刷新队列，统计截止 2026-12-15 10:20" data-toast-type="info"><svg data-icon="refresh-cw"></svg>刷新</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-new-task"><svg data-icon="plus"></svg>新建训练任务</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="play" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">运行中</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="clock" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">7</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">排队（超配额）</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">82%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">GPU 利用率 · A100 池</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">今日失败</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="file-check-2" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">92%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">产物指纹登记率</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 筛选卡 -->
+          <div class="rounded-lg border border-border bg-card px-4 py-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[13px] text-muted-foreground">类型：</span>
+              <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+              <span class="text-[13px] text-muted-foreground">状态：</span>
+              <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+              <span class="text-[13px] text-muted-foreground">模型：</span>
+              <button class="select-trigger w-[180px]"><span class="select-value text-[13px]">全部模型</span><svg data-icon="chevron-down"></svg></button>
+              <input class="input w-[200px]" placeholder="任务号 / 数据集标识" />
+              <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+              <button class="btn btn-outline h-8">重置</button>
+              <span class="ml-auto pill pill-warn gap-1"><svg data-icon="triangle-alert" class="size-3"></svg>配额已满 · 新任务将排队</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span class="text-[11px] text-muted-foreground">任务按提交时间排序，运行中优先；排队任务在配额释放后自动启动，不静默降级资源。</span>
+              <div class="ml-auto flex items-center gap-2"><button class="btn btn-outline btn-sm" data-toast="已导出任务队列 CSV（6 条）" data-toast-type="success"><svg data-icon="download"></svg>导出队列</button></div>
+            </div>
+          </div>
+
+          <!-- 任务队列 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <div class="text-[13px] font-semibold">任务队列</div>
+              <span class="text-[12px] text-muted-foreground">今日 21 条 · 展示最近 6 条</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">调度器 mat-train-sched@1.4</span>
+            </div>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600">全部<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">21</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">运行中<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">4</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">排队<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">7</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">失败<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">2</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground">已完成<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">12</span></button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">任务</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">类型</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">模型 / 数据集</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">GPU</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">耗时</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">产物指纹</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">tr-2026-1201</div><div class="text-[11px] text-muted-foreground">2026-12-15 06:56</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">训练</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div>mpformer-base@3.1.1</div><div class="mono text-gray-500">urn:mat:ds:steel:0042</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><span class="pill pill-main">运行中</span><span class="text-[11px] tabular-nums text-muted-foreground">64%</span></div><div class="mt-1 h-1 w-[72px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:64%"></div></div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">8</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">3h 24m</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">待登记</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-log">日志</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">tr-2026-1202</div><div class="text-[11px] text-muted-foreground">2026-12-15 08:28</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">训练</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div>mpformer-large@2.8.3</div><div class="mono text-gray-500">urn:mat:ds:steel:0039</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="flex items-center gap-2"><span class="pill pill-main">运行中</span><span class="text-[11px] tabular-nums text-muted-foreground">41%</span></div><div class="mt-1 h-1 w-[72px] overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:41%"></div></div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">16</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">1h 52m</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">待登记</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-log">日志</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-error-50/60">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">tr-2026-1198</div><div class="text-[11px] text-muted-foreground">2026-12-15 05:30</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">训练</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div>mpformer-base@3.1.0</div><div class="mono text-gray-500">urn:mat:ds:steel:0042</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">失败</span><div class="mt-1 text-[11px] text-error-700">CUDA OOM · 已重试 1 次</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">8</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">0h 42m</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">—</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-error-50/60"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="已提交重试：显存上限 80 GB，batch 保持 64" data-toast-type="success">重试</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/60">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">tr-2026-1203</div><div class="text-[11px] text-muted-foreground">2026-12-15 09:48</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">训练</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div>mpformer-base@3.1.1</div><div class="mono text-gray-500">urn:mat:ds:steel:0051</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">排队</span><div class="mt-1 text-[11px] text-warn-700">等待 GPU 配额 · 预计 40 min</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">8</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground">—</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-warn-50/60"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text-danger" data-toast="已取消排队任务 tr-2026-1203，配额占位已释放" data-toast-type="warning">取消</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">inf-2026-0912</div><div class="text-[11px] text-muted-foreground">2026-12-14 21:02</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">推理</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div>mpformer-base@3.1.0</div><div class="mono text-gray-500">batch 500 · 表格</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已完成</span><div class="mt-1 text-[11px] text-muted-foreground">500 / 500 条</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">2</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">0h 18m</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">sha256:c4f1…7d2e</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="原型：打开推理结果明细（500 条）" data-toast-type="info">结果</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="mono font-medium">tr-2026-1190</div><div class="text-[11px] text-muted-foreground">2026-12-14 13:14</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">训练</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div>mpformer-base@3.1.0</div><div class="mono text-gray-500">urn:mat:ds:steel:0042</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已完成</span><div class="mt-1 text-[11px] text-muted-foreground">val_mae 0.081</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">8</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">4h 06m</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-copy="sha256:71ab5c9e41d0a3b7c62f8e1d54a9b0c37e28f6a4d1b95c0e73af2861d4b0c53">sha256:71ab…0c53</button></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="p-27-model-registry.html">注册模型</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>运行 4 · 排队 7 · 今日完成 12</span>
+              <span class="flex-1"></span>
+              <span>产物未登记指纹的模型在下游模型选择器中不可见</span>
+            </div>
+          </div>
+
+          <!-- 失败与重试 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="refresh-cw" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">失败与重试</span>
+              <span class="text-[11px] text-muted-foreground">重试沿用原任务快照，不改变数据集与超参版本</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">2 条</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">任务</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[240px]">失败原因</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">重试次数</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">最后尝试</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">tr-2026-1198</td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="CUDA OOM：batch 调大后显存不足（80 GB 上限）">CUDA OOM：batch 调大后显存不足（80 GB 上限）</span></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">1</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-12-15 09:12</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-toast="已提交重试（batch 调回 64，显存上限 80 GB）" data-toast-type="success">重试</button></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">tr-2026-1187</td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="数据集指纹与注册不一致（42201），已阻断且不自动重试">数据集指纹与注册不一致（42201），已阻断且不自动重试</span></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-12-14 22:40</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-go="p-01-dataset-register.html">核对指纹</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>OOM、节点掉线等环境失败可自动重试；指纹不一致、数据集被冻结等数据侧失败必须人工核对，最多重试 3 次。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="cpu" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">GPU 配额</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">已满</span>
+            </div>
+            <div class="space-y-3 p-4">
+              <div>
+                <div class="flex items-center justify-between text-[12px]"><span class="text-muted-foreground">A100 池</span><span class="tabular-nums">32 / 32</span></div>
+                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:100%"></div></div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-[12px]"><span class="text-muted-foreground">V100 池</span><span class="tabular-nums">12 / 16</span></div>
+                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:75%"></div></div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-[12px]"><span class="text-muted-foreground">CPU 推理池</span><span class="tabular-nums">40 / 64 核</span></div>
+                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:62.5%"></div></div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="mt-px size-3.5 shrink-0"></svg>
+              <span>超配额任务进入排队并提示预计等待；不会静默降级资源。</span>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="activity" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">资源消耗（今日）</span>
+              <span class="flex-1"></span>
+              <span class="text-[11px] text-muted-foreground">截至 10:20</span>
+            </div>
+            <div class="p-4">
+              <dl class="desc-grid grid-cols-[104px_minmax(0,1fr)]">
+                <dt>GPU·h</dt><dd class="tabular-nums">184.2</dd>
+                <dt>平均排队时长</dt><dd class="tabular-nums">26 min</dd>
+                <dt>失败率</dt><dd class="tabular-nums">4.1%</dd>
+                <dt>产物登记率</dt><dd class="tabular-nums">92%</dd>
+              </dl>
+              <div class="mt-3 border-t border-border pt-3">
+                <div class="mb-1 flex items-center justify-between text-[11px] text-muted-foreground"><span>近 7 日 GPU·h</span><span class="tabular-nums">412.6</span></div>
+                <svg viewBox="0 0 120 32" class="h-8 w-full" role="img" aria-label="近 7 日 GPU 小时趋势"><polyline class="stroke-main-600" stroke-width="2" fill="none" points="0,25 20,21 40,23 60,15 80,17 100,9 120,11"></polyline></svg>
+                <div class="mt-1 flex items-center justify-between text-[10.5px] text-gray-500"><span>12-09</span><span>12-15</span></div>
+              </div>
+              <div class="mt-3">
+                <div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:92%"></div></div>
+                <div class="mt-1.5 text-[11px] text-muted-foreground">产物登记率 92% · 目标 100%，未登记产物不可被注册引用。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-check-2" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">产物登记</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">1 待登记</span>
+            </div>
+            <div class="flex items-center gap-3 px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <div class="mono text-[13px] font-medium">tr-2026-1190</div>
+                <div class="text-[11px] text-muted-foreground">mpformer-base@3.1.0 · 2026-12-14 17:20 完成</div>
+                <div class="mono mt-0.5 text-gray-500">sha256:71ab…0c53</div>
+              </div>
+              <button class="btn btn-outline btn-sm" data-open="dlg-artifact"><svg data-icon="fingerprint-pattern"></svg>登记</button>
+            </div>
+            <div class="border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">指纹为产物内容的 SHA-256，登记后不可修改；重训请新建任务。</div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="triangle-alert" class="size-4"></svg>
+            <span><b>产物指纹是下游准入条件</b><br />训练完成后必须登记 <span class="mono">model_artifact.fingerprint</span>，否则模型注册与评估都无法选择该产物。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：新建训练任务 -->
+<div class="dialog" id="dlg-new-task" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-new-task-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-new-task-title">新建训练任务</div>
+      <div class="dialog-description">提交后按 GPU 配额调度；任务锁定数据集版本与超参快照，重跑需新建任务。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">训练数据集<span class="text-error-700">*</span></div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">urn:mat:ds:steel:0042 · v6（已冻结）</span><svg data-icon="chevron-down"></svg></button>
+        <div class="text-[11px] text-muted-foreground">仅可选择已冻结版本；未冻结数据集在训练入口不可见。</div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">基础模型</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">mpformer-base@3.1.1</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">训练流程</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">trainpipe-strength@2.4</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+        <div class="space-y-1.5"><div class="label text-[13px]">GPU 数量</div><input class="input tabular-nums" value="8" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">预计时长 (h)</div><input class="input tabular-nums" value="4" /></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">超参（JSON）</div>
+        <textarea class="input mono h-24 w-full resize-none py-1.5">{"batch_size": 64, "lr": 0.0002, "epochs": 30, "seed": 20261215}</textarea>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>当前 A100 池已满，提交后将排队；预计等待约 40 分钟，配额释放后按提交顺序启动。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="训练任务已提交，排队中（预计 40 分钟）" data-toast-type="success"><svg data-icon="play"></svg>提交任务</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：登记产物指纹 -->
+<div class="dialog" id="dlg-artifact" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-artifact-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-artifact-title">登记产物指纹</div>
+      <div class="dialog-description">tr-2026-1190 · mpformer-base@3.1.0 · 2026-12-14 17:20 完成</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">产物路径<span class="text-error-700">*</span></div>
+        <input class="input mono" value="s3://models/mpformer-base/3.1.0/ckpt-1190.safetensors" />
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">产物指纹<span class="text-error-700">*</span></div>
+        <input class="input mono" value="sha256:71ab5c9e41d0a3b7c62f8e1d54a9b0c37e28f6a4d1b95c0e73af2861d4b0c53" />
+        <div class="text-[11px] text-muted-foreground">系统按产物文件重算并与输入比对，不一致将拒绝登记（42201）。</div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">指标摘要（JSON）</div>
+        <textarea class="input mono h-24 w-full resize-none py-1.5">{"val_mae": 0.081, "val_acc": 0.790, "params": 128000000}</textarea>
+      </div>
+      <div class="alert-bar alert-bar-info !mb-0">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>登记后该产物才可被 P-27 模型注册引用；指纹不可修改，重训请新建任务。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="产物指纹已登记，可在模型注册中引用" data-toast-type="success"><svg data-icon="check"></svg>登记</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：训练日志 -->
+<div class="dialog" id="dlg-log" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-log-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-log-title">训练日志</div>
+      <div class="dialog-description">tr-2026-1201 · mpformer-base@3.1.1 · 运行中 64% · 最后 12 行</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">[09:41:02] epoch 18/30 loss=0.0842 val_mae=0.0812 lr=1.6e-04
+[09:43:16] epoch 19/30 loss=0.0831 val_mae=0.0806 lr=1.5e-04
+[09:45:30] epoch 20/30 loss=0.0824 val_mae=0.0803 lr=1.4e-04
+[09:47:44] checkpoint saved ckpt-1201-ep20.safetensors
+[09:47:45] gpu_util=0.93 mem=74.2/80.0 GB
+[09:49:58] epoch 21/30 loss=0.0818 val_mae=0.0801 lr=1.3e-04
+[09:52:12] epoch 22/30 loss=0.0815 val_mae=0.0800 lr=1.2e-04
+[09:54:26] epoch 23/30 loss=0.0811 val_mae=0.0798 lr=1.1e-04
+[09:56:40] epoch 24/30 loss=0.0809 val_mae=0.0797 lr=1.0e-04
+[09:58:54] epoch 25/30 loss=0.0806 val_mae=0.0796 lr=9.0e-05
+[10:01:08] epoch 26/30 loss=0.0804 val_mae=0.0796 lr=8.0e-05
+[10:03:22] early_stop monitor=val_mae patience=4 best=0.0796</div>
+      <dl class="desc-grid">
+        <dt>数据指纹</dt><dd class="mono">sha256:9f2c41b7…7e17a</dd>
+        <dt>超参快照</dt><dd class="mono">{"batch_size": 64, "lr": 0.0002, "seed": 20261215}</dd>
+        <dt>节点</dt><dd>西部材料节点 <span class="mono text-gray-500">node03</span></dd>
+      </dl>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-outline" data-toast="已开始下载 tr-2026-1201 完整日志（train.log）" data-toast-type="success"><svg data-icon="download"></svg>下载日志</button>
+      <button class="btn btn-primary" data-close data-toast="已订阅该任务的日志与失败通知" data-toast-type="success"><svg data-icon="bell"></svg>订阅通知</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记录级明细 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-17" data-crumb="记录级结果与异常明细">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm shrink-0" data-go="p-05-report-detail.html" aria-label="返回报告详情"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="table-properties" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">记录级结果与异常明细</h2>
+            <span class="pill pill-gray">P-17</span>
+            <span class="pill pill-warn">G2103</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">数据集 <span class="mono">urn:mat:ds:steel:0042</span> · 指标 REL-02 完整性 · 第 2 轮抽样（方案 <span class="mono">sp-strength-2026-3</span>）</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="原型：导出 CSV（上限 10 万行，含规则与三态列）" data-toast-type="success"><svg data-icon="download"></svg>导出 CSV</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-pack"><svg data-icon="package-check"></svg>导出证据包</button>
+        </div>
+      </div>
+
+      <!-- 统计条：A / B 口径 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.9669</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">完整性得分 X = A / B</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,781</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">A · 通过记录数</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="clipboard-list" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,842</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">B · 抽样记录数</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">37</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">异常记录 · 本次列出</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="minus" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">证据不足 · N/A 不计 B</div></div></div>
+        </div>
+      </div>
+
+      <!-- A/B 口径 + 等级上限 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+          <svg data-icon="scale" class="size-4 text-main-600"></svg>
+          <span class="text-sm font-semibold">评分口径</span>
+          <span class="text-[11px] text-muted-foreground">与指标卡 <span class="mono">REL-02@ic-2026-11</span> 逐字一致</span>
+          <span class="flex-1"></span>
+          <span class="pill pill-ok">合格</span>
+          <span class="pill pill-gray">抽样方案已发布 · 可写评</span>
+          <span class="pill pill-info"><svg data-icon="lock" class="size-3"></svg>记录级结果只增不改</span>
+        </div>
+        <div class="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-baseline gap-2.5 rounded-lg border border-border bg-gray-25 px-4 py-3">
+              <span class="mono text-[15px] text-muted-foreground">X = A / B =</span>
+              <span class="mono text-[15px] font-semibold">1,781 / 1,842</span>
+              <span class="text-[15px] text-muted-foreground">=</span>
+              <span class="mono text-[26px] font-bold leading-none text-gray-900">0.9669</span>
+              <span class="pill pill-ok ml-1">合格</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">合格线 ≥ 0.95</span>
+            </div>
+            <dl class="desc-grid mt-3 grid-cols-[104px_minmax(0,1fr)]">
+              <dt>A · 分子</dt><dd>三态判定为「通过」的记录数，按记录去重，不含证据不足</dd>
+              <dt>B · 分母</dt><dd>本轮抽样命中记录数 <span class="mono">1,842</span>，剔除证据不足后为 <span class="mono">1,842</span></dd>
+              <dt>抽样范围</dt><dd class="mono">1,842 / 18,422（置信 95% · 误差 3%）</dd>
+              <dt>关键项规则</dt><dd class="mono">RULE-STL-UNIT-07 · RULE-STL-KEY-01</dd>
+              <dt>规则版本</dt><dd class="mono">val-rules@2026-11</dd>
+            </dl>
+          </div>
+          <div class="space-y-2">
+            <div class="alert-bar alert-bar-warn !mb-0">
+              <svg data-icon="triangle-alert" class="size-4"></svg>
+              <span><b>等级上限已触发：合格</b><br />关键字段缺失命中关键项 <span class="mono">RULE-STL-UNIT-07</span>（单位字段），按规则等级上限降为「合格」，不因总分达标而上调。</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="badge badge-outline mono">sp-strength-2026-3</span>
+              <span class="badge badge-outline">置信 95%</span>
+              <span class="badge badge-outline">误差 3%</span>
+              <span class="badge badge-outline">第 2 轮</span>
+            </div>
+            <div class="text-[11px] text-muted-foreground">抽样方案未发布时本页只读；等级上限由关键项触发，只降不升。记录级结果只增不改：修订以追加式版本写入，原结果与历史判定永久保留，禁止覆盖或删除。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">三态类型：</span>
+          <button class="select-trigger w-[150px]"><span class="select-value text-[13px]">全部（37）</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">记录键：</span>
+          <input class="input mono w-[150px]" placeholder="r-000812" />
+          <span class="text-[13px] text-muted-foreground">规则：</span>
+          <button class="select-trigger w-[190px]"><span class="select-value mono text-[12px]">全部规则</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">字段路径：</span>
+          <button class="select-trigger w-[180px]"><span class="select-value mono text-[12px]">全部字段</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">当前筛选 37 条 · 三态口径：异常计入 B、关键字段缺失计入 B 且可触发等级上限、证据不足不计入 B。</span>
+          <span class="flex-1"></span>
+          <button class="btn btn-ghost btn-text" data-open="dlg-na">查看 N/A 原因规则</button>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 异常明细表 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="table-properties" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">异常明细</span>
+              <span class="text-[11px] text-muted-foreground">记录级三态判定与规则命中</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">异常 13</span>
+              <span class="pill pill-warn">关键字段缺失 21</span>
+              <span class="pill pill-gray">证据不足 3</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">记录键</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段路径</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">三态类型</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">命中规则</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">得分</th>
+                    <th class="px-3 py-2 text-center text-xs font-medium whitespace-nowrap text-muted-foreground">计入 B</th>
+                    <th class="px-3 py-2 text-center text-xs font-medium whitespace-nowrap text-muted-foreground">关键项降级</th>
+                    <th class="sticky right-0 z-10 bg-gray-25 px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.18)]">证据</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-000812</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">composition.Ni.unit</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">关键字段缺失</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-STL-UNIT-07</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.00</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-err">是</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-000905</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">image.noise_db</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">异常</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-IMG-NOISE-03</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.40</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-gray">否</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001188</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">证据不足</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right"><span class="mono text-muted-foreground">N/A</span><button class="btn btn-ghost btn-text ml-1" data-open="dlg-na">原因</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-gray">否</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-gray">否</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001203</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">composition.C.unit</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">关键字段缺失</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-STL-UNIT-07</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.00</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-err">是</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001244</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">mech.yield_strength</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">异常</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-STL-RANGE-02</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.35</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-gray">否</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001301</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">meta.batch_no</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">关键字段缺失</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-STL-KEY-01</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.00</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-err">是</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001352</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">image.exif.timestamp</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">异常</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-IMG-TS-04</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.20</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-gray">否</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001377</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">mech.elongation</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">关键字段缺失</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-STL-KEY-01</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.00</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-err">是</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">r-001419</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">mech.hardness.hv</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">异常</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">RULE-STL-RANGE-02</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-right tabular-nums mono">0.45</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-info">是</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-center"><span class="pill pill-gray">否</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end"><button class="btn btn-ghost btn-text" data-open="dlg-record">查看</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 37 条 · 第 1 / 5 页</span>
+              <span class="flex-1"></span>
+              <span class="text-[11px]">每页 8 条</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+              <span class="tabular-nums">第 1 / 5 页</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span><b>汇总口径提示</b>：证据不足不计入分母 B（不拉低得分，但单独列出）；关键字段缺失计入 B 且命中关键项时触发等级上限「合格」；异常记录计入 B 但不触发等级上限。</span>
+          </div>
+        </div>
+
+        <!-- 右侧 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">异常分布</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">共 37 条</span>
+            </div>
+            <div class="space-y-2">
+              <div class="grid grid-cols-[92px_1fr_28px] items-center gap-2 text-[13px]"><span>关键字段缺失</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:57%"></div></div><span class="text-right tabular-nums">21</span></div>
+              <div class="grid grid-cols-[92px_1fr_28px] items-center gap-2 text-[13px]"><span>异常</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:35%"></div></div><span class="text-right tabular-nums">13</span></div>
+              <div class="grid grid-cols-[92px_1fr_28px] items-center gap-2 text-[13px]"><span>证据不足</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-gray-300" style="width:8%"></div></div><span class="text-right tabular-nums">3</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">关键字段缺失占 56.8%，集中在单位与批次号字段，建议优先治理模板与采集端校验。</div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <span class="text-[13px] font-semibold">规则命中 Top</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">37 条中</span>
+            </div>
+            <table class="w-full text-[13px]">
+              <thead><tr class="border-b border-border bg-gray-25"><th class="px-3 py-1.5 text-left text-xs font-medium text-muted-foreground">规则</th><th class="px-3 py-1.5 text-right text-xs font-medium text-muted-foreground">命中</th></tr></thead>
+              <tbody>
+                <tr class="border-b border-border last:border-0"><td class="px-3 py-1.5 mono text-[12px]">RULE-STL-UNIT-07</td><td class="px-3 py-1.5 text-right tabular-nums">12</td></tr>
+                <tr class="border-b border-border last:border-0"><td class="px-3 py-1.5 mono text-[12px]">RULE-STL-KEY-01</td><td class="px-3 py-1.5 text-right tabular-nums">9</td></tr>
+                <tr class="border-b border-border last:border-0"><td class="px-3 py-1.5 mono text-[12px]">RULE-IMG-NOISE-03</td><td class="px-3 py-1.5 text-right tabular-nums">6</td></tr>
+                <tr class="last:border-0"><td class="px-3 py-1.5 mono text-[12px]">RULE-STL-RANGE-02</td><td class="px-3 py-1.5 text-right tabular-nums">4</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">下钻入口</div>
+            <div class="space-y-2">
+              <button class="btn btn-outline btn-sm w-full justify-start" data-open="dlg-record"><svg data-icon="table-properties"></svg>查看首条异常记录</button>
+              <button class="btn btn-outline btn-sm w-full justify-start" data-toast="原型：打回数据集治理，生成治理工单 GOV-2026-12-0189" data-toast-type="warning"><svg data-icon="send"></svg>打回数据集治理</button>
+              <button class="btn btn-outline btn-sm w-full justify-start" data-toast="原型：跳转条款依据 TC609-5-2025-04 Q3 完整性要求" data-toast-type="info"><svg data-icon="scale"></svg>查看条款 Q3</button>
+              <button class="btn btn-outline btn-sm w-full justify-start" data-go="p-05-report-detail.html"><svg data-icon="file-text"></svg>返回报告详情</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-2 text-[13px] font-semibold">口径来源</div>
+            <dl class="desc-grid grid-cols-[72px_minmax(0,1fr)]">
+              <dt>指标卡</dt><dd class="mono">REL-02@ic-2026-11</dd>
+              <dt>报告</dt><dd class="mono">rpt-20261215-0042</dd>
+              <dt>方案</dt><dd class="mono">sp-strength-2026-3</dd>
+              <dt>规则</dt><dd class="mono">val-rules@2026-11</dd>
+            </dl>
+            <div class="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground"><svg data-icon="lock" class="size-3.5 shrink-0"></svg>已发布方案口径随报告冻结，不随页面筛选变化；记录级结果与判定版本只增不改。</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 记录详情 -->
+<div class="dialog" id="dlg-record" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-record-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-record-title">记录 r-000812</div>
+      <div class="dialog-description">sampleS14-batchB03 · 第 6 根试样 · <span class="mono">urn:mat:ds:steel:0042</span></div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>字段 <span class="mono">composition.Ni.unit</span> 缺失单位，命中单位规则 → 得分 0.00，并触发关键项降级。</span>
+      </div>
+
+      <div class="overflow-hidden rounded-lg border border-border">
+        <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+          <span class="text-[13px] font-semibold">字段核对</span>
+          <span class="flex-1"></span>
+          <span class="pill pill-warn">关键字段缺失</span>
+        </div>
+        <table class="w-full text-[13px]">
+          <thead><tr class="border-b border-border bg-gray-25"><th class="px-3 py-1.5 text-left text-xs font-medium text-muted-foreground">字段</th><th class="px-3 py-1.5 text-right text-xs font-medium text-muted-foreground">值</th><th class="px-3 py-1.5 text-left text-xs font-medium text-muted-foreground">单位</th><th class="px-3 py-1.5 text-left text-xs font-medium text-muted-foreground">规则</th></tr></thead>
+          <tbody>
+            <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-1.5 mono text-[12px]">composition.Ni</td><td class="px-3 py-1.5 text-right tabular-nums">0.82</td><td class="px-3 py-1.5"><span class="pill pill-err">（空）</span></td><td class="px-3 py-1.5 mono text-[12px]">UNIT-07</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-1.5 mono text-[12px]">composition.C</td><td class="px-3 py-1.5 text-right tabular-nums">0.16</td><td class="px-3 py-1.5 mono text-[12px]">wt%</td><td class="px-3 py-1.5 text-muted-foreground">—</td></tr>
+            <tr class="border-b border-border last:border-0"><td class="px-3 py-1.5 mono text-[12px]">mech.yield_strength</td><td class="px-3 py-1.5 text-right tabular-nums">742.5</td><td class="px-3 py-1.5 mono text-[12px]">MPa</td><td class="px-3 py-1.5 text-muted-foreground">—</td></tr>
+            <tr class="last:border-0"><td class="px-3 py-1.5 mono text-[12px]">mech.elongation</td><td class="px-3 py-1.5 text-right tabular-nums">18.2</td><td class="px-3 py-1.5 mono text-[12px]">%</td><td class="px-3 py-1.5 text-muted-foreground">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="rounded-lg border border-border p-4">
+        <div class="mb-3 text-[13px] font-semibold">证据血缘</div>
+        <ol class="relative ml-1.5 border-l border-border">
+          <li class="relative ml-5 pb-4 last:pb-0">
+            <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+            <div class="text-[13px]">仪器直连采集</div>
+            <div class="mono text-[11px] text-muted-foreground">2026-11-27 09:42 · WAW-1000</div>
+          </li>
+          <li class="relative ml-5 pb-4 last:pb-0">
+            <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-warn-700 ring-4 ring-warn-50"></span>
+            <div class="text-[13px]">清洗 <span class="mono">outlier_trim@1.2</span></div>
+            <div class="mono text-[11px] text-muted-foreground">e-0042-118 · proof_uri 缺失</div>
+          </li>
+          <li class="relative ml-5">
+            <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+            <div class="text-[13px]">入库 v5</div>
+            <div class="mono text-[11px] text-muted-foreground">2026-12-15 10:10</div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">补录单位（需治理审批）</div>
+        <input class="input" placeholder="wt%" />
+        <div class="text-[11px] text-muted-foreground">补录不追溯改写原记录，将在治理工单中留存变更前后值。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="原型：已生成治理工单 GOV-2026-12-0189，等待审批" data-toast-type="success"><svg data-icon="send"></svg>生成治理工单</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- N/A 原因 -->
+<div class="dialog" id="dlg-na" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-na-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-na-title">N/A 原因</div>
+      <div class="dialog-description">记录 r-001188 · 证据不足</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-info !mb-0">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>N/A 不是 0 分。该记录未参与分母 B 计算，需补齐证据后重新抽样复核。</span>
+      </div>
+      <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+        <dt>缺证类型</dt><dd>原始记录凭证</dd>
+        <dt>缺证字段</dt><dd class="mono">mech.yield_strength / lab_record_uri</dd>
+        <dt>关联规则</dt><dd class="mono">EVID-02 证据链完整性</dd>
+        <dt>处理结论</dt><dd><span class="pill pill-gray">N/A</span><span class="ml-2 text-[12px] text-muted-foreground">不计 0 分</span></dd>
+        <dt>建议动作</dt><dd>上传试验原始记录后重新抽样</dd>
+      </dl>
+      <div class="rounded-lg border border-border bg-gray-25 p-3 text-[12px] text-muted-foreground">
+        <div class="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-gray-800"><svg data-icon="lock" class="size-3.5"></svg>口径约定</div>
+        本页对 N/A 一律展示原因与建议动作，禁止在图表或表格中以 0 分呈现；N/A 记录不计入 B、不参与等级上限判定。
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>知道了</button>
+      <button class="btn btn-primary" data-close data-toast="原型：已通知数据集责任人补录原始记录" data-toast-type="success"><svg data-icon="send"></svg>通知补录</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 导出证据包 -->
+<div class="dialog" id="dlg-pack" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-pack-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-pack-title">导出异常记录证据包</div>
+      <div class="dialog-description">打包 37 条异常记录及其命中规则的证据快照，异步生成</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-2 text-[13px]">
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>记录级三态明细 CSV（37 行，含规则与字段路径）</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>命中规则原文与版本 <span class="mono">val-rules@2026-11</span></span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>N/A 原因清单（3 条，含缺证字段）</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>脱敏提示：密级 internal，凭证原文仅出摘要</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="lock" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>包内附指纹清单与哈希，接收方可校验</span></div>
+      </div>
+      <div class="border-t border-border pt-3">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-1.5"><div class="label text-[13px]">接收方</div><input class="input" placeholder="如：材料评价中心数据治理组" /></div>
+          <div class="space-y-1.5"><div class="label text-[13px]">用途</div><button class="select-trigger w-full"><span class="select-value text-[13px]">异常治理</span><svg data-icon="chevron-down"></svg></button></div>
+        </div>
+        <div class="mt-3 space-y-1.5"><div class="label text-[13px]">备注</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="说明本次导出范围与特殊要求"></textarea></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="证据包生成中（预计 2 分钟，完成后站内通知）" data-toast-type="success"><svg data-icon="package-check"></svg>生成并下载</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

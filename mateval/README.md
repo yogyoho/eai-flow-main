@@ -16,6 +16,7 @@ mateval/
 │   ├── tests/           #   pytest
 │   └── Dockerfile
 ├── frontend/            # 静态单页应用（nginx，base=/mateval/）
+│   └── src/lib/nav.ts   # 9 组 38 项导航（对齐原型 V0.2 shell.js）
 ├── sandbox-runner/      # 复现执行器：每任务一次性容器跑复现脚本（只挂 docker socket）
 ├── mcp/                 # 只读 MCP 服务（stdlib，stdio + HTTP）
 ├── deploy/              # 离线交付：环境变量模板与部署说明
@@ -73,6 +74,10 @@ MATEVAL_REPRO_RUNNER_TOKEN=<random>
 
 平台供给器（`PROVISIONER_URL`，K8s）保留为兼容回退；两者都未配置时创建沙箱任务
 返回 422 `MEV-REP-50051`，不会伪造执行结果。
+
+## 数据集注册
+
+新注册数据集默认强制六要素：来源主体、样品或计算对象、仪器与软件、生成条件、原始记录、处理版本。历史数据集保持 NULL；测试/历史兼容可设 `MATEVAL_REQUIRE_SIX_ELEMENTS=0`。
 
 ## 测试命令
 

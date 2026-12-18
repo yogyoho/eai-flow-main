@@ -20,6 +20,7 @@ class MevGenAssay(Base):
     dataset_id = sa.Column(sa.Text, sa.ForeignKey("mev_dataset.dataset_id"), nullable=False)
     dataset_fingerprint = sa.Column(sa.Text, nullable=False)
     eval_task_id = sa.Column(sa.Text, sa.ForeignKey("mev_eval_task.task_id"))  # 独立鉴定为空
+    split_id = sa.Column(sa.Text)  # P-08：已冻结划分版本；历史行 NULL
     modalities = sa.Column(sa.JSON, nullable=False)  # 原 text[]；子集校验 ck_assay_modality 在迁移
     sample_size = sa.Column(sa.Integer, nullable=False)
     sampling = sa.Column(sa.Text, nullable=False, server_default="stratified")

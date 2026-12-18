@@ -13,9 +13,9 @@
    `MPa`/`Mpa`/`兆帕` 视为同一单位；归一来源见 REL check 的 `unit_source`）；
 - `replicate_agreement`：按 group_by 分组的相对极差。
 
-文件末尾的 `*_metric` 函数把同一套扫描口径复算成指标分（REL-02~05 算子使用）：
-分母按校核类型各自计算（单位字段数 / 有效数值条数 / 平行样对数），不可判定时
-返回 `score=None` + 原因，绝不把「未知」算作「违规」。
+文件末尾的 `*_metric` 函数把同一套扫描口径复算成指标分（REL-02~06 算子使用）：
+分母按校核类型各自计算（单位字段数 / 有效数值条数 / 平行样对数 / 关键字段记录数），
+不可判定时返回 `score=None` + 原因，绝不把「未知」算作「违规」。
 """
 
 from __future__ import annotations
@@ -613,6 +613,52 @@ def unit_norm_metric(
         return MetricOutcome("REL-05", detail=detail, reason="无数值型字段的单位可校验（模板未声明单位）")
     hits = [f"unit_violation:{violations}"] if violations else []
     return MetricOutcome("REL-05", 1.0 - violations / total, detail=detail, hits=hits)
+
+
+def key_field_metric(records: list[dict[str, Any]], rules: list[dict[str, Any]]) -> MetricOutcome:
+    """REL-06：关键字段完整性 = 关键字段（required/not_null 约束字段）全部非空的记录比例。
+
+    关键字段集合来自规则包的 constraint 族声明（op ∈ required/not_null）；规则包没有
+    声明任何关键字段时判不可评（补配置即可评），绝不把「没声明」当成「全部完整」。
+    """
+    if not records:
+        return MetricOutcome("REL-06", reason="数据快照未接入")
+    fields: list[str] = []
+    for rule in rules:
+        if str(rule.get("kind") or "") != "constraint":
+            continue
+        op = str((rule.get("condition") or {}).get("op") or "required")
+        field_path = str(rule.get("field") or "")
+        if op in ("required", "not_null") and field_path and field_path not in fields:
+            fields.append(field_path)
+    if not fields:
+        return MetricOutcome("REL-06", reason="规则包未定义关键字段约束（required/not_null），补配置即可评")
+
+    def _blank(value: Any) -> bool:
+        if value is None:
+            return True
+        if isinstance(value, str):
+            return not value.strip()
+        if isinstance(value, (list, dict)):
+            return len(value) == 0
+        return False
+
+    total = len(records)
+    complete = 0
+    missing_counts: dict[str, int] = {f: 0 for f in fields}
+    for record in records:
+        missing = [f for f in fields if _blank(_get(record, f))]
+        if not missing:
+            complete += 1
+        else:
+            for f in missing:
+                missing_counts[f] += 1
+    detail = {"fields": fields, "complete_records": complete, "total_records": total, "missing_counts": missing_counts}
+    if complete == total:
+        return MetricOutcome("REL-06", 1.0, detail=detail)
+    incomplete = total - complete
+    hits = [f"key_field_missing:{incomplete}"]
+    return MetricOutcome("REL-06", complete / total, detail=detail, hits=hits)
 
 
 def reference_value_metric(

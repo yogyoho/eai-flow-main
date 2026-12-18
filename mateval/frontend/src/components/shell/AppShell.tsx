@@ -59,7 +59,7 @@ function storeSet(key: string, value: string): void {
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { can, me } = usePermissions();
+  const { can, me, loading: meLoading } = usePermissions();
   const [crumb, setCrumb] = useState("");
   const crumbContext = useMemo(() => ({ crumb, setCrumb }), [crumb]);
 
@@ -374,7 +374,7 @@ export function AppShell() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[11.5px] font-semibold text-gray-1000">
-                      {me.fullName || "未登录"}
+                      {meLoading ? "…" : me.fullName || "未登录"}
                     </div>
                     <div className="truncate text-[9.5px] text-gray-600">{me.deptName || "—"}</div>
                   </div>

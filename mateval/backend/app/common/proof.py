@@ -110,6 +110,58 @@ def event_payload_hash(payload: dict) -> str:
     return sha256_hex(json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
 
 
+def _leaf_bytes(leaf_hash: str) -> bytes:
+    """规范化叶子哈希（sha256:<64hex> 或 64hex）为 32 字节。"""
+    text = leaf_hash.strip().lower()
+    if text.startswith("sha256:"):
+        text = text[7:]
+    if len(text) != 64 or any(c not in "0123456789abcdef" for c in text):
+        raise ValueError(f"非法叶子哈希：{leaf_hash[:32]}")
+    return bytes.fromhex(text)
+
+
+def dataset_merkle_root(leaf_hashes: list[str]) -> str:
+    """数据集叶子 Merkle 根（PATCH P0 / P-02b 口径）。
+
+    叶子为原始 32 字节摘要，按调用方给定顺序（record_key 升序）两两拼接再 sha256；
+    右子缺失时复制左子。与事件链 merkle_root 的行哈希口径分开，避免混用。
+    """
+    if not leaf_hashes:
+        raise ValueError("dataset_merkle_root 需要至少一个叶子")
+    level = [_leaf_bytes(h) for h in leaf_hashes]
+    while len(level) > 1:
+        nxt: list[bytes] = []
+        for i in range(0, len(level), 2):
+            left = level[i]
+            right = level[i + 1] if i + 1 < len(level) else left
+            nxt.append(hashlib.sha256(left + right).digest())
+        level = nxt
+    return "sha256:" + level[0].hex()
+
+
+def dataset_merkle_proof(leaf_hashes: list[str], index: int) -> list[str]:
+    """返回第 index 个叶子的 Merkle 验证路径（兄弟节点哈希，自底向上，sha256: 前缀）。"""
+    if not leaf_hashes or index < 0 or index >= len(leaf_hashes):
+        raise ValueError("叶子下标越界")
+    level = [_leaf_bytes(h) for h in leaf_hashes]
+    path: list[str] = []
+    idx = index
+    while len(level) > 1:
+        if idx % 2 == 0:
+            sibling = level[idx + 1] if idx + 1 < len(level) else level[idx]
+        else:
+            sibling = level[idx - 1]
+        path.append("sha256:" + sibling.hex())
+        nxt: list[bytes] = []
+        for i in range(0, len(level), 2):
+            left = level[i]
+            right = level[i + 1] if i + 1 < len(level) else left
+            nxt.append(hashlib.sha256(left + right).digest())
+        level = nxt
+        idx //= 2
+    return path
+
+
 def merkle_root(row_hashes: list[str]) -> str:
     """区间行哈希的 Merkle 根（确定性、可离线复算）。
 

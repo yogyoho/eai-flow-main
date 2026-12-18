@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声明—日志—证据一致性核验 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-12" data-crumb="三栏一致性核验">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="link" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">声明—日志—证据一致性核验</h2>
+            <span class="pill pill-gray">P-12</span>
+            <span class="pill pill-warn">G1206</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">AI 合成鉴定 / 一致性核验 · 生成记录 <span class="mono">gen-2026-12-0034</span> · 数据集 <span class="mono">urn:mat:ds:steel:0042</span> · 核验时间 2026-12-15 11:20</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="核验报告 JSON 已导出（gen-2026-12-0034-consistency.json）" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+          <button class="btn btn-primary btn-sm" data-toast="已发起一致性核验（异步任务），完成后回填三栏与分项判定" data-toast-type="info"><svg data-icon="play"></svg>发起核验</button>
+        </div>
+      </div>
+
+      <!-- 结论受限提示 -->
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span><b>结论受限</b>：三栏任一类证据缺失时，结论只能选择「证据不足」；不得用两栏一致推断整体一致。</span>
+        <span class="ml-auto shrink-0"><span class="pill pill-warn">齐备度 3 / 3</span></span>
+      </div>
+
+      <!-- 三栏对照 -->
+      <div class="mb-4 grid gap-4 lg:grid-cols-3">
+        <!-- ① 生成声明 -->
+        <div class="overflow-hidden rounded-lg border border-border bg-card">
+          <div class="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-700">1</span>
+            <span class="text-[13px] font-semibold">生成声明</span>
+            <span class="flex-1"></span>
+            <span class="pill pill-ok">已提交</span>
+          </div>
+          <div class="p-4">
+            <dl class="desc-grid grid-cols-[84px_minmax(0,1fr)]">
+              <dt>声明编号</dt><dd class="mono break-all">decl-2026-11-0288</dd>
+              <dt>生成模型</dt><dd>text-to-spectra v3.2</dd>
+              <dt>提示词版本</dt><dd class="mono">prompt@2.4</dd>
+              <dt>生成时间</dt><dd class="mono">2026-11-26 16:40</dd>
+              <dt>声明来源</dt><dd>生成平台 A</dd>
+              <dt>声明指纹</dt><dd class="mono">8a02…41f7</dd>
+              <dt>提交人</dt><dd>王敏</dd>
+            </dl>
+            <div class="mt-3 border-t border-border pt-3">
+              <div class="mb-1 text-[11px] text-muted-foreground">声明原文摘要</div>
+              <div class="text-[12px] leading-relaxed text-gray-800">“本批次 340 条谱图由 text-to-spectra v3.2 生成，用于增强训练；未混入真实实验数据。”</div>
+              <button class="btn btn-ghost btn-text mt-2" data-open="dlg-evidence"><svg data-icon="eye"></svg>查看声明原文</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ② 运行日志 -->
+        <div class="overflow-hidden rounded-lg border border-border bg-card">
+          <div class="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-700">2</span>
+            <span class="text-[13px] font-semibold">运行日志</span>
+            <span class="flex-1"></span>
+            <span class="pill pill-ok">已采集</span>
+          </div>
+          <div class="p-4">
+            <dl class="desc-grid grid-cols-[84px_minmax(0,1fr)]">
+              <dt>任务 ID</dt><dd class="mono break-all">run-9b77c41a</dd>
+              <dt>模型版本</dt><dd class="mono">text-to-spectra@3.2</dd>
+              <dt>GPU</dt><dd>A100 × 2 · 3.4 h</dd>
+              <dt>随机种子</dt><dd class="mono">20261126</dd>
+              <dt>输出条数</dt><dd class="tabular-nums">340</dd>
+              <dt>日志指纹</dt><dd class="mono">2d80…4a71</dd>
+              <dt>采集时间</dt><dd class="mono">2026-11-26 20:12</dd>
+            </dl>
+            <div class="mt-3 border-t border-border pt-3">
+              <div class="eai-thin-scrollbar max-h-[120px] overflow-auto rounded-md border border-border bg-gray-25 p-2.5 font-mono text-[11px] leading-5 whitespace-pre text-gray-800">[16:40:02] model=text-to-spectra@3.2
+[16:40:03] seed=20261126 batch=340
+[20:11:58] written=340 fps=0.027
+[20:12:00] status=success</div>
+              <button class="btn btn-ghost btn-text mt-2" data-open="dlg-evidence"><svg data-icon="scroll-text"></svg>查看完整日志</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ③ 原始证据 -->
+        <div class="overflow-hidden rounded-lg border border-border bg-card">
+          <div class="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-700">3</span>
+            <span class="text-[13px] font-semibold">原始证据</span>
+            <span class="flex-1"></span>
+            <span class="pill pill-ok">已验签</span>
+          </div>
+          <div class="p-4">
+            <dl class="desc-grid grid-cols-[84px_minmax(0,1fr)]">
+              <dt>证据 URI</dt><dd class="mono break-all">s3://evidence/gen/2026-11-26/</dd>
+              <dt>文件数</dt><dd class="tabular-nums">340</dd>
+              <dt>打包指纹</dt><dd class="mono">71ab…0c53</dd>
+              <dt>上传人</dt><dd>王敏</dd>
+              <dt>上传时间</dt><dd class="mono">2026-11-27 09:10</dd>
+              <dt>验签时间</dt><dd class="mono">2026-11-27 09:12</dd>
+              <dt>存证批次</dt><dd class="mono">anc-2026-11-0209</dd>
+            </dl>
+            <div class="mt-3 space-y-2 border-t border-border pt-3">
+              <div class="flex items-start gap-2 text-[12px] text-gray-800"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>包内文件数与日志输出条数一致（340）</span></div>
+              <div class="flex items-start gap-2 text-[12px] text-gray-800"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>打包指纹与日志末尾写入指纹一致</span></div>
+              <button class="btn btn-ghost btn-text" data-open="dlg-evidence"><svg data-icon="package-check"></svg>查看证据清单</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 分项一致性判定 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="list-checks" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">分项一致性判定</span>
+              <span class="text-[11px] text-muted-foreground">6 项 · 声明值 vs 日志/证据值</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">综合：部分一致</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">核验项</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">声明值</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">日志/证据值</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">判定</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">模型版本</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">text-to-spectra@3.2</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">text-to-spectra@3.2</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">一致</span></td>
+                    <td class="px-3 py-2 text-[11px] text-muted-foreground">版本号完全匹配</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">生成条数</td>
+                    <td class="px-3 py-2 text-right tabular-nums">340</td>
+                    <td class="px-3 py-2 text-right tabular-nums">340</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">一致</span></td>
+                    <td class="px-3 py-2 text-[11px] text-muted-foreground">文件数 = 日志输出数</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">生成时间</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">11-26 16:40</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">11-26 16:40:02</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">一致</span></td>
+                    <td class="px-3 py-2 text-[11px] text-muted-foreground">偏差 2 秒，在容差内</td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">提示词版本</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">prompt@2.4</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono text-warn-700">prompt@2.2</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">部分一致</span></td>
+                    <td class="px-3 py-2 text-[11px] text-muted-foreground">日志记录为 2.2，声明写 2.4</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">声明来源</td>
+                    <td class="px-3 py-2 whitespace-nowrap">生成平台 A</td>
+                    <td class="px-3 py-2 whitespace-nowrap">生成平台 A</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">一致</span></td>
+                    <td class="px-3 py-2 text-[11px] text-muted-foreground">主体一致</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">指纹</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">8a02…41f7</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">8a02…41f7</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">一致</span></td>
+                    <td class="px-3 py-2 text-[11px] text-muted-foreground">重算匹配</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5"></svg>
+              <span>「部分一致」将作为 AIU 维度扣分依据，并在报告解释段列明具体项。</span>
+            </div>
+          </div>
+
+          <!-- RAG 佐证命中 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="book-open" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">RAG 佐证命中</span>
+              <span class="text-[11px] text-muted-foreground">命中片段按相似度排序</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-info">3 段</span>
+            </div>
+            <div class="space-y-3 p-4">
+              <div class="border-l-2 border-main-500 pl-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">生成模型版本命名规范</span>
+                  <span class="pill pill-gray ml-auto">相似度 0.901</span>
+                </div>
+                <div class="mt-1 text-[12px] leading-relaxed text-muted-foreground">“…v3.2 起提示词模板与模型版本解耦，需分别登记 prompt 版本…”</div>
+              </div>
+              <div class="border-l-2 border-main-500 pl-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">合成数据使用声明要求</span>
+                  <span class="pill pill-gray ml-auto">相似度 0.866</span>
+                </div>
+                <div class="mt-1 text-[12px] leading-relaxed text-muted-foreground">“…声明须与运行日志的模型版本、批量大小、随机种子逐项对应…”</div>
+              </div>
+              <div class="border-l-2 border-warn-700 pl-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">提示词版本错配案例</span>
+                  <span class="pill pill-warn ml-auto">相似度 0.812</span>
+                </div>
+                <div class="mt-1 text-[12px] leading-relaxed text-muted-foreground">“…提示词版本错配通常不改变样本可用性，但需在文档维度扣分…”</div>
+              </div>
+              <button class="btn btn-outline btn-sm w-full" data-toast="原型：展开全部命中片段与原文定位" data-toast-type="info"><svg data-icon="external-link"></svg>展开原文片段</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">核验结论</span>
+              <span class="pill pill-warn ml-auto">待确认</span>
+            </div>
+            <div class="space-y-3">
+              <div class="space-y-1.5">
+                <div class="label text-[13px]">综合结论<span class="text-error-700">*</span></div>
+                <button class="select-trigger w-full"><span class="select-value text-[13px]">部分一致</span><svg data-icon="chevron-down"></svg></button>
+              </div>
+              <div class="space-y-1.5">
+                <div class="label text-[13px]">结论说明<span class="text-error-700">*</span></div>
+                <textarea class="input h-24 w-full resize-none py-1.5">提示词版本声明为 2.4，日志为 2.2，属登记错配；其余项一致，综合判定部分一致。</textarea>
+              </div>
+              <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />写入 AIU-03 一致性判定输入</label>
+              <button class="btn btn-primary w-full" data-toast="核验记录已写入（gen-2026-12-0034）" data-toast-type="success"><svg data-icon="check"></svg>写入核验记录</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">影响评估</div>
+            <div class="space-y-1.5 text-[13px]">
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">AIU 维度影响</span><span class="pill pill-warn">−0.04</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">是否触发门控</span><span class="pill pill-ok">否</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">是否需复算</span><span>是（AIU 维度）</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3">
+              <div class="text-[11px] leading-relaxed text-muted-foreground">结论变更后，关联报告不会自动重算；需在报告页发起复算并保留旧版本。</div>
+              <button class="btn btn-outline btn-sm mt-2 w-full" data-toast="原型：跳转报告复算" data-toast-type="info"><svg data-icon="repeat"></svg>跳转报告复算</button>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>如三栏中任一为「未提交」或「未采集」，本页所有非「证据不足」选项将被禁用。</span></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：证据原文 -->
+<div class="dialog" id="dlg-evidence" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-evidence-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-evidence-title">证据原文</div>
+      <div class="dialog-description">生成声明 <span class="mono">decl-2026-11-0288</span> · 与运行日志、原始证据三栏互证</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-ok !mb-0"><svg data-icon="badge-check" class="size-4"></svg><span>声明签名有效 · 提交人 王敏 · 2026-11-26 16:44</span></div>
+      <div class="rounded-lg border border-border bg-card p-3">
+        <div class="mb-2 text-[13px] font-semibold">声明正文</div>
+        <div class="rounded-md border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "declaration_id": "decl-2026-11-0288",
+  "model": "text-to-spectra",
+  "model_version": "3.2",
+  "prompt_version": "2.4",
+  "generated_at": "2026-11-26T16:40:00+08:00",
+  "batch_size": 340,
+  "seed": 20261126,
+  "source": "生成平台 A",
+  "statement": "本批次用于训练增强，未混入真实实验数据",
+  "fingerprint": "sha256:8a02…41f7"
+}</div>
+        <div class="mt-2 text-[11px] leading-relaxed text-muted-foreground">与运行日志比对：prompt_version 2.4 vs 2.2 → 部分一致。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="原型：已标记为核验引用" data-toast-type="success">引用</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

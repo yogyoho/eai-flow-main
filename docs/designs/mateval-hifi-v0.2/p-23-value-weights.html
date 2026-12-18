@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>价值权重与分级配置 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-23" data-crumb="value_weight@2026-12">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="sliders-horizontal" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">价值权重与分级配置</h2>
+            <span class="pill pill-gray">P-23</span>
+            <span class="pill pill-warn">G2201</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">价值评估 / 场景 训练用 · 配置集 <span class="mono">value_weight@2026-12</span> · 七维权重之和必须等于 1.00</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="草稿已保存到本地（原型未提交服务端）" data-toast-type="success"><svg data-icon="save"></svg>保存草稿</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-publish"><svg data-icon="circle-check"></svg>发布配置</button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-info">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>价值分按七维权重加权求和；权重和不为 <b>1.00</b> 时禁止保存与发布。门槛调整后需运行影响预演，等级变化比例超过 <b>20%</b> 时要求填写调整理由。</span>
+        <span class="ml-auto shrink-0"><button class="badge badge-outline mono" data-copy="mev.value_weight.training@1.0.0">mev.value_weight.training@1.0.0</button></span>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800" data-weight-total>1.00</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">七维权重和</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="sliders-horizontal" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">7 / 7</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">维度已配置</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="activity" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">6.2%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">预演等级变化</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="git-compare-arrows" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">41 / 36</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">升级 / 降级</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,240</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">预演样本</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 七维权重 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="sliders-horizontal" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">七维权重</span>
+              <span class="text-[11px] text-muted-foreground">拖动滑块调整，右侧同步显示占比</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">和 = 1.00 才可保存</span>
+            </div>
+            <div class="p-4">
+              <div class="alert-bar alert-bar-err mb-4" data-weight-warn hidden>
+                <svg data-icon="octagon-x" class="size-4"></svg>
+                <span><b>权重和不为 1.00</b>：请调整各维权重至总和 1.00，保存与发布按钮已禁用。</span>
+              </div>
+              <div class="space-y-3.5">
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">增量贡献</span>
+                    <span class="mono text-[10.5px] text-gray-500">increment</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="increment">20%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="increment" value="0.20" min="0" max="1" step="0.01" aria-label="增量贡献权重" />
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">稀缺性</span>
+                    <span class="mono text-[10.5px] text-gray-500">scarcity</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="scarcity">15%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="scarcity" value="0.15" min="0" max="1" step="0.01" aria-label="稀缺性权重" />
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">覆盖度</span>
+                    <span class="mono text-[10.5px] text-gray-500">coverage</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="coverage">14%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="coverage" value="0.14" min="0" max="1" step="0.01" aria-label="覆盖度权重" />
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">复用性</span>
+                    <span class="mono text-[10.5px] text-gray-500">reuse</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="reuse">15%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="reuse" value="0.15" min="0" max="1" step="0.01" aria-label="复用性权重" />
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">赋能成效</span>
+                    <span class="mono text-[10.5px] text-gray-500">enablement</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="enablement">12%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="enablement" value="0.12" min="0" max="1" step="0.01" aria-label="赋能成效权重" />
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">权益清晰度</span>
+                    <span class="mono text-[10.5px] text-gray-500">rights</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="rights">12%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="rights" value="0.12" min="0" max="1" step="0.01" aria-label="权益清晰度权重" />
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center gap-2">
+                    <span class="text-[13px]">经济价值</span>
+                    <span class="mono text-[10.5px] text-gray-500">economic</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[13px] font-semibold tabular-nums text-main-600" data-weight-out="economic">12%</span>
+                  </div>
+                  <input type="range" class="w-full accent-main-600" data-weight="economic" value="0.12" min="0" max="1" step="0.01" aria-label="经济价值权重" />
+                </div>
+              </div>
+              <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <button class="btn btn-outline btn-sm" data-toast="已套用「训练用」预设权重（和 = 1.00），保存后生效" data-toast-type="success">套用训练用预设</button>
+                <button class="btn btn-outline btn-sm" data-toast="已套用「交易用」预设权重（和 = 1.00），保存后生效" data-toast-type="success">套用交易用预设</button>
+                <span class="flex-1"></span>
+                <span class="text-[11px] text-muted-foreground">七维权重之和必须等于 1.00；N/A 维度按剩余维度重归一化</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分级门槛 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="scale" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">分级门槛</span>
+              <span class="text-[11px] text-muted-foreground">价值分档位与对外可用性</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">A / B / C / D / 受限</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="w-20 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">等级</th>
+                    <th class="w-28 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">分数下限</th>
+                    <th class="min-w-[240px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">必要附加条件</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">对外可用</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                    <td class="px-3 py-2"><input class="input h-7 w-[88px] tabular-nums" value="0.85" aria-label="A 级分数下限" /></td>
+                    <td class="px-3 py-2 text-muted-foreground">无门控命中；稳定性一致率 ≥ 90%</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">可</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2"><input class="input h-7 w-[88px] tabular-nums" value="0.72" aria-label="B 级分数下限" /></td>
+                    <td class="px-3 py-2 text-muted-foreground">无硬门控命中；质量分 ≥ 0.75 且 DOC ≥ 0.60</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">可（附适用条件）</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">C</span></td>
+                    <td class="px-3 py-2"><input class="input h-7 w-[88px] tabular-nums" value="0.60" aria-label="C 级分数下限" /></td>
+                    <td class="px-3 py-2 text-muted-foreground">允许存在可整改异常</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">仅内部</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">D</span></td>
+                    <td class="px-3 py-2"><input class="input h-7 w-[88px] tabular-nums" value="0.45" aria-label="D 级分数下限" /></td>
+                    <td class="px-3 py-2 text-muted-foreground">存在证据断点</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">否</span></td>
+                  </tr>
+                  <tr class="transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">受限</span></td>
+                    <td class="px-3 py-2"><input class="input h-7 w-[88px] tabular-nums" value="0.00" aria-label="受限分数下限" /></td>
+                    <td class="px-3 py-2 text-muted-foreground">门控硬命中或高值未授权</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">否</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="triangle-alert" class="size-3.5 text-warn-700"></svg>
+              <span>门槛调整后需运行影响预演；等级变化比例超过 20% 时要求填写调整理由，并提交审批人确认。</span>
+            </div>
+          </div>
+
+          <!-- 影响预演 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="activity" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">影响预演</span>
+              <span class="text-[11px] text-muted-foreground">对最近 1,240 条价值评估按新权重与门槛重算</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">等级变化 6.2%</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">样本</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">原分数</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">原等级</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">新分数</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">新等级</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">变化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 mono whitespace-nowrap">va-2026-12-0088</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.741</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2 text-right font-medium tabular-nums">0.748</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">—</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 mono whitespace-nowrap">va-2026-12-0081</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.802</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2 text-right font-medium tabular-nums">0.812</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">—</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors hover:bg-warn-50">
+                    <td class="px-3 py-2 mono whitespace-nowrap">va-2026-12-0074</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.736</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2 text-right font-medium tabular-nums text-error-700">0.716</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">C</span></td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">降级</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors hover:bg-warn-50">
+                    <td class="px-3 py-2 mono whitespace-nowrap">va-2026-11-0912</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.712</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">C</span></td>
+                    <td class="px-3 py-2 text-right font-medium tabular-nums text-success-700">0.726</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">升级</span></td>
+                  </tr>
+                  <tr class="transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 mono whitespace-nowrap">va-2026-11-0880</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.851</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                    <td class="px-3 py-2 text-right font-medium tabular-nums">0.851</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">A</span></td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">—</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 1,240 条 · 升级 41 条 · 降级 36 条 · 不变 1,163 条</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-toast="已导出影响预演明细 CSV（1,240 条）" data-toast-type="success"><svg data-icon="download" class="size-3.5"></svg>导出明细</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">配置状态</span>
+              <span class="pill pill-warn ml-auto">草稿</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>配置集</dt><dd class="mono break-all">value_weight@2026-12</dd>
+              <dt>场景</dt><dd>训练用</dd>
+              <dt>基于版本</dt><dd class="mono">value_weight@2026-09</dd>
+              <dt>质量权重</dt><dd class="mono break-all">mev.weight.general@1.0.0</dd>
+              <dt>起草人</dt><dd>陈规 · 2026-12-15</dd>
+              <dt>审批人</dt><dd class="text-muted-foreground">赵审批（待提交）</dd>
+              <dt>影响评估</dt><dd><span class="pill pill-ok">差异 6.2% &lt; 20%</span></dd>
+            </dl>
+            <div class="mt-3 space-y-1.5 border-t border-border pt-3">
+              <div class="label text-[13px]">调整理由<span class="text-muted-foreground">（差异 &gt; 20% 时必填）</span></div>
+              <textarea class="input h-20 w-full resize-none py-1.5">提高增量贡献与复用性权重，降低经济价值权重，以匹配训练场景对可复用增益的偏好。</textarea>
+            </div>
+            <button class="btn btn-primary mt-3 w-full" data-weight-save><svg data-icon="check"></svg>保存配置</button>
+            <div class="mt-2 text-[11px] leading-relaxed text-muted-foreground">起草人与审批人必须分离；保存后状态仍为草稿，提交审批通过后才参与计算。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">关联质量权重</span>
+              <span class="pill pill-gray ml-auto">只读</span>
+            </div>
+            <div class="mb-2 mono text-[11px] break-all text-gray-500">mev.weight.general@1.0.0</div>
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-[13px]"><span class="truncate"><span class="pill pill-gray">TRU</span></span><div class="h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:25%"></div></div><span class="text-right tabular-nums">0.25</span></div>
+              <div class="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-[13px]"><span class="truncate"><span class="pill pill-gray">REL</span></span><div class="h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:25%"></div></div><span class="text-right tabular-nums">0.25</span></div>
+              <div class="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-[13px]"><span class="truncate"><span class="pill pill-gray">AIU</span></span><div class="h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:20%"></div></div><span class="text-right tabular-nums">0.20</span></div>
+              <div class="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-[13px]"><span class="truncate"><span class="pill pill-gray">REP</span></span><div class="h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:15%"></div></div><span class="text-right tabular-nums">0.15</span></div>
+              <div class="grid grid-cols-[96px_1fr_40px] items-center gap-3 text-[13px]"><span class="truncate"><span class="pill pill-gray">GEN</span></span><div class="h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:15%"></div></div><span class="text-right tabular-nums">0.15</span></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">价值评估引用该配置计算质量分与等级上限；本页只调整价值维度权重，质量权重变更需在「标准与配置」另行审批。</div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-compare-arrows" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">版本对比</span>
+              <span class="flex-1"></span>
+              <span class="text-[11px] text-muted-foreground">2026-09 → 2026-12</span>
+            </div>
+            <table class="w-full text-[12px]">
+              <thead>
+                <tr class="border-b border-border bg-gray-25">
+                  <th class="px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground">维度</th>
+                  <th class="px-3 py-1.5 text-right text-[11px] font-medium text-muted-foreground">旧</th>
+                  <th class="px-3 py-1.5 text-right text-[11px] font-medium text-muted-foreground">新</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-border bg-warn-50/40"><td class="px-3 py-1.5">增量贡献</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.18</td><td class="px-3 py-1.5 text-right tabular-nums font-medium">0.20</td></tr>
+                <tr class="border-b border-border bg-warn-50/40"><td class="px-3 py-1.5">稀缺性</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.16</td><td class="px-3 py-1.5 text-right tabular-nums font-medium">0.15</td></tr>
+                <tr class="border-b border-border"><td class="px-3 py-1.5">覆盖度</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.14</td><td class="px-3 py-1.5 text-right tabular-nums">0.14</td></tr>
+                <tr class="border-b border-border bg-warn-50/40"><td class="px-3 py-1.5">复用性</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.12</td><td class="px-3 py-1.5 text-right tabular-nums font-medium">0.15</td></tr>
+                <tr class="border-b border-border"><td class="px-3 py-1.5">赋能成效</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.12</td><td class="px-3 py-1.5 text-right tabular-nums">0.12</td></tr>
+                <tr class="border-b border-border"><td class="px-3 py-1.5">权益清晰度</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.12</td><td class="px-3 py-1.5 text-right tabular-nums">0.12</td></tr>
+                <tr class="bg-warn-50/40"><td class="px-3 py-1.5">经济价值</td><td class="px-3 py-1.5 text-right tabular-nums text-muted-foreground">0.16</td><td class="px-3 py-1.5 text-right tabular-nums font-medium">0.12</td></tr>
+              </tbody>
+            </table>
+            <div class="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">口径变更需在发布说明中逐项列出。</div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="triangle-alert" class="size-4"></svg>
+            <span><b>发布即生效</b><br />发布后新评估按新权重计算，历史评估保留原口径；不可回改历史报告分数。</span>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span>交易用、监管用场景的权重与门槛独立配置，互不影响；切换场景需从价值评估入口重新进入。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 发布配置 -->
+<div class="dialog" id="dlg-publish" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-publish-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-publish-title">发布价值权重配置</div>
+      <div class="dialog-description">value_weight@2026-12 · 训练用。提交后由审批人确认，审批通过前不参与计算。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>权重和</dt><dd class="tabular-nums">1.00（七维）</dd>
+        <dt>影响预演差异</dt><dd>6.2%（&lt; 20%，无需额外审批）</dd>
+        <dt>等级变化</dt><dd class="tabular-nums">升级 41 · 降级 36 · 不变 1,163</dd>
+        <dt>历史数据</dt><dd>保留原口径，不重算</dd>
+        <dt>审批人</dt><dd>赵审批</dd>
+      </dl>
+      <div class="space-y-2 border-t border-border pt-3">
+        <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" class="checkbox mt-0.5 size-3.5" />我已确认权重与门槛调整符合训练场景口径</label>
+        <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" class="checkbox mt-0.5 size-3.5" />我已知悉发布后不可回改历史报告分数</label>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>发布需审批人确认；审批通过前配置保持草稿状态，不参与计算。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已提交审批（审批人：赵审批），通过后配置生效" data-toast-type="success"><svg data-icon="send"></svg>提交审批</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

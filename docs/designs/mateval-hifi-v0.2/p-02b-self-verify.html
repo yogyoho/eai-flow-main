@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自助验签 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-02b" data-crumb="第三方自助验签">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm shrink-0" data-go="p-02-proof-chain.html" aria-label="返回证据链"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="shield-check" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">自助验签</h2>
+            <span class="pill pill-gray">P-02b</span>
+            <span class="pill pill-main">独立核验</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">溯源认证 / 证据链 / 不依赖平台账号，用本地文件复算根指纹并与链上 Merkle 根比对</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-open="dlg-offline"><svg data-icon="book-open"></svg>离线验签说明</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-bundle"><svg data-icon="download"></svg>下载证据包</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="fingerprint-pattern" class="size-3.5"></svg></span><div class="min-w-0"><div class="font-mono text-base font-bold leading-[1.15] text-gray-800">9f2c…e17a</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">链上 Merkle 根</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="hash" class="size-3.5"></svg></span><div class="min-w-0"><div class="font-mono text-base font-bold leading-[1.15] text-gray-800">9f2c…e17a</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">本地计算根指纹</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="shield-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-success-700">比对通过</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">哈希 · 签名 · 时间戳</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18,422</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">Local 叶子数</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">缺 proof_uri 边</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 验签表单 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="upload" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">选择本地文件并计算根指纹</span>
+              <span class="text-[11px] text-muted-foreground">文件只在本地浏览器或离线 CLI 计算，不上传平台</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">示例已通过</span>
+            </div>
+            <div class="grid gap-4 p-4 md:grid-cols-2">
+              <div class="space-y-3">
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">目标数据集与版本</div>
+                  <button class="select-trigger w-full" data-toast="原型：可从已存证数据集版本中选择，或手工填写 urn 与版本号" data-toast-type="info"><span class="select-value text-[13px] mono">urn:mat:ds:steel:0042 · v1</span><svg data-icon="chevron-down"></svg></button>
+                  <div class="text-[11px] text-muted-foreground">数据集 S14 高强钢拉伸性能数据集 · 锚定批次 <span class="mono">anc-2026-12-0041</span></div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">待验签本地文件</div>
+                  <div class="flex items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-3 py-3">
+                    <svg data-icon="file-archive" class="size-5 shrink-0 text-gray-500"></svg>
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-[13px] font-medium">steel-0042-v1.tar.zst</div>
+                      <div class="truncate text-[11px] text-muted-foreground">2.1 GB · 本地文件 · 未上传</div>
+                    </div>
+                    <button class="btn btn-outline btn-sm shrink-0" data-toast="原型：已在本地选择文件并计算 sha256，未上传任何内容" data-toast-type="success"><svg data-icon="upload"></svg>更换文件</button>
+                  </div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">本地计算根指纹</div>
+                  <div class="flex items-center gap-2 rounded-lg border border-border bg-gray-25 px-3 py-2">
+                    <span class="min-w-0 flex-1 truncate mono text-[12px]">sha256:9f2c41b7d8e0a3f6c58b1d24e7a90f3c6b8d2e1a49c7f05b3d6e8a1c2f4b7e17a</span>
+                    <button class="btn btn-ghost btn-text" data-copy="sha256:9f2c41b7d8e0a3f6c58b1d24e7a90f3c6b8d2e1a49c7f05b3d6e8a1c2f4b7e17a">复制</button>
+                  </div>
+                  <div class="text-[11px] text-muted-foreground">按 record_key 排序叶子后两两聚合；算法 sha256，与存证规范一致。</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button class="btn btn-primary btn-sm" data-toast="本地复算完成：与链上 Merkle 根一致（9f2c…e17a）" data-toast-type="success"><svg data-icon="refresh-cw"></svg>重新计算并比对</button>
+                  <button class="btn btn-outline btn-sm" data-toast="原型：已复制本次验签记录 JSON，可随证据包归档" data-toast-type="info"><svg data-icon="copy"></svg>复制验签记录</button>
+                </div>
+              </div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="mb-2 flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">比对结果</span>
+                  <span class="pill pill-ok ml-auto">一致</span>
+                </div>
+                <dl class="desc-grid grid-cols-[92px_minmax(0,1fr)]">
+                  <dt>链上 Merkle 根</dt><dd class="mono break-all">9f2c…e17a</dd>
+                  <dt>本地根指纹</dt><dd class="mono break-all">9f2c…e17a</dd>
+                  <dt>叶子数</dt><dd class="tabular-nums">18,422 <span class="text-[11px] text-muted-foreground">（含 3 条未存证边）</span></dd>
+                  <dt>哈希比对</dt><dd><span class="pill pill-ok">一致</span></dd>
+                  <dt>签名校验</dt><dd><span class="pill pill-ok">SM2 有效</span></dd>
+                  <dt>时间戳</dt><dd><span class="pill pill-ok">TSA 有效</span></dd>
+                  <dt>版本关系</dt><dd><span class="pill pill-warn">部分：3 条缺 proof_uri</span></dd>
+                </dl>
+                <div class="mt-2 text-[11px] leading-relaxed text-muted-foreground">比对通过只证明「本地文件与链上根一致」；缺 proof_uri 的处理边仍不可验证，需按 P-02 补录后重新验签。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 失败原因对照 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="triangle-alert" class="size-4 text-warn-700"></svg>
+              <span class="text-sm font-semibold">失败原因与判定口径</span>
+              <span class="text-[11px] text-muted-foreground">任一失败项都会阻断「验签通过」结论，并给出可操作的修复路径</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">4 类</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">失败原因</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">触发条件</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[220px]">界面提示</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">建议处理</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">哈希不一致</span></td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">本地计算根指纹 ≠ 链上 Merkle 根，或某叶子哈希不在 proof 路径上</td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">「本地文件与链上存证不一致，文件可能被修改或版本选择错误」</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">核对数据集与版本；重新导出原始文件</td>
+                  </tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">签名过期</span></td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">凭证签名超出有效期或证书链已吊销，TSA 回执不在有效窗口</td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">「签名已过期或被吊销，无法证明存证时点」</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">联系存证中心重新签发并存证</td>
+                  </tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">缺 proof_uri</span></td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">处理边在血缘中存在，但 proof_uri 为空或指向的证明对象 404</td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">「Merkle 根一致，但 3 条处理边缺 proof_uri，对应环节不可验证」</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">在 P-02 补录存证并重新验签</td>
+                  </tr>
+                  <tr class="border-b border-border last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">非本链</span></td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">锚定批次编号、链 ID 或存证主体与目标数据集登记的链不一致</td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">「锚定批次 anc-2026-12-0041 不在本链登记范围内，拒绝验签」</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">切换到登记链或向存证主体核对批次</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>失败时仍保留本次验签记录，不覆盖历史结果；可展开失败明细查看具体叶子或处理边。</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-open="dlg-fail">查看失败态示例</button>
+            </div>
+          </div>
+
+          <!-- 离线验签说明 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="lock" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">离线验签说明</span>
+              <span class="text-[11px] text-muted-foreground">无网络环境可凭证据包与公开根锚点独立复验</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">CLI / 手工</span>
+            </div>
+            <div class="grid gap-4 p-4 md:grid-cols-2">
+              <div class="space-y-3">
+                <div class="flex items-start gap-2.5">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-600">1</span>
+                  <div><div class="text-[13px] font-medium">下载证据包并校验清单</div><div class="text-[11px] leading-relaxed text-muted-foreground">解压 proof-0042.zip，核对 manifest.json 中的文件哈希与清单签名。</div></div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-600">2</span>
+                  <div><div class="text-[13px] font-medium">本地计算 Merkle 根</div><div class="text-[11px] leading-relaxed text-muted-foreground">按 record_key 排序叶子、逐层 sha256 聚合，得到本地根指纹。</div></div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-600">3</span>
+                  <div><div class="text-[13px] font-medium">比对公开根锚点与签名</div><div class="text-[11px] leading-relaxed text-muted-foreground">用公开链或存证中心公布的根锚点校验 Merkle 根，再验 SM2 签名与 TSA 回执。</div></div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-main-50 text-[11px] font-semibold text-main-600">4</span>
+                  <div><div class="text-[13px] font-medium">输出独立验签记录</div><div class="text-[11px] leading-relaxed text-muted-foreground">记录文件哈希、根指纹、签名与时间戳结果，可保存为 PDF 或 JSON。</div></div>
+                </div>
+              </div>
+              <div class="rounded-lg border border-border bg-gray-25 p-3">
+                <div class="mb-1.5 text-[11px] text-muted-foreground">离线 CLI 示例（原型示意）</div>
+                <div class="rounded-md border border-border bg-card p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">mev-verify \
+  --bundle proof-0042.zip \
+  --dataset urn:mat:ds:steel:0042 \
+  --version v1 \
+  --anchor https://anchor.example/anc-2026-12-0041 \
+  --offline</div>
+                <div class="mt-2 text-[11px] leading-relaxed text-muted-foreground">离线模式不访问平台；根锚点可从公开存证批次或随包附带的锚点文件中读取。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">本次验签概要</span>
+              <span class="pill pill-ok ml-auto">一致</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>数据集</dt><dd class="mono break-all">urn:mat:ds:steel:0042</dd>
+              <dt>版本</dt><dd>v1</dd>
+              <dt>锚定批次</dt><dd class="mono">anc-2026-12-0041</dd>
+              <dt>链上根</dt><dd class="mono break-all">sha256:9f2c…e17a</dd>
+              <dt>本地根</dt><dd class="mono break-all">sha256:9f2c…e17a</dd>
+              <dt>验签时间</dt><dd class="mono">2026-12-15 10:12 (+08)</dd>
+              <dt>验签主体</dt><dd>第三方本地验签（无账号）</dd>
+            </dl>
+            <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <button class="btn btn-outline btn-sm" data-open="dlg-bundle"><svg data-icon="download"></svg>下载证据包</button>
+              <button class="btn btn-ghost btn-sm" data-go="p-02-proof-chain.html"><svg data-icon="arrow-left"></svg>返回证据链</button>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-archive" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">证据包内容</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">proof-0042.zip</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="file-json" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 flex-1"><div class="text-[13px] font-medium">manifest.json</div><div class="text-[11px] text-muted-foreground">文件清单、哈希与清单签名</div></div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="file-spreadsheet" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 flex-1"><div class="text-[13px] font-medium">leaves.csv</div><div class="text-[11px] text-muted-foreground">18,422 条叶子记录与排序键</div></div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="git-branch" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 flex-1"><div class="text-[13px] font-medium">merkle_proofs/</div><div class="text-[11px] text-muted-foreground">按 record_key 的验证路径</div></div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="key-round" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 flex-1"><div class="text-[13px] font-medium">signature.sm2 / tsa.receipt</div><div class="text-[11px] text-muted-foreground">签名原文、签名值与时间戳回执</div></div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="shield-check" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 flex-1"><div class="text-[13px] font-medium">root_anchor.json</div><div class="text-[11px] text-muted-foreground">链上根锚点与批次信息</div></div></div>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="lock" class="size-4"></svg>
+            <span><b>验签只读</b><br />自助验签不会修改存证或血缘记录；发现不一致时请下载证据包并回到 P-02 发起补录或治理。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：下载证据包 -->
+<div class="dialog" id="dlg-bundle" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-bundle-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-bundle-title">下载验签证据包</div>
+      <div class="dialog-description">证据包用于离线复算与第三方核验，不包含未脱敏的原始数据。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>目标数据集</dt><dd class="mono">urn:mat:ds:steel:0042</dd>
+        <dt>版本</dt><dd>v1</dd>
+        <dt>锚定批次</dt><dd class="mono">anc-2026-12-0041</dd>
+        <dt>链上 Merkle 根</dt><dd class="mono break-all">sha256:9f2c41b7…4b7e17a</dd>
+        <dt>包体大小</dt><dd class="tabular-nums">约 18.6 MB</dd>
+        <dt>校验方式</dt><dd class="mono">manifest sha256 + 清单签名</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">包含内容</div>
+        <div class="text-[12px] leading-relaxed text-muted-foreground">manifest.json、leaves.csv、merkle_proofs/、signature.sm2、tsa.receipt、root_anchor.json 与离线验签说明 README.md。</div>
+      </div>
+      <div class="alert-bar alert-bar-info !mb-0">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>证据包附清单哈希与签名；接收方可先校验清单再执行离线验签，全程无需登录平台。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="证据包生成中（proof-0042.zip），完成后开始下载" data-toast-type="success"><svg data-icon="download"></svg>生成并下载</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：离线验签说明 -->
+<div class="dialog" id="dlg-offline" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-offline-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-offline-title">离线验签说明</div>
+      <div class="dialog-description">无网络、无平台账号也可独立完成验签。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <ol class="list-decimal space-y-2 pl-5 text-[13px] leading-relaxed">
+        <li>从可信渠道获取证据包与根锚点文件（公开链批次或存证中心公布）。</li>
+        <li>核对 <span class="mono">manifest.json</span> 中每个文件的 sha256 与清单签名。</li>
+        <li>本地按 <span class="mono">record_key</span> 排序叶子并复算 Merkle 根。</li>
+        <li>将本地根与根锚点比对；若一致，再验 SM2 签名与 TSA 时间戳。</li>
+        <li>保存验签记录；如不一致，按失败原因对照表定位并回到 P-02 处理。</li>
+      </ol>
+      <div class="alert-bar alert-bar-warn mt-3 !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>离线验签只验证文件与存证的一致性；是否满足业务可信度要求，仍需结合报告结论与门槛判定。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" data-close>知道了</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：失败态示例 -->
+<div class="dialog" id="dlg-fail" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-fail-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-fail-title">失败态示例</div>
+      <div class="dialog-description">示例：选择了错误的版本（v2 本地文件对比 v1 链上根）。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-err !mb-0">
+        <svg data-icon="octagon-x" class="size-4"></svg>
+        <span>哈希不一致：本地计算根指纹 <span class="mono">b41e…08c2</span> 与链上 Merkle 根 <span class="mono">9f2c…e17a</span> 不匹配。</span>
+      </div>
+      <dl class="desc-grid">
+        <dt>失败原因</dt><dd><span class="pill pill-err">哈希不一致</span></dd>
+        <dt>目标版本</dt><dd>v1</dd>
+        <dt>本地文件</dt><dd class="mono">steel-0042-v2.tar.zst</dd>
+        <dt>链上根</dt><dd class="mono break-all">9f2c…e17a</dd>
+        <dt>本地根</dt><dd class="mono break-all">b41e…08c2</dd>
+        <dt>建议处理</dt><dd>确认数据集版本后重新选择 v1 文件复算</dd>
+      </dl>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="原型：已切换至 v1 并重新计算，比对结果一致" data-toast-type="success">切换 v1 重试</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

@@ -34,6 +34,13 @@ export interface DatasetItem {
   fingerprint?: string;
   registered_at?: string;
   source_system?: string;
+  source_subject?: string | null;
+  sample_object?: string | null;
+  instrument_software?: string | null;
+  generation_conditions?: string | null;
+  raw_record_ref?: string | null;
+  processing_version?: string | null;
+  six_elements_complete?: boolean;
   created_at?: string;
 }
 
@@ -152,6 +159,7 @@ export interface DatasetRegisterBody {
   domain: string;
   title?: string | null;
   template_ref?: string | null;
+  mapping_ref?: string | null;
   data_class?: "public" | "internal" | "high_value";
   license?: string | null;
   fingerprint: string;
@@ -161,6 +169,12 @@ export interface DatasetRegisterBody {
   change_note?: string | null;
   external_ref?: string | null;
   source_system?: string | null;
+  source_subject?: string | null;
+  sample_object?: string | null;
+  instrument_software?: string | null;
+  generation_conditions?: string | null;
+  raw_record_ref?: string | null;
+  processing_version?: string | null;
 }
 
 export function useRegisterDataset() {

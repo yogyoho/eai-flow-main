@@ -44,6 +44,21 @@ async def register_snapshot(
     return created(await service.register_snapshot(session, ctx=ctx, body=body, idem=key))
 
 
+@router.get("/snapshots")
+async def list_snapshots(
+    request: Request,
+    dataset_id: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    session=Depends(get_db),
+    ctx: RequestContext = Depends(require_read),
+):
+    items, total = await service.list_snapshots(
+        session, request=request, ctx=ctx, dataset_id=dataset_id, page=page, page_size=page_size
+    )
+    return paged(items, total, page, page_size)
+
+
 @router.get("/snapshots/{snapshot_id}/completeness")
 async def get_completeness(
     snapshot_id: str,

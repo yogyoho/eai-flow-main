@@ -16,6 +16,7 @@ import {
   Layers,
   Link2,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Target,
   X,
@@ -29,16 +30,19 @@ import type { DataColumn } from "@/components/eui/data-table";
 import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { GradeBadge, Pill } from "@/components/eui/pill";
+import { Select } from "@/components/eui/select";
 import { StatCard, StatRow } from "@/components/eui/stat";
 import { useCrumb } from "@/components/shell/AppShell";
 import { dataClassInfo, dimLabel, fmtConf, fmtDateTime, fmtPercent, fmtScore, gradeLabel, reportDisplayId, reportStatusInfo, triggerLabel, verdictInfo } from "@/lib/format";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { useConfirmExplanation, useCreateDispute, useEvalReport, useExplainReport, usePublishReport, useRecomputeReport } from "@/queries/eval";
-import type { DimScore, EvalResult, ReportExplanation, VersionChainItem } from "@/queries/eval";
+import { useConfirmExplanation, useCreateDispute, useEvalReport, useExplainReport, usePublishReport, useRecomputeReport, useUpdateReportVerdicts } from "@/queries/eval";
+import type { DimScore, EvalResult, ImprovementItem, ReportDetail, ReportExplanation, ReportVerdictsBody, VersionChainItem } from "@/queries/eval";
 
 const TABS = [
   { key: "indicators", label: "指标明细" },
+  { key: "basis", label: "判定依据" },
+  { key: "remediation", label: "整改计划" },
   { key: "chain", label: "证据链" },
   { key: "explain", label: "解释与整改" },
   { key: "versions", label: "版本链" },
@@ -47,6 +51,53 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 const DIM_ORDER = ["TRU", "REL", "AIU", "REP", "GEN"];
+
+const VERDICT_OPTIONS = [
+  { value: "", label: "未设置" },
+  { value: "pass", label: "通过" },
+  { value: "fail", label: "不通过" },
+  { value: "na", label: "不适用" },
+];
+
+const SUFFICIENCY_OPTIONS = [
+  { value: "", label: "未设置" },
+  { value: "full", label: "充分" },
+  { value: "partial", label: "部分" },
+  { value: "lacking", label: "不足" },
+  { value: "na", label: "不适用" },
+];
+
+const CONSISTENCY_OPTIONS = [
+  { value: "", label: "未设置" },
+  { value: "consistent", label: "一致" },
+  { value: "partial", label: "部分一致" },
+  { value: "inconsistent", label: "不一致" },
+  { value: "na", label: "不适用" },
+];
+
+const P0_VERDICT_LABEL: Record<string, string> = {
+  pass: "通过",
+  fail: "不通过",
+  na: "不适用",
+  full: "充分",
+  partial: "部分",
+  lacking: "不足",
+  consistent: "一致",
+  inconsistent: "不一致",
+};
+
+function p0Verdict(value: string | null | undefined) {
+  if (!value) return "—";
+  const tone: "ok" | "warn" | "err" | "gray" =
+    value === "pass" || value === "full" || value === "consistent"
+      ? "ok"
+      : value === "fail" || value === "inconsistent"
+        ? "err"
+        : value === "partial" || value === "lacking"
+          ? "warn"
+          : "gray";
+  return <Pill tone={tone}>{P0_VERDICT_LABEL[value] ?? value}</Pill>;
+}
 
 /** 雷达图几何：中心 (160,140)，半径 100，五轴从正上方起。 */
 function radarPoints(scores: Array<[string, number]>): string {
@@ -76,12 +127,22 @@ export function EvalReportDetail() {
   const dispute = useCreateDispute();
   const confirmExplanation = useConfirmExplanation();
   const explain = useExplainReport();
+  const updateVerdicts = useUpdateReportVerdicts();
 
   const [tab, setTab] = useState<TabKey>("indicators");
   const [recomputeOpen, setRecomputeOpen] = useState(false);
   const [recomputeReason, setRecomputeReason] = useState("");
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState("");
+  const [verdictOpen, setVerdictOpen] = useState(false);
+  const [verdictForm, setVerdictForm] = useState({
+    file_integrity: "",
+    integrity_verdict: "",
+    authenticity_verdict: "",
+    evidence_sufficiency: "",
+    content_consistency: "",
+    clause_refs: "",
+  });
 
   const report = query.data?.report;
   const results = query.data?.results ?? [];
@@ -133,12 +194,55 @@ export function EvalReportDetail() {
     );
   }
 
-  const completeCount = results.filter((r) => r.chain_complete).length;
   const publishable = can("mateval:publish") || isAdmin;
   const canReview = can("mateval:review") || isAdmin;
   const reportNo = report.report_no ?? report.report_id;
   const statusKey = (report.status ?? "").toLowerCase();
   const canPublish = statusKey === "publishable" && !report.limited;
+  const canEditVerdicts = canReview && statusKey !== "published" && statusKey !== "superseded";
+
+  const openVerdicts = () => {
+    setVerdictForm({
+      file_integrity: report.file_integrity ?? "",
+      integrity_verdict: report.integrity_verdict ?? "",
+      authenticity_verdict: report.authenticity_verdict ?? "",
+      evidence_sufficiency: report.evidence_sufficiency ?? "",
+      content_consistency: report.content_consistency ?? "",
+      clause_refs: (report.clause_refs ?? []).join("、"),
+    });
+    setVerdictOpen(true);
+  };
+
+  const submitVerdicts = () => {
+    const body: ReportVerdictsBody = {};
+    if (verdictForm.file_integrity) body.file_integrity = verdictForm.file_integrity as "pass" | "fail" | "na";
+    if (verdictForm.integrity_verdict) body.integrity_verdict = verdictForm.integrity_verdict as "pass" | "fail" | "na";
+    if (verdictForm.authenticity_verdict)
+      body.authenticity_verdict = verdictForm.authenticity_verdict as "pass" | "fail" | "na";
+    if (verdictForm.evidence_sufficiency)
+      body.evidence_sufficiency = verdictForm.evidence_sufficiency as "full" | "partial" | "lacking" | "na";
+    if (verdictForm.content_consistency)
+      body.content_consistency = verdictForm.content_consistency as "consistent" | "partial" | "inconsistent" | "na";
+    const clauses = verdictForm.clause_refs
+      .split(/[、,，\n]/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (clauses.length > 0) body.clause_refs = clauses;
+    if (Object.keys(body).length === 0) {
+      toast.error("至少填写一个判定字段");
+      return;
+    }
+    updateVerdicts.mutate(
+      { reportId: report.report_id, body },
+      {
+        onSuccess: () => {
+          toast.success("双层判定已保存");
+          setVerdictOpen(false);
+        },
+        onError: (error) => toast.error(error instanceof Error ? error.message : "保存失败"),
+      },
+    );
+  };
 
   const doPublish = () => {
     if (!window.confirm(`确认发布报告 ${reportDisplayId(reportNo, report.version)}？发布后将替代当前生效版本。`)) {
@@ -201,6 +305,7 @@ export function EvalReportDetail() {
           <>
             <Pill tone={status.tone}>{status.label}</Pill>
             <GradeBadge grade={report.limited ? "limited" : report.grade} />
+            {report.key_downgrade && <Pill tone="warn">关键项缺失 · 等级上限 C</Pill>}
           </>
         }
         subtitle={
@@ -211,6 +316,14 @@ export function EvalReportDetail() {
         }
         actions={
           <>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => void navigate(`/eval/reports/${encodeURIComponent(report.report_id)}/provenance`)}
+            >
+              <Sparkles />
+              生成留痕
+            </button>
             <button
               type="button"
               className="btn btn-outline btn-sm"
@@ -275,7 +388,12 @@ export function EvalReportDetail() {
       {/* 关键指标条 */}
       <StatRow>
         <StatCard icon={Target} tone="main" label="总分" value={fmtScore(report.total_score)} />
-        <StatCard icon={Award} tone="ok" label="等级" value={report.limited ? "受限" : gradeLabel(report.grade)} />
+        <StatCard
+          icon={Award}
+          tone={report.limited ? "gray" : report.grade === "A" ? "ok" : report.grade === "B" ? "main" : report.grade === "C" ? "warn" : "err"}
+          label="等级"
+          value={report.limited ? "受限" : gradeLabel(report.grade)}
+        />
         <StatCard icon={Gauge} tone="info" label="置信度" value={fmtConf(report.confidence)} />
         <StatCard
           icon={Layers}
@@ -288,10 +406,16 @@ export function EvalReportDetail() {
           }
         />
         <StatCard
-          icon={Link2}
-          tone={results.length > 0 && completeCount === results.length ? "ok" : "warn"}
-          label="证据链完整"
-          value={results.length > 0 ? `${completeCount}/${results.length}` : "—"}
+          icon={FileText}
+          tone={
+            report.doc_score == null
+              ? "gray"
+              : report.doc_score >= (report.doc_threshold ?? 0.6)
+                ? "ok"
+                : "err"
+          }
+          label={`DOC 门槛（≥ ${fmtPercent(report.doc_threshold ?? 0.6)}）`}
+          value={report.doc_score == null ? "不可判定" : fmtScore(report.doc_score)}
         />
       </StatRow>
 
@@ -400,6 +524,8 @@ export function EvalReportDetail() {
             </div>
 
             {tab === "indicators" && <ResultsPanel results={results} />}
+            {tab === "basis" && <BasisPanel report={report} />}
+            {tab === "remediation" && <RemediationPanel report={report} results={results} />}
             {tab === "chain" && <ChainPanel results={results} />}
             {tab === "explain" && (
               <div className="space-y-4 p-4">
@@ -467,6 +593,55 @@ export function EvalReportDetail() {
         <aside className="space-y-4">
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex items-center gap-2">
+              <ShieldCheck className="size-4 text-main-600" />
+              <span className="text-[13px] font-semibold">双层判定</span>
+              {canEditVerdicts && (
+                <button type="button" className="btn btn-ghost btn-text ml-auto" onClick={openVerdicts}>
+                  维护判定
+                </button>
+              )}
+            </div>
+            {![
+              report.file_integrity,
+              report.integrity_verdict,
+              report.authenticity_verdict,
+              report.evidence_sufficiency,
+              report.content_consistency,
+            ].some(Boolean) ? (
+              <div className="text-[12px] leading-relaxed text-muted-foreground">
+                该报告未登记 P0 双层判定（历史报告或尚未复核）；不改变原评分与等级。
+              </div>
+            ) : (
+              <dl className="desc-grid grid-cols-[104px_minmax(0,1fr)]">
+                <dt>文件完整性</dt>
+                <dd>{p0Verdict(report.file_integrity)}</dd>
+                <dt>完整性判定</dt>
+                <dd>{p0Verdict(report.integrity_verdict)}</dd>
+                <dt>真实性判定</dt>
+                <dd>{p0Verdict(report.authenticity_verdict)}</dd>
+                <dt>证据充分性</dt>
+                <dd>{p0Verdict(report.evidence_sufficiency)}</dd>
+                <dt>内容一致性</dt>
+                <dd>{p0Verdict(report.content_consistency)}</dd>
+                <dt>条款引用</dt>
+                <dd className="min-w-0 break-all">
+                  {(report.clause_refs ?? []).length > 0 ? (report.clause_refs ?? []).join("、") : "—"}
+                </dd>
+                <dt>特征贡献</dt>
+                <dd className="mono min-w-0 break-all text-[11px]">
+                  {report.feature_contribution ? JSON.stringify(report.feature_contribution) : "—"}
+                </dd>
+              </dl>
+            )}
+            {report.integrity_verdict && report.integrity_verdict !== "pass" && (
+              <div className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800">
+                完整性未通过时真实性强制为 na；报告发布前会再次校验该硬约束。
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-border bg-card p-4">
+            <div className="mb-3 flex items-center gap-2">
               <Ban className="size-4 text-main-600" />
               <span className="text-[13px] font-semibold">门控判定</span>
             </div>
@@ -483,6 +658,44 @@ export function EvalReportDetail() {
               </ul>
             )}
           </div>
+
+          {report.sampling_plan_id && (
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <Layers className="size-4 text-main-600" />
+                <span className="text-[13px] font-semibold">抽样覆盖</span>
+              </div>
+              <dl className="desc-grid grid-cols-[104px_minmax(0,1fr)]">
+                <dt>抽样方案</dt>
+                <dd className="mono break-all">
+                  {report.sampling_plan_id}@{report.sampling_plan_version ?? "—"}
+                </dd>
+                <dt>样本量</dt>
+                <dd>{report.sample_size ?? "—"}</dd>
+                <dt>覆盖层</dt>
+                <dd className="min-w-0 break-all">
+                  {(report.sampling_coverage?.strata_summary ?? []).length === 0
+                    ? "—"
+                    : (report.sampling_coverage?.strata_summary ?? [])
+                        .map((row) => `${row.key ?? "—"} ${row.selected ?? 0}/${row.population ?? 0}`)
+                        .join("；")}
+                </dd>
+                <dt>关键项核查</dt>
+                <dd className="min-w-0 break-all">
+                  {(report.sampling_coverage?.key_item_results ?? []).length === 0
+                    ? "—"
+                    : (report.sampling_coverage?.key_item_results ?? [])
+                        .map(
+                          (row) =>
+                            `${row.item ?? row.field ?? "关键项"} ${row.passed ?? 0}/${row.checked ?? 0}${
+                              row.passed_rate == null ? "" : `（${fmtPercent(row.passed_rate)}）`
+                            }`,
+                        )
+                        .join("；")}
+                </dd>
+              </dl>
+            </div>
+          )}
 
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 text-[13px] font-semibold">锁定信息</div>
@@ -641,6 +854,102 @@ export function EvalReportDetail() {
           </div>
         </div>
       )}
+
+      {/* 弹窗：维护双层判定（PATCH P0） */}
+      {verdictOpen && (
+        <div className="dialog">
+          <div className="dialog-overlay" onClick={() => setVerdictOpen(false)} />
+          <div className="dialog-content sm:max-w-xl" role="dialog" aria-modal="true" aria-labelledby="dlg-verdicts-title">
+            <div className="dialog-header">
+              <div className="dialog-title" id="dlg-verdicts-title">
+                维护双层判定
+              </div>
+              <div className="dialog-description">
+                完整性判定不为 pass 时，真实性强制为 na；已发布报告不可修改，纠错走新版本。
+              </div>
+            </div>
+            <div className="dialog-body eai-thin-scrollbar eai-dialog-body">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="label mb-1 text-[12px]">文件完整性</div>
+                  <Select
+                    ariaLabel="文件完整性"
+                    value={verdictForm.file_integrity}
+                    onChange={(value) => setVerdictForm((prev) => ({ ...prev, file_integrity: value }))}
+                    options={VERDICT_OPTIONS}
+                    width="w-full"
+                  />
+                </div>
+                <div>
+                  <div className="label mb-1 text-[12px]">完整性判定</div>
+                  <Select
+                    ariaLabel="完整性判定"
+                    value={verdictForm.integrity_verdict}
+                    onChange={(value) => setVerdictForm((prev) => ({ ...prev, integrity_verdict: value }))}
+                    options={VERDICT_OPTIONS}
+                    width="w-full"
+                  />
+                </div>
+                <div>
+                  <div className="label mb-1 text-[12px]">真实性判定</div>
+                  <Select
+                    ariaLabel="真实性判定"
+                    value={verdictForm.authenticity_verdict}
+                    onChange={(value) => setVerdictForm((prev) => ({ ...prev, authenticity_verdict: value }))}
+                    options={VERDICT_OPTIONS}
+                    width="w-full"
+                  />
+                </div>
+                <div>
+                  <div className="label mb-1 text-[12px]">证据充分性</div>
+                  <Select
+                    ariaLabel="证据充分性"
+                    value={verdictForm.evidence_sufficiency}
+                    onChange={(value) => setVerdictForm((prev) => ({ ...prev, evidence_sufficiency: value }))}
+                    options={SUFFICIENCY_OPTIONS}
+                    width="w-full"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="label mb-1 text-[12px]">内容一致性</div>
+                  <Select
+                    ariaLabel="内容一致性"
+                    value={verdictForm.content_consistency}
+                    onChange={(value) => setVerdictForm((prev) => ({ ...prev, content_consistency: value }))}
+                    options={CONSISTENCY_OPTIONS}
+                    width="w-full"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="label mb-1 text-[12px]">条款引用（顿号/逗号/换行分隔）</div>
+                  <input
+                    className="input w-full"
+                    placeholder="GB-T 2039-2012、HB 5150-1996"
+                    value={verdictForm.clause_refs}
+                    onChange={(event) => setVerdictForm((prev) => ({ ...prev, clause_refs: event.target.value }))}
+                  />
+                </div>
+              </div>
+              {verdictForm.integrity_verdict && verdictForm.integrity_verdict !== "pass" && (
+                <div className="mt-3 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800">
+                  当前完整性判定不为 pass；保存时真实性会被强制为 na，显式选择其他值将被服务端拒绝。
+                </div>
+              )}
+              <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                条款是否存在已核实记录、异常清单一致性属于第 2 批能力；P0 先保存字段与硬约束，不伪造校验结果。
+              </div>
+            </div>
+            <div className="dialog-footer">
+              <button type="button" className="btn btn-outline" onClick={() => setVerdictOpen(false)}>
+                取消
+              </button>
+              <button type="button" className="btn btn-primary" disabled={updateVerdicts.isPending} onClick={submitVerdicts}>
+                {updateVerdicts.isPending ? "保存中…" : "保存判定"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -784,6 +1093,154 @@ function ResultsPanel({ results }: { results: EvalResult[] }) {
       rowKey={(row, i) => `${row.indicator_id}-${i}`}
       empty={<EmptyState icon={Target} title="暂无指标结果" hint="报告生成后在此展示指标明细" />}
     />
+  );
+}
+
+function BasisPanel({ report }: { report: ReportDetail["report"] }) {
+  const clauses = report.clause_refs ?? [];
+  const contributions = Object.entries(report.feature_contribution ?? {});
+  const hasP0 = [
+    report.file_integrity,
+    report.integrity_verdict,
+    report.authenticity_verdict,
+    report.evidence_sufficiency,
+    report.content_consistency,
+  ].some(Boolean);
+  return (
+    <div className="space-y-4 p-4">
+      <div className="rounded-lg border border-border bg-gray-25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+        判定依据只读：指标分数、P0 双层判定、条款引用与特征贡献都可回溯；条款台账/异常清单属第 2 批能力，未接入时不伪造校验结果。
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          { label: "文件完整性", value: report.file_integrity },
+          { label: "完整性判定", value: report.integrity_verdict },
+          { label: "真实性判定", value: report.authenticity_verdict },
+          { label: "证据充分性", value: report.evidence_sufficiency },
+          { label: "内容一致性", value: report.content_consistency },
+        ].map((item) => (
+          <div key={item.label} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-[12px]">
+            <span className="text-muted-foreground">{item.label}</span>
+            {p0Verdict(item.value)}
+          </div>
+        ))}
+      </div>
+      {!hasP0 && (
+        <div className="rounded-lg border border-border px-3 py-2 text-[12px] text-muted-foreground">
+          该报告尚未登记 P0 双层判定；历史报告保持 NULL，不影响原评分与等级。
+        </div>
+      )}
+      <div>
+        <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
+          <FileText className="size-4 text-main-600" />
+          条款引用
+          <Pill tone="gray">{clauses.length} 项</Pill>
+        </div>
+        {clauses.length === 0 ? (
+          <div className="rounded-lg border border-border px-3 py-2 text-[12px] text-muted-foreground">
+            未登记条款引用；条款台账 P-19 接入前不回填。
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {clauses.map((clause) => (
+              <span key={clause} className="badge badge-outline mono text-[11px]">
+                {clause}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div>
+        <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
+          <Gauge className="size-4 text-main-600" />
+          特征贡献
+          <Pill tone="gray">{contributions.length} 项</Pill>
+        </div>
+        {contributions.length === 0 ? (
+          <div className="rounded-lg border border-border px-3 py-2 text-[12px] text-muted-foreground">
+            未登记特征贡献；模型解释只在 P-28 报告留痕中展示，不改变指标分。
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {contributions.map(([key, value]) => (
+              <div key={key} className="grid grid-cols-[120px_1fr_64px] items-center gap-2 text-[12px]">
+                <span className="mono truncate">{key}</span>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-main-500" style={{ width: `${Math.min(100, Math.abs(Number(value) || 0) * 100)}%` }} />
+                </div>
+                <span className="text-right tabular-nums">{Number(value).toFixed(3)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RemediationPanel({ report, results }: { report: ReportDetail["report"]; results: EvalResult[] }) {
+  const plan: ImprovementItem[] = report.improvement_plan ?? [];
+  const naResults = results.filter((row) => row.na_flag);
+  return (
+    <div className="space-y-4 p-4">
+      <div>
+        <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
+          <Target className="size-4 text-main-600" />
+          整改计划
+          <Pill tone={plan.length > 0 ? "warn" : "gray"}>{plan.length} 项</Pill>
+        </div>
+        {plan.length === 0 ? (
+          <div className="rounded-lg border border-border px-3 py-2 text-[12px] text-muted-foreground">
+            本报告没有整改项；如存在低置信或证据不足，发布前仍会走人工复核。
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {plan.map((item, index) => (
+              <div key={`${item.title ?? "plan"}-${index}`} className="rounded-lg border border-border px-3 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Pill tone="warn">P{index + 1}</Pill>
+                  {item.dim && <Pill tone="gray">{item.dim}</Pill>}
+                  <span className="text-[12.5px] font-medium">{item.title ?? "整改项"}</span>
+                  {item.owner && <span className="ml-auto text-[11px] text-muted-foreground">责任：{item.owner}</span>}
+                </div>
+                <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{item.description ?? "—"}</div>
+                <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+                  {item.deadline && <span>期限 {item.deadline}</span>}
+                  {item.gain && <span>预计增益 {item.gain}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div>
+        <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
+          <Layers className="size-4 text-main-600" />
+          N/A 替代说明
+          <Pill tone={naResults.length > 0 ? "warn" : "ok"}>{naResults.length} 项</Pill>
+        </div>
+        {naResults.length === 0 ? (
+          <div className="rounded-lg border border-border px-3 py-2 text-[12px] text-muted-foreground">
+            本报告没有不可评指标。
+          </div>
+        ) : (
+          <ul className="space-y-1.5">
+            {naResults.map((row, index) => (
+              <li key={`${row.indicator_id}-na-${index}`} className="rounded-lg border border-border px-3 py-2 text-[12px]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mono font-medium">{row.indicator_id}</span>
+                  <Pill tone="warn">不可评</Pill>
+                  {row.dim && <Pill tone="gray">{row.dim}</Pill>}
+                </div>
+                <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  {row.na_reason ?? "未提供不可评原因；不得按 0 分计入加权。"}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }
 

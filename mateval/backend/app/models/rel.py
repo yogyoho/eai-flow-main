@@ -133,7 +133,8 @@ class MevReproSnapshot(Base):
     snapshot_id = sa.Column(sa.Text, primary_key=True)
     dataset_id = sa.Column(sa.Text, sa.ForeignKey("mev_dataset.dataset_id"), nullable=False)
     dataset_fingerprint = sa.Column(sa.Text, nullable=False)
-    elements = sa.Column(sa.JSON, nullable=False)  # 每项 {present, uri, fingerprint, note}
+    template_ref = sa.Column(sa.Text)  # P-16：general@1.0 / vasp@2.1 / qe@1.4；历史行 NULL
+    elements = sa.Column(sa.JSON, nullable=False)  # 每项 {present, uri, fingerprint, note, value}
     completeness = sa.Column(sa.Numeric(4, 3), nullable=False)
     missing_elements = sa.Column(sa.JSON, nullable=False, default=list)  # 原 text[]
     image_ref = sa.Column(sa.Text)  # 运行镜像 digest
@@ -181,6 +182,10 @@ class MevReproTask(Base):
     verdict = sa.Column(sa.Text)
     result_uri = sa.Column(sa.Text)
     result_fingerprint = sa.Column(sa.Text)
+    # REP-01 声明-实际强校验：执行器回传的实际环境画像（迁移 0026）。
+    # 未回传（旧任务 / 供给器路径）为 NULL，算子如实判"不可比"，不伪造一致性。
+    actual_image_ref = sa.Column(sa.Text)
+    actual_env_fingerprint = sa.Column(sa.Text)
     failure_reason = sa.Column(sa.Text)
     temporal_workflow_id = sa.Column(sa.Text)
     created_by = sa.Column(sa.Uuid)

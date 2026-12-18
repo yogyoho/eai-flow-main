@@ -43,6 +43,39 @@ EIGHT_ELEMENTS: dict[str, str] = {
     "software_versions": "软件版本",
     "data_snapshot": "数据快照",
 }
+TEMPLATE_REQUIRED: dict[str, tuple[str, ...]] = {
+    "general@1.0": (),
+    "vasp@2.1": (
+        "vasp_encut",
+        "vasp_kpoints",
+        "vasp_pseudopotential",
+        "vasp_ediff",
+        "vasp_imaginary_frequency",
+        "vasp_command",
+    ),
+    "qe@1.4": (
+        "qe_ecutwfc",
+        "qe_ecutrho",
+        "qe_kpoints",
+        "qe_pseudopotential",
+        "qe_conv_thr",
+        "qe_command",
+    ),
+}
+CRITICAL_TEMPLATE_KEYS = {"vasp_command", "qe_command"}
+# 快照头元数据（与原型 P-16「通用八要素 + 元数据 = 16 项」同口径）：
+# 前 6 项由服务端按请求/数据集/会话事实回填，后 2 项由客户端申报（image_ref / env_uri）。
+# 客户端提交的同名键一律被服务端事实覆盖，present 不采信客户端断言。
+SNAPSHOT_METADATA: dict[str, str] = {
+    "meta_dataset_id": "数据集标识",
+    "meta_dataset_fingerprint": "数据集指纹",
+    "meta_template_ref": "模板标识",
+    "meta_data_class": "数据密级",
+    "meta_bundle_fingerprint": "要素包指纹",
+    "meta_owner": "登记人",
+    "meta_image_ref": "环境镜像",
+    "meta_env_uri": "环境说明 URI",
+}
 DEFAULT_MIN_COMPLETENESS = 0.70
 ALLOWED_TAXONOMY = ("missing_element", "env_not_restorable", "out_of_tolerance", "timeout")
 VERDICT_CUTS: list[tuple[float, str]] = [(0.95, "excellent"), (0.90, "good"), (0.80, "pass")]
@@ -108,6 +141,7 @@ def _snapshot_dict(row: MevReproSnapshot) -> dict[str, Any]:
         "snapshot_id": row.snapshot_id,
         "dataset_id": row.dataset_id,
         "dataset_fingerprint": row.dataset_fingerprint,
+        "template_ref": row.template_ref or "general@1.0",
         "elements": row.elements,
         "completeness": float(row.completeness) if row.completeness is not None else None,
         "missing_elements": row.missing_elements,
@@ -120,6 +154,53 @@ def _snapshot_dict(row: MevReproSnapshot) -> dict[str, Any]:
         "created_by": row.created_by,
         "created_at": row.created_at,
     }
+
+
+def _required_keys(template_ref: str | None) -> list[str]:
+    template = template_ref or "general@1.0"
+    extras = TEMPLATE_REQUIRED.get(template)
+    if extras is None:
+        raise biz(MODULE_REP, 422, 1, f"不支持的复现模板：{template}", [{"field": "template_ref"}])
+    return list(EIGHT_ELEMENTS) + list(SNAPSHOT_METADATA) + list(extras)
+
+
+def _metadata_elements(
+    *,
+    dataset_id: str | None,
+    dataset_fingerprint: str | None,
+    template_ref: str | None,
+    data_class: str | None,
+    bundle_fingerprint: str | None,
+    owner: str | None,
+    image_ref: str | None,
+    env_uri: str | None,
+) -> dict[str, dict[str, Any]]:
+    """8 项快照元数据的 present/value（空串/None 视为未填）。"""
+    values = {
+        "meta_dataset_id": dataset_id,
+        "meta_dataset_fingerprint": dataset_fingerprint,
+        "meta_template_ref": template_ref,
+        "meta_data_class": data_class,
+        "meta_bundle_fingerprint": bundle_fingerprint,
+        "meta_owner": owner,
+        "meta_image_ref": image_ref,
+        "meta_env_uri": env_uri,
+    }
+    out: dict[str, dict[str, Any]] = {}
+    for key, value in values.items():
+        text = str(value).strip() if value is not None else ""
+        out[key] = {"present": bool(text), "value": text or None}
+    return out
+
+
+def _snapshot_completeness(elements: dict[str, Any], template_ref: str | None) -> tuple[float, list[str], list[str]]:
+    required = _required_keys(template_ref)
+    present = [key for key in required if bool((elements.get(key) or {}).get("present"))]
+    missing = [key for key in required if key not in present]
+    completeness = round(len(present) / len(required), 4) if required else 0.0
+    if CRITICAL_TEMPLATE_KEYS & set(missing):
+        completeness = min(completeness, 0.59)
+    return completeness, present, missing
 
 
 def _task_dict(row: MevReproTask) -> dict[str, Any]:
@@ -144,6 +225,8 @@ def _task_dict(row: MevReproTask) -> dict[str, Any]:
         "verdict": row.verdict,
         "result_uri": row.result_uri,
         "result_fingerprint": row.result_fingerprint,
+        "actual_image_ref": row.actual_image_ref,
+        "actual_env_fingerprint": row.actual_env_fingerprint,
         "failure_reason": row.failure_reason,
         "created_by": row.created_by,
         "created_at": row.created_at,
@@ -165,16 +248,28 @@ async def register_snapshot(
     if ds is None:
         raise not_found(MODULE_REP, "数据集")
 
-    elements = {k: v.model_dump() for k, v in body.elements.items()}
-    present = [k for k in EIGHT_ELEMENTS if elements.get(k, {}).get("present")]
-    missing = [k for k in EIGHT_ELEMENTS if k not in present]
-    completeness = round(len(present) / len(EIGHT_ELEMENTS), 4)
+    content_elements = {k: v.model_dump() for k, v in body.elements.items() if k not in SNAPSHOT_METADATA}
     fingerprint_material = {
         "dataset_id": body.dataset_id,
         "dataset_fingerprint": ds.current_fingerprint,
-        "elements": elements,
+        "template_ref": body.template_ref,
+        "elements": content_elements,
     }
     bundle_fingerprint = sha256_of(fingerprint_material)
+    elements = {
+        **content_elements,
+        **_metadata_elements(
+            dataset_id=body.dataset_id,
+            dataset_fingerprint=ds.current_fingerprint,
+            template_ref=body.template_ref,
+            data_class=ds.data_class,
+            bundle_fingerprint=bundle_fingerprint,
+            owner=ctx.username or ctx.user_id,
+            image_ref=body.image_ref,
+            env_uri=body.env_uri,
+        ),
+    }
+    completeness, _present, missing = _snapshot_completeness(elements, body.template_ref)
 
     dup = (
         await session.execute(
@@ -193,6 +288,7 @@ async def register_snapshot(
         snapshot_id=f"mev.reprosnap.{uuid.uuid4()}",
         dataset_id=body.dataset_id,
         dataset_fingerprint=ds.current_fingerprint,
+        template_ref=body.template_ref,
         elements=elements,
         completeness=completeness,
         missing_elements=missing,
@@ -228,15 +324,74 @@ async def get_snapshot(session: AsyncSession, *, snapshot_id: str) -> MevReproSn
 
 async def get_completeness(session: AsyncSession, *, snapshot_id: str) -> dict[str, Any]:
     row = await get_snapshot(session, snapshot_id=snapshot_id)
+    required = _required_keys(row.template_ref)
+    ds = await session.get(MevDataset, row.dataset_id)
+    # 元数据按行事实回填后再算 present：历史快照（登记于元数据口径之前）同样可核对；
+    # completeness/missing 保留登记时的冻结值。
+    elements = {
+        **(row.elements or {}),
+        **_metadata_elements(
+            dataset_id=row.dataset_id,
+            dataset_fingerprint=row.dataset_fingerprint,
+            template_ref=row.template_ref or "general@1.0",
+            data_class=ds.data_class if ds is not None else None,
+            bundle_fingerprint=row.bundle_fingerprint,
+            owner=str(row.created_by) if row.created_by else None,
+            image_ref=row.image_ref,
+            env_uri=row.env_uri,
+        ),
+    }
     return {
         "snapshot_id": row.snapshot_id,
         "dataset_id": row.dataset_id,
+        "template_ref": row.template_ref or "general@1.0",
+        "required_elements": required,
         "completeness": float(row.completeness),
         "missing_elements": row.missing_elements,
-        "present_elements": [k for k in EIGHT_ELEMENTS if (row.elements or {}).get(k, {}).get("present")],
+        "present_elements": [k for k in required if elements.get(k, {}).get("present")],
         "bundle_fingerprint": row.bundle_fingerprint,
         "evaluable": float(row.completeness) >= DEFAULT_MIN_COMPLETENESS,
     }
+
+
+async def list_snapshots(
+    session: AsyncSession,
+    *,
+    request: Any,
+    ctx: RequestContext,
+    dataset_id: str | None,
+    page: int,
+    page_size: int,
+) -> tuple[list[dict[str, Any]], int]:
+    from app.models.lineage import MevDataset
+
+    node_filter = await dataset_node_filter(session, request, ctx)
+    if node_filter == []:
+        return [], 0
+    await _set_rls(session, ctx)
+    stmt = select(MevReproSnapshot).join(MevDataset, MevDataset.dataset_id == MevReproSnapshot.dataset_id)
+    count_stmt = (
+        select(func.count())
+        .select_from(MevReproSnapshot)
+        .join(MevDataset, MevDataset.dataset_id == MevReproSnapshot.dataset_id)
+    )
+    if node_filter is not None:
+        stmt = stmt.where(MevDataset.node_id.in_(node_filter))
+        count_stmt = count_stmt.where(MevDataset.node_id.in_(node_filter))
+    if dataset_id:
+        stmt = stmt.where(MevReproSnapshot.dataset_id == dataset_id)
+        count_stmt = count_stmt.where(MevReproSnapshot.dataset_id == dataset_id)
+    total = int((await session.execute(count_stmt)).scalar() or 0)
+    rows = (
+        (
+            await session.execute(
+                stmt.order_by(MevReproSnapshot.created_at.desc()).offset(max(0, page - 1) * page_size).limit(page_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [_snapshot_dict(r) for r in rows], total
 
 
 async def build_task_package(session: AsyncSession, row: MevReproTask) -> dict[str, Any]:
@@ -671,6 +826,8 @@ async def report_task(
 
     row.result_uri = body.result_uri
     row.result_fingerprint = body.result_fingerprint
+    row.actual_image_ref = body.actual_image_ref
+    row.actual_env_fingerprint = body.actual_env_fingerprint
     row.progress = 100
     row.heartbeat_at = _now()
     row.finished_at = _now()

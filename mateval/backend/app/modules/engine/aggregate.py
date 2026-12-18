@@ -12,10 +12,13 @@ pipeline 只负责把数据库行装换成 ``ScoredItem``。
 | 维度覆盖 | cov_d = Σ_{i∈d∩R⁺} wᵢ ÷ Σ_{i∈d} wᵢ                          |
 | 总分     | T = Σ_{cov_d>0} W_d·D_d ÷ Σ_{cov_d>0} W_d                   |
 | 总覆盖   | cov = Σ_d W_d·cov_d ÷ Σ_d W_d                               |
-| 证据完整 | e = R⁺ 内按权重加权的 chain_complete 占比                    |
+| 证据完整 | e = 五维 R⁺ 内按权重加权的 chain_complete 占比               |
 | 置信度   | C = cov × e                                                 |
-| 受限     | cov < 0.60（受限报告不得发布，只能作草稿并输出补齐项）       |
+| 受限     | cov < 0.60 或 DOC 维度分 < 0.60（受限报告不得发布，只能作草稿并输出补齐项）|
 | 等级     | 门控命中 → D；否则 A ≥ 0.90，B ≥ 0.75，C ≥ 0.60，其余 D      |
+
+DOC 为报告级门槛维度（P-18）：DOC 条目不进 `dim_scores`、不参与总分与置信度加权，
+单独产出 `doc_score`，低于 `DOC_MIN` 时报告受限。
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from dataclasses import dataclass
 # 等级与受限阈值（默认值，可由阈值配置集覆盖后再传入 grade / evaluate_report）
 GRADE_THRESHOLDS: dict[str, float] = {"A": 0.90, "B": 0.75, "C": 0.60}
 LIMITED_COVERAGE = 0.60
+DOC_MIN = 0.60  # P-18：DOC 为报告级门槛维度，低于 0.60 报告受限；NULL 不默认 0
 # 单指标判定阈值：优 ≥ 0.90，良 ≥ 0.75，合格 ≥ 0.60，其余不合格
 VERDICT_THRESHOLDS: dict[str, float] = {"excellent": 0.90, "good": 0.75, "pass": 0.60}
 
@@ -40,6 +44,7 @@ class ScoredItem:
     chain_complete: bool = False
     na_reason: str | None = None
     label: str = ""
+    key_downgrade: bool = False
 
 
 @dataclass(frozen=True)
@@ -111,14 +116,18 @@ def confidence(coverage: float, evidence: float) -> float:
     return _clip(coverage * evidence)
 
 
-def grade(total: float | None, gate_hit: bool = False) -> str:
-    """等级映射：门控命中 → D；无可评分 → D；否则 A/B/C 按阈值，其余 D。"""
+def grade(total: float | None, gate_hit: bool = False, key_downgrade: bool = False) -> str:
+    """等级映射：门控命中/无可评分 → D；关键项缺失时最高为 C；否则 A/B/C 按阈值。"""
     if gate_hit or total is None:
         return "D"
+    result = "D"
     for g in ("A", "B", "C"):
         if total >= GRADE_THRESHOLDS[g]:
-            return g
-    return "D"
+            result = g
+            break
+    if key_downgrade and result in ("A", "B"):
+        return "C"
+    return result
 
 
 def indicator_verdict(score: float) -> str:
@@ -171,15 +180,22 @@ def evaluate_report(items: list[ScoredItem], dim_weights: dict[str, float], gate
         for dim, weight in dim_weights.items()
     ]
     coverage = total_coverage(dims)
-    evidence = evidence_completeness(items)
+    # 证据完整度只统计五维加权口径的条目：DOC 是报告级门槛维度，不参与加权，
+    # 让它稀释置信度会变相把 DOC 计入总分口径（与「不参与加权」冲突）。
+    weighted_items = [i for i in items if i.dim in dim_weights]
+    evidence = evidence_completeness(weighted_items)
     total = total_score(dims)
+    doc_score = dim_score([i for i in items if i.dim == "DOC"])
+    key_downgrade = any(i.key_downgrade for i in items)
     return {
         "dim_scores": {d.dim: {"score": d.score, "coverage": d.coverage, "weight": d.weight} for d in dims},
+        "doc_score": doc_score,
         "total_score": total,
         "coverage": coverage,
         "evidence_ratio": evidence,
         "confidence": confidence(coverage, evidence),
-        "limited": coverage < LIMITED_COVERAGE,
-        "grade": grade(total, gate_hit),
+        "limited": coverage < LIMITED_COVERAGE or (doc_score is not None and doc_score < DOC_MIN),
+        "grade": grade(total, gate_hit, key_downgrade),
+        "key_downgrade": key_downgrade,
         "improvement_plan": build_improvement_plan(items),
     }

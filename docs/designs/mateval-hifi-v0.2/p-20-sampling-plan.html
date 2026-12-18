@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抽样方案配置 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-20" data-crumb="抽样方案配置">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="target" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">抽样方案配置</h2>
+            <span class="pill pill-info">P-20</span>
+            <span class="pill pill-warn">G2104</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">标准与配置 / 方案 sp-strength-2026-3 · 关联指标 REL-02 完整性 · 数据集 urn:mat:ds:steel:0042</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="试算完成，分层预览已按当前参数刷新" data-toast-type="success"><svg data-icon="calculator"></svg>试算预览</button>
+          <button class="btn btn-outline btn-sm" data-toast="草稿已保存（原型未写入服务端）" data-toast-type="success"><svg data-icon="save"></svg>保存草稿</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-submit"><svg data-icon="circle-check"></svg>提交审核</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="database" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18,422</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">总体规模 N</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="calculator" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,792</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">计算样本量 n</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,842</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">总抽样</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="percent" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">10.0%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">总量占比</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="list-filter" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">6 层</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">1 层样本不足</div></div></div>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span><b>未审核方案在任务发起页不可选</b>：方案通过审核并发布后，才能被 P-31 评价任务引用；审核中方案仅本页可见。</span>
+        <span class="ml-auto shrink-0"><span class="pill pill-warn">草稿</span></span>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 分层维度 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="layers" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">分层维度</span>
+              <span class="text-[11px] text-muted-foreground">决定样本量在各层的最小分配</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">3 层</span>
+            </div>
+            <div class="p-4">
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />牌号 label</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />批次 batch</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" checked />来源 source</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />仪器 instrument</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox size-3.5" />采集时间（季度）</label>
+              </div>
+              <div class="mt-2 text-[11px] text-muted-foreground">层内样本不足时按层提示，不允许静默合并；合并层需在例外说明中声明。</div>
+              <div class="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 md:grid-cols-3">
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">抽样方式</div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">分层随机</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">抽样轮次</div>
+                  <input class="input" value="第 2 轮" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">关联指标卡</div>
+                  <input class="input mono" value="REL-02@ic-2026-11" readonly />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 样本量计算器 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="calculator" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">样本量计算器</span>
+              <span class="text-[11px] text-muted-foreground">按比例估计，有限总体校正</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-info">n = z²p(1−p)/e² 校正</span>
+            </div>
+            <div class="p-4">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">总体规模 N</div>
+                  <input class="input tabular-nums" value="18422" data-sample-pop />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">置信水平</div>
+                  <select class="input" data-sample-conf>
+                    <option value="90">90%</option>
+                    <option value="95" selected>95%</option>
+                    <option value="99">99%</option>
+                  </select>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">允许误差 e (%)</div>
+                  <input class="input tabular-nums" value="2.2" data-sample-margin />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">计算样本量 n</div>
+                  <div class="flex h-8 items-center rounded-md border border-border px-2.5 font-mono text-[13px] tabular-nums"><span data-sample-result>1,792</span><span class="ml-auto text-[11px] text-muted-foreground">自动</span></div>
+                </div>
+              </div>
+              <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                <span class="text-[13px] text-muted-foreground">追加复核样本</span>
+                <input class="input w-[100px] tabular-nums" value="50" />
+                <span class="text-[13px] text-muted-foreground">总抽样</span>
+                <span class="mono text-base font-semibold tabular-nums">1,842</span>
+                <span class="pill pill-ok">占比 10.0%</span>
+                <span class="text-[11px] text-muted-foreground">样本量随参数实时重算，追加样本用于关键项专项核对</span>
+              </div>
+              <div class="alert-bar alert-bar-info mt-3 !mb-0">
+                <svg data-icon="info" class="size-4"></svg>
+                <span>计算值 1,792 为统计下限；追加 50 条复核样本后总抽样 1,842，用于关键项专项核对。</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 关键项清单 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="flag" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">关键项清单</span>
+              <span class="text-[11px] text-muted-foreground">关键项命中后直接触发等级上限</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">命中即触发等级上限</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">关键项</th>
+                    <th class="min-w-[260px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">字段 / 规则</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">权重</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">必检</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">单位齐备</td>
+                    <td class="px-3 py-2 align-middle"><span class="mono">composition.*.unit</span> · <span class="mono">RULE-STL-UNIT-07</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">1.0</td>
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" class="checkbox size-3.5" checked /></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">主键完整</td>
+                    <td class="px-3 py-2 align-middle"><span class="mono">meta.batch_no</span> · <span class="mono">RULE-STL-KEY-01</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">1.0</td>
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" class="checkbox size-3.5" checked /></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">数值区间</td>
+                    <td class="px-3 py-2 align-middle"><span class="mono">mech.yield_strength</span> · <span class="mono">RULE-STL-RANGE-02</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.8</td>
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" class="checkbox size-3.5" checked /></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">采集时间</td>
+                    <td class="px-3 py-2 align-middle"><span class="mono">meta.collected_at</span> · <span class="mono">RULE-STL-TIME-05</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.5</td>
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" class="checkbox size-3.5" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 分层试算预览 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="table-properties" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">分层试算预览</span>
+              <span class="text-[11px] text-muted-foreground">分配样本按层内总体占比计算，最小要求 30 条</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">1 层样本不足</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">分层</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">总体</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">分配样本</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">最小要求</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 mono">Q690D / B03</td><td class="px-3 py-2 text-right tabular-nums">3,420</td><td class="px-3 py-2 text-right tabular-nums">342</td><td class="px-3 py-2 text-right tabular-nums">30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">充足</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 mono">Q690D / B05</td><td class="px-3 py-2 text-right tabular-nums">2,880</td><td class="px-3 py-2 text-right tabular-nums">288</td><td class="px-3 py-2 text-right tabular-nums">30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">充足</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 mono">Q690D / B06</td><td class="px-3 py-2 text-right tabular-nums">2,140</td><td class="px-3 py-2 text-right tabular-nums">214</td><td class="px-3 py-2 text-right tabular-nums">30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">充足</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 mono">Q550D / B01</td><td class="px-3 py-2 text-right tabular-nums">620</td><td class="px-3 py-2 text-right tabular-nums">62</td><td class="px-3 py-2 text-right tabular-nums">30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">充足</span></td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 mono">Q550D / B02</td><td class="px-3 py-2 text-right tabular-nums">310</td><td class="px-3 py-2 text-right tabular-nums text-warn-700">24</td><td class="px-3 py-2 text-right tabular-nums">30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">低于最小要求</span></td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 mono">Q460D / B09</td><td class="px-3 py-2 text-right tabular-nums">9,052</td><td class="px-3 py-2 text-right tabular-nums">905</td><td class="px-3 py-2 text-right tabular-nums">30</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">充足</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <svg data-icon="triangle-alert" class="size-3.5 shrink-0 text-warn-700"></svg>
+              <span>Q550D / B02 分配 24 条低于最小要求 30 条，可注明例外或合并层。</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-open="dlg-exception">注明例外</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">方案状态</span>
+              <span class="pill pill-warn ml-auto">草稿</span>
+            </div>
+            <ol class="relative ml-3 border-l border-border">
+              <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">起草</span><span class="ml-2 text-[11px] text-muted-foreground">陈立 · 2026-12-15 11:40</span></div></li>
+              <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">提交审核</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">审核人：标准编制组</div></li>
+              <li class="relative ml-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">发布</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">发布后任务发起页可选</div></li>
+            </ol>
+            <dl class="desc-grid mt-3 grid-cols-[88px_minmax(0,1fr)] border-t border-border pt-3">
+              <dt>方案编号</dt><dd class="mono">sp-strength-2026-3</dd>
+              <dt>版本</dt><dd class="mono">v3</dd>
+              <dt>关联条款</dt><dd class="mono">TC609-Q3</dd>
+              <dt>总量占比</dt><dd class="tabular-nums">10.0%</dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">版本对比</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">v2 → v3</span>
+            </div>
+            <div class="overflow-hidden rounded-lg border border-border">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">项</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">v2</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">v3</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-2 whitespace-nowrap">置信水平</td><td class="px-3 py-2 text-right tabular-nums">90%</td><td class="px-3 py-2 text-right tabular-nums">95%</td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-2 whitespace-nowrap">允许误差</td><td class="px-3 py-2 text-right tabular-nums">3.0%</td><td class="px-3 py-2 text-right tabular-nums">2.2%</td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-2 whitespace-nowrap">样本量</td><td class="px-3 py-2 text-right tabular-nums">1,242</td><td class="px-3 py-2 text-right tabular-nums">1,842</td></tr>
+                  <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap">分层维度</td><td class="px-3 py-2 text-right tabular-nums">2</td><td class="px-3 py-2 text-right tabular-nums">3</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="mt-2 text-[11px] text-muted-foreground">置信水平提高与误差收紧后样本量由 1,242 增至 1,842；补充来源维度分层。</div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span><b>口径可追溯</b><br />样本量计算参数、分层维度与例外说明将随方案一起冻结，报告记录实际使用的方案版本。</span>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="lock" class="size-4"></svg>
+            <span>方案发布后修改需新增版本，已发起的任务锁定原版本。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 提交审核 -->
+<div class="dialog" id="dlg-submit" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-submit-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-submit-title">提交抽样方案审核</div>
+      <div class="dialog-description"><span class="mono">sp-strength-2026-3</span> · v3 · 审核通过并发布后才能被评价任务引用。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-2 text-[13px]">
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>样本量计算参数已填写（N=18,422 / 95% / 2.2%）</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>关键项清单含 3 项必检</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>Q550D / B02 低于最小要求，已注明例外</span></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">提交说明</div>
+        <textarea class="input h-20 w-full resize-none py-1.5">提高置信水平至 95%，误差收紧至 2.2%，补充来源维度分层。</textarea>
+      </div>
+      <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>审核通过并发布后，方案才出现在任务发起页的选择器中。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已提交审核（审核人：标准编制组）" data-toast-type="success">提交审核</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 注明分层例外 -->
+<div class="dialog" id="dlg-exception" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-exception-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-exception-title">注明分层例外</div>
+      <div class="dialog-description">Q550D / B02 · 例外说明随方案冻结并在报告中披露。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+        <dt>总体</dt><dd class="tabular-nums">310</dd>
+        <dt>分配样本</dt><dd class="tabular-nums">24</dd>
+        <dt>最小要求</dt><dd class="tabular-nums">30</dd>
+        <dt>缺口</dt><dd class="tabular-nums text-warn-700">6</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">例外说明<span class="text-error-700">*</span></div>
+        <textarea class="input h-24 w-full resize-none py-1.5">该批次总量仅 310 条，按 8% 分配得 24 条；已确认该批次为同炉次连续生产，可按 24 条执行并标注低样本层。</textarea>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />报告中将披露该层样本不足</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="例外说明已记录" data-toast-type="success">保存例外</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

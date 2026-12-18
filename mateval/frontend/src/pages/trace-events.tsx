@@ -6,6 +6,7 @@
  */
 import { GitCommitHorizontal, Plus, Search, Upload, X } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { DataTable, TablePagination } from "@/components/eui/data-table";
@@ -26,6 +27,10 @@ const PAGE_SIZE = 20;
 
 const EVENT_LABELS: Record<string, string> = {
   collect: "采集",
+  extract: "提取",
+  clean: "清洗",
+  crop: "裁剪",
+  denoise: "去噪",
   parse: "解析",
   transform: "转换",
   annotate: "标注",
@@ -149,11 +154,14 @@ function EventDetailDialog({ row, onClose }: { row: LineageEventItem; onClose: (
 
 export function TraceEvents() {
   const { can } = usePermissions();
+  const [params] = useSearchParams();
+  const initialDataset = params.get("dataset_id") ?? "";
+  const initialProof = params.get("proof_status") ?? "";
   const [page, setPage] = useState(1);
-  const [datasetInput, setDatasetInput] = useState("");
+  const [datasetInput, setDatasetInput] = useState(initialDataset);
   const [typeInput, setTypeInput] = useState("");
   const [sourceInput, setSourceInput] = useState("");
-  const [proofInput, setProofInput] = useState("");
+  const [proofInput, setProofInput] = useState(initialProof);
   const [fromInput, setFromInput] = useState("");
   const [toInput, setToInput] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
@@ -166,10 +174,10 @@ export function TraceEvents() {
     to: string;
     keyword: string;
   }>({
-    dataset: "",
+    dataset: initialDataset,
     type: "",
     source: "",
-    proof: "",
+    proof: initialProof,
     from: "",
     to: "",
     keyword: "",

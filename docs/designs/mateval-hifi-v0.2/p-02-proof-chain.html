@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>溯源证据链 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-02" data-crumb="urn:mat:ds:steel:0042">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="../mateval-hifi/dataset-detail.html" aria-label="返回数据集详情"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="shield-check" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">溯源证据链</h2>
+            <span class="pill pill-gray">P-02</span>
+            <span class="pill pill-warn">G1101</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">溯源认证 / 数据集 <span class="mono">urn:mat:ds:steel:0042</span> · S14 高强钢拉伸性能数据集 · 当前版本 v1</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-go="p-02b-self-verify.html"><svg data-icon="shield-check"></svg>自助验签</button>
+          <button class="btn btn-outline btn-sm" data-open="dlg-verify"><svg data-icon="refresh-cw"></svg>重新验签</button>
+          <button class="btn btn-primary btn-sm" data-toast="原型：开始下载验签报告 proof-report-0042.pdf" data-toast-type="success"><svg data-icon="download"></svg>下载验签报告</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="fingerprint-pattern" class="size-3.5"></svg></span><div class="min-w-0"><div class="font-mono text-base font-bold leading-[1.15] text-gray-800">9f2c…e17a</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">Merkle 根</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18,422</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">叶子数（含 3 条未存证边）</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="package-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="font-mono text-[13px] font-bold leading-[1.15] text-gray-800">anc-2026-12-0041</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">存证锚定批次</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="shield-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">通过</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">最近验签 2026-12-15 10:12</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">缺失处理边</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- Merkle 路径 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-branch" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">Merkle 路径</span>
+              <span class="text-[11px] text-muted-foreground">定位记录叶子并逐层展开验证路径</span>
+              <span class="flex-1"></span>
+              <input class="input mono h-7 w-[150px] text-[12px]" value="r-000812" placeholder="record_key" aria-label="record_key" />
+              <button class="btn btn-outline btn-sm" data-toast="原型：已按 record_key 定位叶子 1a2f…" data-toast-type="success">定位</button>
+            </div>
+            <div class="p-4">
+              <div class="rounded-lg border border-border bg-card p-2">
+                <svg viewBox="0 0 720 372" class="h-[372px] w-full" role="img" aria-label="Merkle 路径：根 9f2c…e17a 经 a1、c4 定位到目标叶子 1a2f">
+                  <!-- 连线 -->
+                  <path d="M360 46 V68 H150 V92" fill="none" stroke="#c4c4cb" stroke-width="1.5"></path>
+                  <path d="M360 46 V68 H570 V92" fill="none" stroke="#c4c4cb" stroke-width="1.5"></path>
+                  <path d="M150 122 V146 H80 V172" fill="none" stroke="#c4c4cb" stroke-width="1.5"></path>
+                  <path d="M150 122 V146 H220 V172" fill="none" stroke="#4f46e5" stroke-width="1.5"></path>
+                  <path d="M570 122 V146 H530 V172" fill="none" stroke="#c4c4cb" stroke-width="1.5"></path>
+                  <path d="M570 122 V146 H670 V172" fill="none" stroke="#cf1322" stroke-width="1.5" stroke-dasharray="4 3"></path>
+                  <path d="M220 202 V226 H160 V252" fill="none" stroke="#c4c4cb" stroke-width="1.5"></path>
+                  <path d="M220 202 V226 H300 V252" fill="none" stroke="#c4c4cb" stroke-width="1.5"></path>
+                  <path d="M220 202 V318" fill="none" stroke="#4f46e5" stroke-width="2"></path>
+                  <!-- level 0 -->
+                  <rect x="265" y="12" width="190" height="34" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"></rect>
+                  <text x="360" y="33" text-anchor="middle" font-size="12" font-weight="600" fill="#3f3f46" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">root 9f2c…e17a</text>
+                  <!-- level 1 -->
+                  <rect x="95" y="92" width="110" height="30" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"></rect>
+                  <text x="150" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="#3f3f46">a1 ✔</text>
+                  <rect x="515" y="92" width="110" height="30" rx="5" fill="#ffffff" stroke="#c4c4cb" stroke-width="1.5"></rect>
+                  <text x="570" y="112" text-anchor="middle" font-size="12" fill="#3f3f46">b7 ✔</text>
+                  <!-- level 2 -->
+                  <rect x="30" y="172" width="100" height="30" rx="5" fill="#ffffff" stroke="#c4c4cb" stroke-width="1.5"></rect>
+                  <text x="80" y="192" text-anchor="middle" font-size="12" fill="#3f3f46">c3 ✔</text>
+                  <rect x="170" y="172" width="100" height="30" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"></rect>
+                  <text x="220" y="192" text-anchor="middle" font-size="12" font-weight="600" fill="#3f3f46">c4 ✔</text>
+                  <rect x="480" y="172" width="100" height="30" rx="5" fill="#ffffff" stroke="#c4c4cb" stroke-width="1.5"></rect>
+                  <text x="530" y="192" text-anchor="middle" font-size="12" fill="#3f3f46">c9 ✔</text>
+                  <rect x="620" y="172" width="100" height="30" rx="5" fill="#fff2f0" stroke="#cf1322" stroke-width="1.5" stroke-dasharray="4 3"></rect>
+                  <text x="670" y="192" text-anchor="middle" font-size="12" font-weight="600" fill="#cf1322">c10 ✖</text>
+                  <!-- level 3 -->
+                  <rect x="100" y="252" width="120" height="30" rx="5" fill="#ffffff" stroke="#c4c4cb" stroke-width="1.5"></rect>
+                  <text x="160" y="272" text-anchor="middle" font-size="12" fill="#3f3f46">d-00a1 ✔</text>
+                  <rect x="240" y="252" width="120" height="30" rx="5" fill="#ffffff" stroke="#c4c4cb" stroke-width="1.5"></rect>
+                  <text x="300" y="272" text-anchor="middle" font-size="12" fill="#3f3f46">d-00a2 ✔</text>
+                  <!-- target -->
+                  <rect x="130" y="318" width="180" height="34" rx="5" fill="#e6f7e6" stroke="#389e0d" stroke-width="2"></rect>
+                  <text x="220" y="340" text-anchor="middle" font-size="12" font-weight="600" fill="#3f3f46">target 1a2f…（r-000812）</text>
+                  <!-- 注释 -->
+                  <text x="420" y="256" font-size="11" fill="#71717a">a1 / b7 为同级子树根，</text>
+                  <text x="420" y="272" font-size="11" fill="#71717a">路径可复制用于第三方验证</text>
+                  <text x="670" y="222" text-anchor="middle" font-size="11" fill="#cf1322">c10 缺 proof_uri</text>
+                </svg>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm" style="background-color:#389e0d"></span>目标叶子</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm" style="background-color:#4f46e5"></span>验证路径节点</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="inline-block size-2 rounded-sm" style="background-color:#cf1322"></span>存证缺失</span>
+                <span class="flex-1"></span>
+                <button class="btn btn-ghost btn-sm" data-copy="merkle-path:root>a1>c4>1a2f"><svg data-icon="copy"></svg>复制验证路径</button>
+                <button class="btn btn-ghost btn-sm" data-toast="原型：路径 JSON 已生成" data-toast-type="success"><svg data-icon="download"></svg>导出路径</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 存证缺失清单 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="triangle-alert" class="size-4 text-warn-700"></svg>
+              <span class="text-sm font-semibold">存证缺失清单</span>
+              <span class="text-[11px] text-muted-foreground">缺失边使对应处理环节不可验证，补录后需重新验签</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">3 条</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">处理边</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">阶段</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[180px]">原因</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/40">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">e-0042-118</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">clean</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">proof_uri 为空</td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-backfill">补录</button></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/40">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">e-0042-203</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">crop</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">proof_uri 为空</td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-backfill">补录</button></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/40">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">e-0042-311</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">transform</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">验签失败</td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-edge">查看</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>缺失边将使 TRU-03 / TRU-04 记为 partial</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-toast="原型：已生成治理任务 GOV-2026-12-0188" data-toast-type="success">转为治理任务</button>
+            </div>
+          </div>
+
+          <!-- 验签历史 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="history" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">验签历史</span>
+              <span class="flex-1"></span>
+              <span class="text-[11px] text-muted-foreground">最近 5 次 · 历史结果保留不覆盖</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">时间</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">触发</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">结果</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">耗时</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-gray-800">2026-12-15 10:12</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">注册后自动</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">通过</span></td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap tabular-nums">2.4s</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-gray-800">2026-12-14 18:03</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">定时巡检</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">通过</span></td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap tabular-nums">2.1s</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-gray-800">2026-12-13 18:02</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">定时巡检</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">部分</span></td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap tabular-nums">2.6s</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-gray-800">2026-12-12 09:41</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">人工</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">通过</span></td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap tabular-nums">1.9s</td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-gray-800">2026-12-11 18:01</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">定时巡检</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">通过</span></td>
+                    <td class="px-3 py-2 align-middle text-right whitespace-nowrap tabular-nums">2.0s</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 未存证数据集空态（示意） -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="inbox" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">未存证数据集空态（示意）</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">empty state</span>
+            </div>
+            <div class="flex flex-col items-center gap-2 px-4 py-10 text-center">
+              <div class="flex size-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500"><svg data-icon="shield-check" class="size-5"></svg></div>
+              <div class="text-sm font-semibold">尚未存证</div>
+              <p class="max-w-[560px] text-xs leading-relaxed text-muted-foreground">该数据集没有存证记录，TRU-03（存证完整性）与 TRU-04（存证可验性）将被记为不可评，报告也不得标注「已存证」。先登记存证再发起评价。</p>
+              <div class="mt-2 flex items-center gap-2">
+                <button class="btn btn-primary btn-sm" data-toast="原型：打开存证登记向导" data-toast-type="info"><svg data-icon="plus"></svg>去登记存证</button>
+                <button class="btn btn-outline btn-sm" data-toast="原型：查看存证规范" data-toast-type="info">存证规范</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">存证概要</span>
+              <span class="pill pill-ok ml-auto">验签通过</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>数据集</dt><dd>S14 高强钢拉伸性能数据集</dd>
+              <dt>标识</dt><dd class="mono break-all">urn:mat:ds:steel:0042</dd>
+              <dt>当前版本</dt><dd>v1</dd>
+              <dt>Merkle 根</dt><dd class="mono break-all">sha256:9f2c…e17a</dd>
+              <dt>叶子数</dt><dd class="tabular-nums">18,422 <span class="text-[11px] text-muted-foreground">（含 3 条未存证处理边）</span></dd>
+              <dt>存证主体</dt><dd>国家新材料数据存证中心</dd>
+              <dt>锚定批次</dt><dd class="mono">anc-2026-12-0041</dd>
+              <dt>登记时间</dt><dd class="mono">2026-12-15 10:10 (+08)</dd>
+              <dt>最近验签</dt><dd>2026-12-15 10:12 <span class="pill pill-ok ml-1">通过</span></dd>
+            </dl>
+            <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <button class="btn btn-outline btn-sm" data-copy="sha256:9f2c41b7d8e0a3f6c58b1d24e7a90f3c6b8d2e1a49c7f05b3d6e8a1c2f4b7e17a"><svg data-icon="copy"></svg>复制完整根哈希</button>
+              <button class="btn btn-ghost btn-sm" data-go="p-04-version-lineage.html"><svg data-icon="layers"></svg>版本谱系</button>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="list-checks" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">分项校验</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">3/4 通过</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="flex items-start gap-2.5 px-4 py-2.5">
+                <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="file-check-2" class="size-3.5"></svg></span>
+                <div class="min-w-0 flex-1"><div class="text-[13px] font-medium">文件哈希</div><div class="text-[11px] text-muted-foreground">18,422 叶子全部匹配</div></div>
+                <span class="pill pill-ok">通过</span>
+              </div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5">
+                <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="key-round" class="size-3.5"></svg></span>
+                <div class="min-w-0 flex-1"><div class="text-[13px] font-medium">签名</div><div class="text-[11px] text-muted-foreground">SM2 验签通过</div></div>
+                <span class="pill pill-ok">通过</span>
+              </div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5">
+                <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="clock" class="size-3.5"></svg></span>
+                <div class="min-w-0 flex-1"><div class="text-[13px] font-medium">时间戳</div><div class="text-[11px] text-muted-foreground">TSA 回执有效</div></div>
+                <span class="pill pill-ok">通过</span>
+              </div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5">
+                <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="git-branch" class="size-3.5"></svg></span>
+                <div class="min-w-0 flex-1"><div class="text-[13px] font-medium">版本关系</div><div class="text-[11px] text-muted-foreground">3 条处理边缺 proof_uri</div></div>
+                <span class="pill pill-warn">部分</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="lock" class="size-4"></svg>
+            <span><b>验签结论只读</b><br />验签不修改存证数据；如遇「不可评」，请补充 proof_uri 后重新验签，历史结果保留不覆盖。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：重新验签 -->
+<div class="dialog" id="dlg-verify" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-verify-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-verify-title">重新验签</div>
+      <div class="dialog-description">异步任务，完成后站内信通知；历史验签结果保留不覆盖。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>数据集</dt><dd class="mono">urn:mat:ds:steel:0042</dd>
+        <dt>存证批次</dt><dd class="mono">anc-2026-12-0041</dd>
+        <dt>校验项</dt><dd>文件哈希 / 签名 / 时间戳 / 版本关系</dd>
+        <dt>预计耗时</dt><dd>约 3 秒（18,422 叶子）</dd>
+      </dl>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />同时校验 3 条缺失处理边的补录状态</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="原型：验签任务已提交，完成后站内信通知" data-toast-type="success">提交验签</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：补录处理边存证 -->
+<div class="dialog" id="dlg-backfill" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-backfill-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-backfill-title">补录处理边存证</div>
+      <div class="dialog-description"><span class="mono">e-0042-118</span> · clean 阶段</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>该处理边没有 proof_uri，导致该环节不可验证。补录后需重新验签。</span>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">proof_uri</div>
+        <input class="input mono" value="proof://lineage/e-0042-118/2026-12-15" />
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">存证说明</div>
+        <textarea class="input h-24 w-full resize-none py-1.5" placeholder="说明该环节的处理参数与产物指纹"></textarea>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">产物指纹</div>
+        <input class="input mono" value="sha256:4c1e…8a09" />
+      </div>
+      <div class="text-[11px] leading-relaxed text-muted-foreground">补录属于追加行为，不覆盖原有血缘记录；审计日志将记录操作者与理由。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="原型：存证已补录，等待重新验签" data-toast-type="success">提交补录</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：验签失败处理边详情 -->
+<div class="dialog" id="dlg-edge" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-edge-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-edge-title">处理边验签失败</div>
+      <div class="dialog-description"><span class="mono">e-0042-311</span> · transform 阶段</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-err !mb-0">
+        <svg data-icon="octagon-x" class="size-4"></svg>
+        <span>该处理边已写入 proof_uri，但凭证签名与登记指纹不匹配，验签失败。</span>
+      </div>
+      <dl class="desc-grid">
+        <dt>处理边</dt><dd class="mono">e-0042-311</dd>
+        <dt>阶段</dt><dd>transform</dd>
+        <dt>失败原因</dt><dd>凭证签名与产物指纹不匹配</dd>
+        <dt>操作者</dt><dd>吴数据（node03）</dd>
+        <dt>发生时间</dt><dd class="mono">2026-12-15 09:41</dd>
+        <dt>当前状态</dt><dd><span class="pill pill-err">验签失败</span></dd>
+      </dl>
+      <div class="text-[11px] leading-relaxed text-muted-foreground">请核验凭证签名后重新补录；补录为追加行为，不覆盖原有血缘记录。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="原型：已进入 e-0042-311 的补录流程" data-toast-type="info">去补录</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

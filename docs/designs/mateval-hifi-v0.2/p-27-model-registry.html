@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型注册与评估 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-27" data-crumb="模型版本">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="box" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">模型注册与评估</h2>
+            <span class="pill pill-gray">P-27</span>
+            <span class="pill pill-warn">G2206 / G2207</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">模型服务 / 留出测试 · ECE / Brier 校准 · 规则一致率 · 校准未达标的模型只能以辅助模式使用</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-open="dlg-eval"><svg data-icon="play"></svg>发起评估</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-register"><svg data-icon="plus"></svg>注册模型</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="box" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">12</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">已注册模型版本</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="badge-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">9</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">校准达标（ECE ≤ 0.08）</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">校准未达标</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="user-round" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">仅辅助模式可用</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.50 / 0.65</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">主用 / 辅助判定阈值</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 筛选卡 -->
+          <div class="rounded-lg border border-border bg-card px-4 py-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[13px] text-muted-foreground">使用模式：</span>
+              <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+              <span class="text-[13px] text-muted-foreground">校准：</span>
+              <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+              <input class="input w-[220px]" placeholder="模型名 / 版本 / 指纹" />
+              <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+              <button class="btn btn-outline h-8">重置</button>
+              <span class="ml-auto pill pill-gray">12 个版本</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span class="text-[11px] text-muted-foreground">判定阈值随使用模式联动；切换模式需审批，不能手动把未达标模型提升为主用。</span>
+              <div class="ml-auto flex items-center gap-2"><button class="btn btn-outline btn-sm" data-toast="已导出模型评估清单（12 个版本，含 ECE / Brier）" data-toast-type="success"><svg data-icon="download"></svg>导出清单</button></div>
+            </div>
+          </div>
+
+          <!-- 模型版本 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <div class="text-[13px] font-semibold">模型版本</div>
+              <span class="text-[12px] text-muted-foreground">版本不可覆盖，同一指纹不可重复注册</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">12 个版本</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">模型</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">架构</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">训练任务</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">产物指纹</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">ECE<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">Brier</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">规则一致率</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[150px]">使用模式</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">mpformer-base</div><div class="mono text-gray-500">v3.1.1</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">Transformer</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-go="p-13-training-board.html">tr-2026-1201</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-copy="sha256:71ab5c9e41d0a3b7c62f8e1d54a9b0c37e28f6a4d1b95c0e73af2861d4b0c53">…0c53</button></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">0.058</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.112</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">98.2%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">主用</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-eval">评估</button><button class="btn btn-ghost btn-text" data-toast="原型：打开 mpformer-base@3.1.1 的评估记录（3 次）" data-toast-type="info">记录</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">mpformer-base</div><div class="mono text-gray-500">v3.1.0</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">Transformer</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-go="p-13-training-board.html">tr-2026-1190</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-copy="sha256:c4f1a7b93e2d051648bc7f3ae9d2c4b1860f5d7e2a93b468cd0e1f7a9b3c7d2e">…7d2e</button></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">0.062</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.118</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">97.6%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">主用</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-eval">评估</button><button class="btn btn-ghost btn-text" data-toast="原型：打开 mpformer-base@3.1.0 的评估记录（5 次）" data-toast-type="info">记录</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/60">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">mpformer-large</div><div class="mono text-gray-500">v2.8.2</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">Transformer</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-go="p-13-training-board.html">tr-2026-1142</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-copy="sha256:bb41e0d7c2a95f18763d4be0c1a72f9538e6d4c0b71a9e3f52c8d0a6b4e1bb41">…bb41</button></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-error-700">0.104</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.164</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">96.9%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">辅助（校准未达标）</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-warn-50/60"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-eval">复评</button><button class="btn btn-ghost btn-text" data-open="dlg-threshold">阈值</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/60">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">spectra-cls</div><div class="mono text-gray-500">v1.2.0</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">CNN</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-go="p-13-training-board.html">tr-2026-1101</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-copy="sha256:9f2cf4b81d6037ae52c9b0d47e18a6f3c2d590b74ae8f13c6d0a7b29e4c19f2c">…9f2c</button></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-error-700">0.121</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.181</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">94.4%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">辅助（校准未达标）</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-warn-50/60"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-eval">复评</button><button class="btn btn-ghost btn-text" data-open="dlg-threshold">阈值</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">graph-net</div><div class="mono text-gray-500">v0.9.4</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">GNN</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-go="p-13-training-board.html">tr-2026-1088</button></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="mono text-main-600 hover:underline" data-copy="sha256:4a7138c0d5b2e6f9417ac3d80b5e2f61c9a4d7e053b8f26a1d4c7e90b3a54a71">…4a71</button></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">0.071</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.129</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">95.1%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">主用</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-eval">评估</button><button class="btn btn-ghost btn-text" data-toast="原型：打开 graph-net@0.9.4 的评估记录（2 次）" data-toast-type="info">记录</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>ECE &gt; 0.08 的模型只能以「辅助」模式参与，阈值与模式联动，不可手动提升为主用；规则一致率 &lt; 90% 时需人工复核全部输出。</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[11px] text-main-600" data-open="dlg-threshold">阈值说明</button>
+            </div>
+          </div>
+
+          <!-- 留出测试结果 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-check-2" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">留出测试结果</span>
+              <span class="text-[11px] text-muted-foreground">mpformer-base@3.1.1 · split-strength-2026Q4-test（已冻结，n=2,140）</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">已评估</span>
+            </div>
+            <div class="p-4">
+              <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="text-[11px] text-muted-foreground">MAE</div><div class="text-base font-semibold tabular-nums text-gray-800">0.079</div></div>
+                <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="text-[11px] text-muted-foreground">准确率</div><div class="text-base font-semibold tabular-nums text-gray-800">0.793</div></div>
+                <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="text-[11px] text-muted-foreground">F1</div><div class="text-base font-semibold tabular-nums text-gray-800">0.751</div></div>
+                <div class="rounded-lg border border-border bg-gray-25 p-2.5"><div class="text-[11px] text-muted-foreground">AUC</div><div class="text-base font-semibold tabular-nums text-gray-800">0.918</div></div>
+              </div>
+              <div class="mt-4 grid gap-4 md:grid-cols-2">
+                <div>
+                  <div class="mb-2 text-[12px] font-medium">规则一致率（与 REL 规则集比对）</div>
+                  <div class="space-y-2.5">
+                    <div class="grid grid-cols-[72px_1fr_52px] items-center gap-3 text-[13px]"><span class="truncate">单位规则</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:99%"></div></div><span class="text-right tabular-nums">99.0%</span></div>
+                    <div class="grid grid-cols-[72px_1fr_52px] items-center gap-3 text-[13px]"><span class="truncate">区间规则</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:97%"></div></div><span class="text-right tabular-nums">97.0%</span></div>
+                    <div class="grid grid-cols-[72px_1fr_52px] items-center gap-3 text-[13px]"><span class="truncate">时间规则</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:98%"></div></div><span class="text-right tabular-nums">98.0%</span></div>
+                  </div>
+                  <div class="mt-2 text-[11px] text-muted-foreground">规则集 <span class="mono">rule-set@2026-11</span> · 一致率按结论级比对，冲突计入不一致。</div>
+                </div>
+                <div>
+                  <div class="mb-2 text-[12px] font-medium">阈值与模式联动</div>
+                  <table class="w-full text-[12px]">
+                    <thead>
+                      <tr class="border-b border-border">
+                        <th class="py-1.5 text-left font-medium text-muted-foreground">模式</th>
+                        <th class="py-1.5 text-right font-medium text-muted-foreground">判定阈值</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-border"><td class="py-1.5">主用</td><td class="py-1.5 text-right tabular-nums">0.50</td></tr>
+                      <tr><td class="py-1.5">辅助</td><td class="py-1.5 text-right tabular-nums">0.65（更保守）</td></tr>
+                    </tbody>
+                  </table>
+                  <div class="mt-2 text-[11px] text-muted-foreground">辅助模式阈值上调，减少低置信结论直接对外；切换需配置审批人赵审批确认。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-line" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">校准曲线</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">ECE 0.058</span>
+            </div>
+            <div class="p-3">
+              <svg viewBox="0 0 320 260" class="h-[260px] w-full" role="img" aria-label="校准曲线：预测概率与实际频率">
+                <g>
+                  <line x1="44" y1="168" x2="292" y2="168" class="stroke-border"></line>
+                  <line x1="44" y1="120" x2="292" y2="120" class="stroke-border"></line>
+                  <line x1="44" y1="72" x2="292" y2="72" class="stroke-border"></line>
+                  <line x1="106" y1="24" x2="106" y2="216" class="stroke-border"></line>
+                  <line x1="168" y1="24" x2="168" y2="216" class="stroke-border"></line>
+                  <line x1="230" y1="24" x2="230" y2="216" class="stroke-border"></line>
+                  <line x1="44" y1="216" x2="292" y2="216" class="stroke-border"></line>
+                  <line x1="44" y1="24" x2="44" y2="216" class="stroke-border"></line>
+                </g>
+                <line x1="44" y1="216" x2="292" y2="24" class="stroke-gray-400" stroke-width="1.2" stroke-dasharray="4 4"></line>
+                <polyline fill="none" stroke="#4f46e5" stroke-width="2" points="63.8,206.4 98.6,181.4 143.2,145 187.8,97 232.5,64.3 267.2,39.4"></polyline>
+                <circle cx="63.8" cy="206.4" r="3.2" fill="#4f46e5"></circle>
+                <circle cx="98.6" cy="181.4" r="3.2" fill="#4f46e5"></circle>
+                <circle cx="143.2" cy="145" r="3.2" fill="#4f46e5"></circle>
+                <circle cx="187.8" cy="97" r="3.2" fill="#4f46e5"></circle>
+                <circle cx="232.5" cy="64.3" r="3.2" fill="#4f46e5"></circle>
+                <circle cx="267.2" cy="39.4" r="3.2" fill="#4f46e5"></circle>
+                <g class="fill-muted-foreground text-[10px]">
+                  <text x="44" y="232" text-anchor="middle">0</text><text x="168" y="232" text-anchor="middle">0.5</text><text x="292" y="232" text-anchor="middle">1.0</text>
+                  <text x="168" y="248" text-anchor="middle">预测概率</text>
+                  <text x="38" y="28" text-anchor="end">1.0</text><text x="38" y="124" text-anchor="end">0.5</text><text x="38" y="220" text-anchor="end">0</text>
+                  <text x="14" y="120" text-anchor="middle" transform="rotate(-90 14 120)">实际频率</text>
+                </g>
+              </svg>
+              <div class="mt-2 flex flex-wrap items-center justify-center gap-3 text-[11px] text-muted-foreground">
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#4f46e5"></span>mpformer-base@3.1.1</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#9ca3af"></span>完美校准</span>
+              </div>
+            </div>
+            <div class="border-t border-border px-4 py-3">
+              <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+                <dt>ECE</dt><dd class="tabular-nums">0.058</dd>
+                <dt>Brier</dt><dd class="tabular-nums">0.112</dd>
+                <dt>校准方式</dt><dd class="mono">temperature 1.42</dd>
+                <dt>测试集</dt><dd class="mono">split-strength-2026Q4-test</dd>
+              </dl>
+              <div class="mt-2 text-[11px] text-muted-foreground">ECE 按 10 个等宽分箱加权平均 |置信度 − 准确率|；Brier 为二分类均值。</div>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="clipboard-check" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">准入规则</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">4 条</span>
+            </div>
+            <div class="space-y-2.5 p-4 text-[13px]">
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>ECE ≤ 0.08 → 主用，判定阈值 0.50</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>ECE &gt; 0.08 → 仅辅助，阈值上调至 0.65</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="ban" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span>产物指纹未登记 → 下游选择器不可见</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="scale" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>规则一致率 &lt; 90% → 需人工复核全部输出</span></div>
+            </div>
+            <div class="border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">规则版本 <span class="mono">ml.admission@2026-11</span> · 变更需配置审批</div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="triangle-alert" class="size-4"></svg>
+            <span><b>2 个版本校准未达标</b><br />mpformer-large@2.8.2 与 spectra-cls@1.2.0 不得在报告结论中作为主判据，仅可用于候选排序与提示。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：注册模型 -->
+<div class="dialog" id="dlg-register" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-register-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-register-title">注册模型</div>
+      <div class="dialog-description">仅可引用已登记指纹的训练产物；注册后需完成留出测试与校准评估才能进入主用模式。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">模型名称<span class="text-error-700">*</span></div><input class="input" placeholder="mpformer-base" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">版本<span class="text-error-700">*</span></div><input class="input mono" placeholder="3.1.2" /></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">训练产物<span class="text-error-700">*</span></div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">tr-2026-1190 · sha256:71ab…0c53</span><svg data-icon="chevron-down"></svg></button>
+        <div class="text-[11px] text-muted-foreground">未登记指纹的产物不出现在此选择器中（如 tr-2026-1201 仍待登记）。</div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">架构</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">Transformer</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">输入模态</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">表格</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">用途说明</div>
+        <textarea class="input h-20 w-full resize-none py-1.5" placeholder="声明模型适用场景与禁用场景"></textarea>
+      </div>
+      <div class="alert-bar alert-bar-info !mb-0">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>注册仅登记元数据，不触发评估；ECE ≤ 0.08 才能进入主用模式。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="模型已注册（v3.1.2），等待留出测试与校准评估" data-toast-type="success"><svg data-icon="check"></svg>注册</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：发起模型评估 -->
+<div class="dialog" id="dlg-eval" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-eval-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-eval-title">发起模型评估</div>
+      <div class="dialog-description">留出测试 + 校准 + 规则一致率；结果写入 <span class="mono">ml.model_eval</span>，不修改模型版本。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">模型版本</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">mpformer-base@3.1.1</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+        <div class="space-y-1.5">
+          <div class="label text-[13px]">校准方法</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">temperature scaling</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">测试集</div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">split-strength-2026Q4-test（已冻结）</span><svg data-icon="chevron-down"></svg></button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">规则集</div>
+        <button class="select-trigger w-full"><span class="select-value text-[13px]">rule-set@2026-11（材料域 / 表格）</span><svg data-icon="chevron-down"></svg></button>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>校准不达标时模型自动切为辅助模式，并在报告中附「校准未达标」标注；该动作不需要再次确认。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="评估任务已提交，预计 12 分钟" data-toast-type="success"><svg data-icon="play"></svg>开始评估</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：阈值与模式联动说明 -->
+<div class="dialog" id="dlg-threshold" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-threshold-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-threshold-title">阈值与使用模式联动</div>
+      <div class="dialog-description">阈值随模式绑定，模式由 ECE 与规则一致率共同决定；不能只改阈值不改模式。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-gray-25">
+            <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">使用模式</th>
+            <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">判定阈值</th>
+            <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">准入条件</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-border"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">主用</span></td><td class="px-3 py-2 text-right tabular-nums">0.50</td><td class="px-3 py-2">ECE ≤ 0.08 且规则一致率 ≥ 90%</td></tr>
+          <tr class="border-b border-border"><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">辅助</span></td><td class="px-3 py-2 text-right tabular-nums">0.65</td><td class="px-3 py-2">ECE &gt; 0.08，仅参与候选排序</td></tr>
+          <tr><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">不可用</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td><td class="px-3 py-2">产物指纹未登记或版本已冻结</td></tr>
+        </tbody>
+      </table>
+      <div class="alert-bar alert-bar-info !mb-0">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>调整阈值需由配置审批人 赵审批 确认，变更写入审计日志并触发已发布报告的复评提示。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="已提交阈值变更申请，等待赵审批确认" data-toast-type="info"><svg data-icon="send"></svg>提交变更申请</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

@@ -149,6 +149,12 @@ def test_grade_gate_hit_or_unscorable_forces_d():
     assert grade(None) == "D"
 
 
+def test_grade_key_downgrade_caps_at_c():
+    assert grade(0.95, key_downgrade=True) == "C"
+    assert grade(0.80, key_downgrade=True) == "C"
+    assert grade(0.65, key_downgrade=True) == "C"
+
+
 def test_indicator_verdict_mapping():
     assert indicator_verdict(0.9) == "excellent"
     assert indicator_verdict(0.7499) == "pass"
@@ -197,3 +203,19 @@ def test_evaluate_report_gate_hit_yields_grade_d():
     items = [_item("TRU-01", "TRU", 1.0, 0.99)]
     out = evaluate_report(items, {"TRU": 1.0}, gate_hit=True)
     assert out["grade"] == "D"
+
+
+def test_evaluate_report_key_downgrade_caps_grade_and_flags_report():
+    items = [
+        ScoredItem(
+            indicator_id="TRU-01",
+            dim="TRU",
+            weight=1.0,
+            score=0.99,
+            chain_complete=True,
+            key_downgrade=True,
+        )
+    ]
+    out = evaluate_report(items, {"TRU": 1.0})
+    assert out["grade"] == "C"
+    assert out["key_downgrade"] is True

@@ -37,7 +37,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import audit, outbox
-from app.common.errors import MODULE_EVL, err
+from app.common.errors import MODULE_EVL, BizError, err
 from app.common.hashing import canonical_json, sha256_of
 from app.common.objectstore import get_object_store
 from app.config import get_settings
@@ -48,6 +48,7 @@ from app.models.eval import (
     MevEvalTask,
     MevEvalTaskStage,
     MevIndicatorResult,
+    MevRecordResult,
     MevReviewTask,
 )
 from app.models.gen import MevGenAssay
@@ -321,7 +322,11 @@ def _parse_weight_payload(payload: dict | None) -> tuple[dict[str, float], dict[
 
 
 async def _load_cards(session: AsyncSession, task: MevEvalTask, release: MevDictRelease) -> list[MevIndicatorCard]:
-    """按字典清单 + 任务 scope 取已发布指标卡（每指标取最新版本）。"""
+    """按字典清单 + 任务 scope 取已发布指标卡（每指标取最新版本）。
+
+    DOC 为报告级门槛维度：无论任务 scope 如何都加载（不进 `DIMENSIONS`、不参与
+    五维加权），结果写 `mev_indicator_result` 并由聚合产出 `doc_score` 门槛。
+    """
     pairs: set[tuple[str, str]] = set()
     ids: set[str] = set()
     for entry in release.cards or []:
@@ -336,9 +341,10 @@ async def _load_cards(session: AsyncSession, task: MevEvalTask, release: MevDict
                 pairs.add((ind, ver))
             else:
                 ids.add(entry)
+    dims = sorted({*(task.scope or DIMENSIONS), "DOC"})
     query = select(MevIndicatorCard).where(
         MevIndicatorCard.status == "published",
-        MevIndicatorCard.dim_l1.in_(list(task.scope or DIMENSIONS)),
+        MevIndicatorCard.dim_l1.in_(dims),
     )
     wanted = {i for i, _ in pairs} | ids
     if wanted:
@@ -524,6 +530,18 @@ async def _collect(task_id: str, state: dict) -> dict:
             credential = {"total": 0, "valid": 0, "invalid": 0, "rate": None}
             degraded.append({"name": "credential_validity", "reason": f"{type(exc).__name__}"})
 
+        task = await session.get(MevEvalTask, task_id)
+        if task is None:
+            raise PipelineFailure(EVL_DEPENDENCY_MISSING, "评价任务不存在")
+        sampling: dict[str, Any] | None = None
+        if task.sampling_plan_id:
+            from app.modules.sampling.service import execute_for_task
+
+            try:
+                sampling = await execute_for_task(session, task_id)
+            except BizError as exc:
+                raise PipelineFailure(exc.code, exc.message) from exc
+
         proof_total = (
             await session.execute(
                 select(func.count()).select_from(MevLineageEdge).where(MevLineageEdge.dataset_id == ds_id)
@@ -606,6 +624,7 @@ async def _collect(task_id: str, state: dict) -> dict:
             "gen_assay": None
             if assay is None
             else {"assay_id": assay.assay_id, "status": assay.status, "label_check": assay.label_check or {}},
+            "sampling": sampling,
             "aiu": aiu,
             "degraded": degraded,
         }
@@ -754,7 +773,11 @@ async def _compute(task_id: str, state: dict) -> dict:
                     evidence_uri=ev_key,
                     evidence_fingerprint=ev_fp,
                     chain_complete=_chain_complete(indicator, meta["version"], op_id, op_ver, input_fp, ev_key, ev_fp),
-                    audit_required=bool(outcome.audit_required or meta.get("audit_level") == "mandatory"),
+                    # 必审只落在「有结论」的指标上：N/A 是等待上报、没有可审对象，
+                    # 补齐后复评出分才会触发 mandatory 卡的人工复核。
+                    audit_required=bool(
+                        outcome.score is not None and (outcome.audit_required or meta.get("audit_level") == "mandatory")
+                    ),
                     duration_ms=int((time.monotonic() - started) * 1000),
                     computed_at=datetime.now(UTC),
                 )
@@ -775,7 +798,7 @@ class _CardView:
         self.default_weight = meta["weight"]
         self.operator_id = meta.get("operator_id")
         self.operator_version = meta.get("operator_version")
-        self.audit_level = meta.get("audit_level") or "standard"
+        self.audit_level = meta.get("audit_level") or "none"
 
 
 # ── gate：门控 DSL 求值 ──
@@ -847,18 +870,61 @@ async def _aggregate(task_id: str, state: dict) -> dict:
             .all()
         )
         meta_map = {m["indicator_id"]: m for m in state.get("cards") or []}
+        record_rows = (
+            (
+                await session.execute(
+                    select(MevRecordResult)
+                    .where(MevRecordResult.task_id == task_id)
+                    .order_by(MevRecordResult.record_key, MevRecordResult.field_path)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        record_stats: dict[str, dict] = {}
+        if record_rows:
+            grouped_records: dict[str, list[MevRecordResult]] = {}
+            for record in record_rows:
+                grouped_records.setdefault(record.indicator_id, []).append(record)
+            for indicator_id, records in grouped_records.items():
+                keys = {record.record_key for record in records}
+                insufficient = {record.record_key for record in records if record.verdict == "insufficient"}
+                denominator = keys - insufficient
+                passed = {
+                    key
+                    for key in denominator
+                    if all(record.verdict == "pass" for record in records if record.record_key == key)
+                }
+                record_stats[indicator_id] = {
+                    "score": round(len(passed) / len(denominator), 4) if denominator else None,
+                    "denominator": len(denominator),
+                    "passed": len(passed),
+                    "key_downgrade": any(
+                        record.verdict == "key_missing" for record in records if record.record_key in denominator
+                    ),
+                }
         items = []
         for r in rows:
             meta = meta_map.get(r.indicator_id) or {}
+            stats = record_stats.get(r.indicator_id)
+            if stats is not None:
+                score = stats["score"]
+                key_downgrade = bool(stats["key_downgrade"])
+                na_reason = None if score is not None else "记录级证据不足（B=0），不可计算"
+            else:
+                score = float(r.score) if r.score is not None else None
+                key_downgrade = False
+                na_reason = r.na_reason
             items.append(
                 ScoredItem(
                     indicator_id=r.indicator_id,
                     dim=meta.get("dim") or "TRU",
                     weight=float(meta.get("weight") or 0.1),
-                    score=float(r.score) if r.score is not None else None,
+                    score=score,
                     chain_complete=bool(r.chain_complete),
-                    na_reason=r.na_reason,
+                    na_reason=na_reason,
                     label=meta.get("name") or r.indicator_id,
+                    key_downgrade=key_downgrade,
                 )
             )
         gate_hit = bool(state.get("gate_hits"))
@@ -902,6 +968,8 @@ async def _aggregate(task_id: str, state: dict) -> dict:
             "coverage": result["coverage"],
             "confidence": result["confidence"],
             "grade": result["grade"],
+            "key_downgrade": bool(result.get("key_downgrade")),
+            "sampling": (state.get("collect") or {}).get("sampling"),
             "report_hash": report_hash,
             "results": [
                 {
@@ -923,6 +991,16 @@ async def _aggregate(task_id: str, state: dict) -> dict:
         evidence_complete = bool(evaluable) and all(i.chain_complete for i in evaluable)
 
         status = "draft" if limited else ("in_review" if needs_review else "publishable")
+        sampling = (state.get("collect") or {}).get("sampling")
+        sampling_coverage = (
+            None
+            if not sampling
+            else {
+                "snapshot_id": sampling.get("snapshot_id"),
+                "strata_summary": sampling.get("strata_summary") or [],
+                "key_item_results": sampling.get("key_item_results") or [],
+            }
+        )
         report = MevEvalReport(
             report_id=report_id,
             task_id=task_id,
@@ -937,6 +1015,13 @@ async def _aggregate(task_id: str, state: dict) -> dict:
             coverage=result["coverage"],
             grade=result["grade"],
             limited=limited,
+            key_downgrade=bool(result.get("key_downgrade")),
+            doc_score=result.get("doc_score"),
+            sampling_plan_id=sampling.get("plan_id") if sampling else None,
+            sampling_plan_version=sampling.get("plan_version") if sampling else None,
+            sampling_run_id=sampling.get("run_id") if sampling else None,
+            sample_size=sampling.get("sample_size") if sampling else None,
+            sampling_coverage=sampling_coverage,
             dim_scores=result["dim_scores"],
             gate_hits=state.get("gate_hits") or [],
             blocked=gate_hit,
@@ -998,6 +1083,9 @@ def _builtin_explanation(state: dict) -> dict:
             weak.append(f"{dim} 维度得分 {score:.4f} 低于合格线")
     if weak:
         parts.append("扣分归因：" + "；".join(weak))
+    doc_score = result.get("doc_score")
+    if doc_score is not None and float(doc_score) < 0.60:
+        parts.append(f"DOC 文档门槛得分 {float(doc_score):.4f} 低于 0.60，报告受限")
     if state.get("gate_hits"):
         parts.append(
             "命中门控："
@@ -1255,6 +1343,7 @@ async def _apply_review_decision(task_id: str, state: dict, review: MevReviewTas
             report.coverage = reval["coverage"]
             report.grade = reval["grade"]
             report.limited = bool(reval["limited"])
+            report.doc_score = reval.get("doc_score")
             report.dim_scores = reval["dim_scores"]
             report.improvement_plan = reval["improvement_plan"]
             report.review_override_note = note or "复核改分"

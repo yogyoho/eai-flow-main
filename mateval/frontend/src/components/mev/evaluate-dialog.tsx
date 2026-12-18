@@ -13,6 +13,7 @@ import { Select } from "@/components/eui/select";
 import { SCOPE_DIMS } from "@/lib/format";
 import type { DatasetItem } from "@/queries/datasets";
 import { useCreateEvalTask } from "@/queries/eval";
+import { usePublishedSamplingPlans } from "@/queries/sampling";
 
 export interface EvaluateDialogProps {
   open: boolean;
@@ -26,13 +27,16 @@ export interface EvaluateDialogProps {
 export function EvaluateDialog({ open, onOpenChange, dataset, candidates }: EvaluateDialogProps) {
   const navigate = useNavigate();
   const createTask = useCreateEvalTask();
+  const publishedPlans = usePublishedSamplingPlans();
   const [selectedId, setSelectedId] = useState("");
   const [scope, setScope] = useState<string[]>([...SCOPE_DIMS]);
+  const [samplingKey, setSamplingKey] = useState("");
 
   useEffect(() => {
     if (open) {
       setSelectedId(dataset?.dataset_id ?? candidates?.[0]?.dataset_id ?? "");
       setScope([...SCOPE_DIMS]);
+      setSamplingKey("");
     }
   }, [open, dataset, candidates]);
 
@@ -48,7 +52,17 @@ export function EvaluateDialog({ open, onOpenChange, dataset, candidates }: Eval
       return;
     }
     createTask.mutate(
-      { dataset_id: selectedId, scope, trigger: "manual" },
+      {
+        dataset_id: selectedId,
+        scope,
+        trigger: "manual",
+        ...(samplingKey
+          ? {
+              sampling_plan_id: samplingKey.slice(0, samplingKey.indexOf("@")),
+              sampling_plan_version: samplingKey.slice(samplingKey.indexOf("@") + 1),
+            }
+          : {}),
+      },
       {
         onSuccess: (data) => {
           const taskId = data?.task_id ?? data?.id;
@@ -112,6 +126,33 @@ export function EvaluateDialog({ open, onOpenChange, dataset, candidates }: Eval
                   <span className="pill pill-gray">{dim}</span>
                 </label>
               ))}
+            </dd>
+            <dt>抽样方案</dt>
+            <dd>
+              {(publishedPlans.data ?? []).length > 0 ? (
+                <div className="space-y-1">
+                  <Select
+                    ariaLabel="抽样方案"
+                    value={samplingKey}
+                    onChange={setSamplingKey}
+                    options={[
+                      { value: "", label: "不绑定抽样方案" },
+                      ...(publishedPlans.data ?? []).map((plan) => ({
+                        value: `${plan.plan_id}@${plan.version}`,
+                        label: `${plan.name} · ${plan.plan_id}@${plan.version}`,
+                      })),
+                    ]}
+                    width="w-full"
+                  />
+                  <div className="text-[11px] text-muted-foreground">
+                    仅已发布方案可选；任务锁定所选版本，报告记录实际使用的方案。
+                  </div>
+                </div>
+              ) : (
+                <span className="text-[12px] text-muted-foreground">
+                  暂无已发布抽样方案（{publishedPlans.isLoading ? "加载中…" : "先在规则治理 / 抽样方案中审核发布"}）
+                </span>
+              )}
             </dd>
           </dl>
         </div>

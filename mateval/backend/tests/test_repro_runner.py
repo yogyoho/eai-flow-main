@@ -150,6 +150,50 @@ def test_successful_run_returns_result(runner_settings):
     assert headers["X-Internal-Auth"] == "runner-token"
 
 
+def test_runner_digest_is_passed_through_as_actual_image(runner_settings):
+    """REP-01 强校验：执行器回执的 image_digest 透传为回传体 actual_image_ref。"""
+    result_payload = {"success": True, "deviations": []}
+    digest = "sha256:" + "b" * 64
+    client = _Client(_Resp(200, {"status": "succeeded", "result": dict(result_payload), "image_digest": digest}))
+
+    result = asyncio.run(sandbox._execute_runner(client, _package(), b"print(1)", timeout_minutes=5))
+
+    assert result["actual_image_ref"] == digest
+    report_keys = {k for k in result if k.startswith("actual_")}
+    assert report_keys == {"actual_image_ref"}
+
+
+def test_runner_without_digest_does_not_invent_actual_image(runner_settings):
+    """回执无 digest 时不编造实际画像（节点/供给器路径如实 NULL）。"""
+    result_payload = {"success": True, "deviations": []}
+    client = _Client(_Resp(200, {"status": "succeeded", "result": dict(result_payload)}))
+
+    result = asyncio.run(sandbox._execute_runner(client, _package(), b"print(1)", timeout_minutes=5))
+
+    assert "actual_image_ref" not in result
+
+
+def test_runner_env_fingerprint_is_passed_through(runner_settings):
+    """runner 的 env_fingerprint（sha256(pip freeze --all)）透传为回传体 actual_env_fingerprint。"""
+    result_payload = {"success": True, "deviations": []}
+    client = _Client(
+        _Resp(
+            200,
+            {
+                "status": "succeeded",
+                "result": dict(result_payload),
+                "image_digest": "sha256:" + "b" * 64,
+                "env_fingerprint": "sha256:" + "c" * 64,
+            },
+        )
+    )
+
+    result = asyncio.run(sandbox._execute_runner(client, _package(), b"print(1)", timeout_minutes=5))
+
+    assert result["actual_image_ref"] == "sha256:" + "b" * 64
+    assert result["actual_env_fingerprint"] == "sha256:" + "c" * 64
+
+
 def test_timeout_maps_to_not_evaluable(runner_settings):
     client = _Client(_Resp(200, {"status": "timeout", "timed_out": True, "exit_code": 137}))
 
@@ -247,3 +291,92 @@ def test_missing_script_is_env_not_restorable(runner_settings):
 
     assert result["success"] is False
     assert result["failure_taxonomy"] == ["env_not_restorable"]
+
+
+# ── 回传落库（REP-01 实际环境画像） ────────────────────────────────────────
+
+REPORT_H = {"X-Internal-Auth": "mateval-test-internal-token"}
+
+
+class TestReportStoresActualEnv:
+    def test_report_task_stores_actual_profile(self, client):
+        import uuid
+
+        suffix = uuid.uuid4().hex[:10]
+        node = client.post(
+            "/api/v1/ops/nodes",
+            json={"node_id": f"rep1-{suffix}", "name": "环境一致性节点", "kind": "node", "domains": ["前沿材料"]},
+            headers=REPORT_H,
+        ).json()["data"]
+        ds = client.post(
+            "/api/v1/trace/datasets",
+            json={
+                "node_id": node["node_id"],
+                "domain": "frontier",
+                "title": f"环境一致性数据集 {suffix}",
+                "data_class": "internal",
+                "fingerprint": "sha256:" + suffix.ljust(64, "0"),
+            },
+            headers=REPORT_H,
+        ).json()["data"]
+        snap = client.post(
+            "/api/v1/repro/snapshots",
+            json={
+                "dataset_id": ds["dataset_id"],
+                "image_ref": "sha256:" + "a" * 64,
+                "env_uri": "memory://env.lock",
+                "script_uri": "memory://run.py",
+                "random_seed": "42",
+                "elements": {
+                    "composition": {"present": True},
+                    "process_parameters": {"present": True},
+                    "test_standard": {"present": True},
+                    "instrument_calibration": {"present": True},
+                    "scripts_code": {"present": True, "uri": "memory://run.py"},
+                    "random_seed": {"present": True},
+                    "software_versions": {"present": True, "fingerprint": "sha256:" + "f" * 64},
+                    "data_snapshot": {"present": True},
+                },
+            },
+            headers=REPORT_H,
+        )
+        assert snap.status_code in (200, 201), snap.text
+        snap = snap.json()["data"]
+        task = client.post(
+            "/api/v1/repro/tasks",
+            json={
+                "snapshot_id": snap["snapshot_id"],
+                "tolerance_profile_id": "mat.tolerance.mech",
+                "tolerance_profile_version": "1.1",
+                "executor": "offline",
+            },
+            headers=REPORT_H,
+        )
+        assert task.status_code in (200, 201, 202), task.text
+        task = task.json()["data"]
+
+        digest = "sha256:" + "d" * 64
+        resp = client.post(
+            f"/api/v1/repro/tasks/{task['task_id']}/report",
+            json={
+                "success": True,
+                "deviations": [
+                    {
+                        "record_fingerprint": "sha256:" + "e" * 64,
+                        "metric": "yield",
+                        "original_value": 1.0,
+                        "reproduced_value": 1.0,
+                        "within_tolerance": True,
+                    }
+                ],
+                "actual_image_ref": digest,
+                "actual_env_fingerprint": "sha256:" + "f" * 64,
+            },
+            headers=REPORT_H,
+        )
+        assert resp.status_code in (200, 201), resp.text
+        assert resp.json()["data"]["actual_image_ref"] == digest
+
+        detail = client.get(f"/api/v1/repro/tasks/{task['task_id']}", headers=REPORT_H).json()["data"]
+        assert detail["actual_image_ref"] == digest
+        assert detail["actual_env_fingerprint"] == "sha256:" + "f" * 64

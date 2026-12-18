@@ -147,3 +147,47 @@ class MevNotification(Base):
             postgresql_where=sa.text("role_code IS NOT NULL"),
         ),
     )
+
+
+class MevMetricTarget(Base):
+    """P-29 考核指标目标：目标值单独配置；未确认时页面必须标注。"""
+
+    __tablename__ = "mev_metric_target"
+
+    metric_key = sa.Column(sa.Text, primary_key=True)
+    label = sa.Column(sa.Text, nullable=False)
+    direction = sa.Column(sa.Text, nullable=False, server_default="gte")
+    target = sa.Column(sa.Numeric(12, 4), nullable=False)
+    unit = sa.Column(sa.Text, nullable=False, server_default="")
+    definition = sa.Column(sa.Text, nullable=False)
+    source_sql = sa.Column(sa.Text)
+    confirmed = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    note = sa.Column(sa.Text)
+    updated_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (sa.CheckConstraint("direction IN ('gte','lte')", name="ck_metric_target_direction"),)
+
+
+class MevMetricDaily(Base):
+    """P-29 指标日快照（只追加）：按 computed_at 取最新。"""
+
+    __tablename__ = "mev_metric_daily"
+
+    id = sa.Column(sa.BigInteger().with_variant(sa.Integer, "sqlite"), primary_key=True, autoincrement=True)
+    metric_date = sa.Column(sa.Date, nullable=False)
+    metric_key = sa.Column(sa.Text, nullable=False)
+    scope_type = sa.Column(sa.Text, nullable=False, server_default="global")
+    scope_id = sa.Column(sa.Text, nullable=False, server_default="")
+    value = sa.Column(sa.Numeric(12, 4))
+    target = sa.Column(sa.Numeric(12, 4))
+    numerator = sa.Column(sa.Integer)
+    denominator = sa.Column(sa.Integer)
+    source_table = sa.Column(sa.Text)
+    sql_ref = sa.Column(sa.Text)
+    computed_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (
+        sa.CheckConstraint("scope_type IN ('global','tenant','node')", name="ck_metric_daily_scope"),
+        sa.Index("idx_metric_daily_key_date", "metric_key", "metric_date"),
+        sa.Index("idx_metric_daily_scope", "scope_type", "scope_id", "metric_date"),
+    )

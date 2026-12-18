@@ -26,6 +26,7 @@ from app.common import audit, external_anchor, idempotency, outbox, proof, signi
 from app.common.errors import MODULE_TRC, BizError, biz, err, forbidden, not_found
 from app.common.hashing import canonical_json, sha256_of
 from app.common.objectstore import get_object_store, presign_url
+from app.config import get_settings
 from app.db.engine import is_postgres, set_scope
 from app.models.audit import MevProofAnchor, MevProofBundle, MevProofChain
 from app.models.eval import MevEvalReport, MevEvalTask
@@ -54,7 +55,19 @@ DATASET_SEQ_WIDTH = 6
 CRED_SEQ_WIDTH = 6
 
 # 齐备度：七类事件的顺序链与权重（manual 减半）
-CHAIN = ["collect", "parse", "transform", "annotate", "evaluate", "authorize", "publish"]
+CHAIN = [
+    "collect",
+    "extract",
+    "clean",
+    "crop",
+    "denoise",
+    "parse",
+    "transform",
+    "annotate",
+    "evaluate",
+    "authorize",
+    "publish",
+]
 CHAIN_ORDER = {et: i for i, et in enumerate(CHAIN)}
 WEIGHT_FULL = 1.0
 WEIGHT_MANUAL = 0.5
@@ -62,6 +75,10 @@ WEIGHT_MANUAL = 0.5
 # tone 按事件类型：collect/parse→in，transform/annotate→trans，publish/authorize→out，evaluate→warn
 _TONE_BY_EVENT = {
     "collect": "in",
+    "extract": "in",
+    "clean": "trans",
+    "crop": "trans",
+    "denoise": "trans",
     "parse": "in",
     "transform": "trans",
     "annotate": "trans",
@@ -213,16 +230,35 @@ def _dataset_dict(d: MevDataset, node_name: str | None = None, report: MevEvalRe
         "domain": d.domain,
         "title": d.title,
         "template_ref": d.template_ref,
+        "mapping_ref": d.mapping_ref,
         "data_class": d.data_class,
         "license": d.license,
         "status": d.status,
         "eval_lock": d.eval_lock,
         "current_version_no": d.current_version_no,
         "current_fingerprint": d.current_fingerprint,
+        "hash_algo": d.hash_algo or "sha256",
         "record_count": d.record_count,
         "size_bytes": d.size_bytes,
         "external_ref": d.external_ref,
         "source_system": d.source_system,
+        "source_subject": d.source_subject,
+        "sample_object": d.sample_object,
+        "instrument_software": d.instrument_software,
+        "generation_conditions": d.generation_conditions,
+        "raw_record_ref": d.raw_record_ref,
+        "processing_version": d.processing_version,
+        "six_elements_complete": all(
+            bool(getattr(d, key))
+            for key in (
+                "source_subject",
+                "sample_object",
+                "instrument_software",
+                "generation_conditions",
+                "raw_record_ref",
+                "processing_version",
+            )
+        ),
         "registered_at": _iso(d.registered_at),
         "updated_at": _iso(d.updated_at),
     }
@@ -242,11 +278,18 @@ def _version_dict(v: MevDatasetVersion) -> dict:
         "id": v.id,
         "dataset_id": v.dataset_id,
         "version_no": v.version_no,
+        "parent_version_no": v.parent_version_no,
         "fingerprint": v.fingerprint,
+        "hash_algo": v.hash_algo or "sha256",
         "record_count": v.record_count,
         "size_bytes": v.size_bytes,
         "snapshot_uri": v.snapshot_uri,
         "change_note": v.change_note,
+        "change_summary": v.change_summary or v.change_note,
+        "change_type": v.change_type,
+        "proof_id": v.proof_id,
+        "created_by": str(v.registered_by) if v.registered_by else None,
+        "created_at": _iso(v.registered_at),
         "registered_at": _iso(v.registered_at),
     }
 
@@ -260,8 +303,31 @@ async def register_dataset(
     commit: bool = True,
 ) -> dict:
     """注册数据集：节点必须存在且 active；指纹全局去重；标识按节点+领域六位流水。"""
+    if payload.hash_algo not in (None, "sha256"):
+        raise biz(MODULE_TRC, 400, 1, "当前仅支持 sha256 指纹算法", [{"field": "hash_algo"}])
     if not _valid_fingerprint(payload.fingerprint):
         raise biz(MODULE_TRC, 400, 1, "指纹格式非法", [{"field": "fingerprint", "pattern": "^sha256:[0-9a-f]{64}$"}])
+    if get_settings().require_six_elements:
+        missing = [
+            field
+            for field in (
+                "source_subject",
+                "sample_object",
+                "instrument_software",
+                "generation_conditions",
+                "raw_record_ref",
+                "processing_version",
+            )
+            if not str(getattr(payload, field, "") or "").strip()
+        ]
+        if missing:
+            raise biz(
+                MODULE_TRC,
+                422,
+                1,
+                "数据集注册必须填写六要素（来源主体、样品/计算对象、仪器与软件、生成条件、原始记录、处理版本）",
+                [{"field": field} for field in missing],
+            )
 
     node = await session.get(MevNodeRegistry, payload.node_id)
     if node is None or node.status != "active":
@@ -296,16 +362,24 @@ async def register_dataset(
         domain=payload.domain,
         title=payload.title,
         template_ref=payload.template_ref,
+        mapping_ref=payload.mapping_ref,
         data_class=payload.data_class,
         license=payload.license,
         status="active",
         eval_lock="none",
         current_version_no=1,
         current_fingerprint=payload.fingerprint,
+        hash_algo="sha256",
         record_count=payload.record_count,
         size_bytes=payload.size_bytes,
         external_ref=payload.external_ref,
         source_system=payload.source_system,
+        source_subject=payload.source_subject,
+        sample_object=payload.sample_object,
+        instrument_software=payload.instrument_software,
+        generation_conditions=payload.generation_conditions,
+        raw_record_ref=payload.raw_record_ref,
+        processing_version=payload.processing_version,
         registered_by=registered_by,
         registered_at=now,
         updated_at=now,
@@ -314,6 +388,7 @@ async def register_dataset(
         dataset_id=dataset_id,
         version_no=1,
         fingerprint=payload.fingerprint,
+        hash_algo="sha256",
         record_count=payload.record_count,
         size_bytes=payload.size_bytes,
         snapshot_uri=payload.snapshot_uri,
@@ -530,13 +605,20 @@ async def create_dataset_version(
     payload: DatasetVersionIn,
     idem: tuple[str, str] | None = None,
 ) -> dict:
-    """新版本：同数据集指纹重复 → 409；更新 current_*；存证链 + 出箱（复评触发器消费）。"""
+    """New dataset version: fingerprint dup -> 409; update current_*; proof chain + outbox."""
+    if payload.hash_algo not in (None, "sha256"):
+        raise biz(MODULE_TRC, 400, 1, "当前仅支持 sha256 指纹算法", [{"field": "hash_algo"}])
     if not _valid_fingerprint(payload.fingerprint):
         raise biz(MODULE_TRC, 400, 1, "指纹格式非法", [{"field": "fingerprint", "pattern": "^sha256:[0-9a-f]{64}$"}])
 
     dataset = await session.get(MevDataset, dataset_id)
     if dataset is None:
         raise not_found(MODULE_TRC, "数据集")
+
+    if payload.change_type == "retract" and not payload.dispute_id:
+        raise biz(MODULE_TRC, 422, 1, "retract 变更必须关联 dispute_id", [{"field": "dispute_id"}])
+    if payload.change_summary is not None and len(payload.change_summary) < 10:
+        raise biz(MODULE_TRC, 422, 1, "change_summary 长度至少 10 个字符", [{"field": "change_summary"}])
 
     dup = (
         (
@@ -559,19 +641,52 @@ async def create_dataset_version(
         )
 
     next_no = dataset.current_version_no + 1
+    parent_no = payload.parent_version_no if payload.parent_version_no is not None else dataset.current_version_no
+    if parent_no >= next_no or parent_no < 1:
+        raise biz(MODULE_TRC, 422, 1, "parent_version_no 必须指向已有版本", [{"field": "parent_version_no"}])
+    parent = (
+        (
+            await session.execute(
+                select(MevDatasetVersion).where(
+                    MevDatasetVersion.dataset_id == dataset_id, MevDatasetVersion.version_no == parent_no
+                )
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if parent is None:
+        raise biz(MODULE_TRC, 422, 1, "parent_version_no 不存在", [{"field": "parent_version_no"}])
+
+    if payload.proof_id:
+        proof_row = (
+            await session.execute(
+                text("SELECT proof_id FROM mev_lineage_proof WHERE proof_id = :pid AND dataset_id = :ds"),
+                {"pid": payload.proof_id, "ds": dataset_id},
+            )
+        ).first()
+        if proof_row is None:
+            raise biz(MODULE_TRC, 422, 1, "proof_id 不存在或不属于该数据集", [{"field": "proof_id"}])
+
     version = MevDatasetVersion(
         dataset_id=dataset_id,
         version_no=next_no,
+        parent_version_no=parent_no,
         fingerprint=payload.fingerprint,
+        hash_algo="sha256",
         record_count=payload.record_count,
         size_bytes=payload.size_bytes,
         snapshot_uri=payload.snapshot_uri,
         change_note=payload.change_note,
+        change_summary=payload.change_summary or payload.change_note,
+        change_type=payload.change_type,
+        proof_id=payload.proof_id,
         registered_by=_uuid_or_none(ctx.user_id),
     )
     session.add(version)
     dataset.current_version_no = next_no
     dataset.current_fingerprint = payload.fingerprint
+    dataset.hash_algo = "sha256"
     if payload.record_count is not None:
         dataset.record_count = payload.record_count
     if payload.size_bytes is not None:
@@ -591,7 +706,14 @@ async def create_dataset_version(
         action="dataset.version.create",
         target_type="dataset",
         target_id=dataset_id,
-        detail={"version_no": next_no, "fingerprint": payload.fingerprint},
+        detail={
+            "version_no": next_no,
+            "parent_version_no": parent_no,
+            "fingerprint": payload.fingerprint,
+            "change_type": payload.change_type,
+            "proof_id": payload.proof_id,
+            "dispute_id": payload.dispute_id,
+        },
         node_id=dataset.node_id,
     )
     await outbox.enqueue(
@@ -769,22 +891,23 @@ async def _edge_payload_hash(event: LineageEventIn, occurred_at: str) -> str:
     """事件规范化载荷哈希：调用方提供则用之，否则按规范化字段复算（幂等与存证共用）。"""
     if event.payload_hash:
         return event.payload_hash
-    return sha256_of(
-        {
-            "edge_id": event.edge_id,
-            "dataset_id": event.dataset_id,
-            "event_type": event.event_type,
-            "from_ref": _node_key(event.from_ref),
-            "to_ref": _node_key(event.to_ref),
-            "operator": event.operator,
-            "operator_version": event.operator_version,
-            "actor": event.actor,
-            "source": event.source,
-            "input_fingerprint": event.input_fingerprint,
-            "output_fingerprint": event.output_fingerprint,
-            "occurred_at": occurred_at,
-        }
-    )
+    data = {
+        "edge_id": event.edge_id,
+        "dataset_id": event.dataset_id,
+        "event_type": event.event_type,
+        "from_ref": _node_key(event.from_ref),
+        "to_ref": _node_key(event.to_ref),
+        "operator": event.operator,
+        "operator_version": event.operator_version,
+        "actor": event.actor,
+        "source": event.source,
+        "input_fingerprint": event.input_fingerprint,
+        "output_fingerprint": event.output_fingerprint,
+        "occurred_at": occurred_at,
+    }
+    if event.sub_type:
+        data["sub_type"] = event.sub_type
+    return sha256_of(data)
 
 
 async def ingest_lineage_events(session: AsyncSession, ctx: RequestContext, events: list[dict]) -> dict:
@@ -889,6 +1012,7 @@ async def ingest_lineage_events(session: AsyncSession, ctx: RequestContext, even
                     edge_id=event.edge_id,
                     dataset_id=event.dataset_id,
                     event_type=event.event_type,
+                    sub_type=event.sub_type,
                     from_ref=from_key,
                     to_ref=to_key,
                     operator=event.operator,
@@ -1032,6 +1156,7 @@ async def list_lineage_events(
             "edge_id": e.edge_id,
             "dataset_id": e.dataset_id,
             "event_type": e.event_type,
+            "sub_type": e.sub_type,
             "from_ref": e.from_ref,
             "to_ref": e.to_ref,
             "operator": e.operator,

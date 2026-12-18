@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>划分配置与泄漏校验 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-08" data-crumb="分层与冻结">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="layout-grid" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">划分配置与泄漏校验</h2>
+            <span class="pill pill-gray">P-08</span>
+            <span class="pill pill-warn">G1202</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">AI 合成鉴定 / 样本库 <span class="mono">corpus-sem-2026Q4</span>（18,422 条）· 防同源泄漏从事后门控前移为划分时硬阻断</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已按当前分层重新生成划分 v7（未冻结，随机种子 20261215）" data-toast-type="info"><svg data-icon="refresh-cw"></svg>生成划分</button>
+          <button class="btn btn-primary btn-sm" data-toast="泄漏校验完成：4 组跨集违规，涉及 31 条样本，冻结被阻断" data-toast-type="error"><svg data-icon="shield-check"></svg>泄漏校验</button>
+        </div>
+      </div>
+
+      <!-- 阻断提示 -->
+      <div class="alert-bar alert-bar-err">
+        <svg data-icon="octagon-x" class="size-4"></svg>
+        <span><b>冻结被阻断</b>：检测到 4 组跨集违规（涉及 31 条样本），必须整组迁回后才能冻结。冻结后本样本库所有写接口返回 409。</span>
+        <span class="ml-auto shrink-0"><button class="badge badge-outline mono" data-copy="LV-2026-12-15-003">LV-2026-12-15-003</button></span>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">v7</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">划分版本 · 未冻结</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4 组</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">跨集违规 · 31 条样本</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">6 组</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">样本不足 30 条</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="percent" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">12,895</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">train · 占 70%</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="lock" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">待冻结</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">需通过泄漏校验</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 分层与比例 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="sliders-horizontal" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">分层与比例</span>
+              <span class="text-[11px] text-muted-foreground">同组样本不得跨 split_type</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-main">划分版本 v7</span>
+            </div>
+            <div class="grid gap-6 p-4 md:grid-cols-2">
+              <div>
+                <div class="mb-2 text-[11px] text-muted-foreground">分层维度（group_key）</div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />label（牌号）</label>
+                  <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />batch（批次）</label>
+                  <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />source（来源）</label>
+                  <label class="flex items-center gap-2 text-[13px] text-gray-400"><input type="checkbox" class="checkbox size-3.5" disabled />instrument</label>
+                </div>
+                <div class="mt-2 text-[11px] text-muted-foreground">选定维度共同构成 <span class="mono">group_key</span>：同组样本不得跨 split_type。</div>
+                <div class="mt-3 border-t border-border pt-3">
+                  <div class="space-y-1.5">
+                    <div class="label text-[13px]">每组最小样本数 <span class="mono">min_per_stratum</span></div>
+                    <input class="input w-[120px] tabular-nums" value="30" inputmode="numeric" />
+                  </div>
+                  <div class="mt-2 flex items-start gap-2 text-[11px] leading-relaxed text-warn-700"><svg data-icon="triangle-alert" class="mt-0.5 size-3.5 shrink-0"></svg><span>当前有 6 个组低于 30 条，将以黄色提示并允许注明例外。</span></div>
+                </div>
+              </div>
+              <div>
+                <div class="mb-2 text-[11px] text-muted-foreground">划分比例</div>
+                <div class="space-y-2">
+                  <div class="grid grid-cols-[52px_1fr_44px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">train</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:70%"></div></div><span class="text-right tabular-nums">0.70</span></div>
+                  <div class="grid grid-cols-[52px_1fr_44px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">calib</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:15%"></div></div><span class="text-right tabular-nums">0.15</span></div>
+                  <div class="grid grid-cols-[52px_1fr_44px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">test</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:15%"></div></div><span class="text-right tabular-nums">0.15</span></div>
+                </div>
+                <div class="mt-3 flex items-center gap-2">
+                  <input class="input w-[76px] tabular-nums" value="0.70" inputmode="decimal" />
+                  <input class="input w-[76px] tabular-nums" value="0.15" inputmode="decimal" />
+                  <input class="input w-[76px] tabular-nums" value="0.15" inputmode="decimal" />
+                  <span class="pill pill-ok ml-auto">和 = 1.00</span>
+                </div>
+                <div class="mt-2 text-[11px] text-muted-foreground">随机种子 <span class="mono">20261215</span>，可复现划分结果。</div>
+                <div class="mt-3 flex items-start gap-2 rounded-lg border border-border bg-gray-25 p-2.5 text-[11px] leading-relaxed text-muted-foreground"><svg data-icon="info" class="mt-0.5 size-3.5 shrink-0"></svg><span>比例按全量 18,422 条计算；受限样本 1,280 条只在 train 中留位、不进训练，重复指纹 12 条在样本量校验时单独扣除。</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 组分布矩阵 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="table-properties" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">组分布矩阵</span>
+              <span class="text-[11px] text-muted-foreground">group_key × split_type</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">4 组违规</span>
+              <span class="pill pill-warn">6 组样本不足</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[220px]">group_key</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">train</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">calib</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">test</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">合计</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[120px]">校验</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:sampleS14-batchB03</td>
+                    <td class="px-3 py-2 text-right tabular-nums">120</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">6</td>
+                    <td class="px-3 py-2 text-right tabular-nums">126</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">跨集违规</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:sampleS22-batchB05</td>
+                    <td class="px-3 py-2 text-right tabular-nums">88</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">4</td>
+                    <td class="px-3 py-2 text-right tabular-nums">40</td>
+                    <td class="px-3 py-2 text-right tabular-nums">132</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">跨集违规</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:Q690D-srcA</td>
+                    <td class="px-3 py-2 text-right tabular-nums">210</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">9</td>
+                    <td class="px-3 py-2 text-right tabular-nums">219</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">跨集违规</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:Q690D-srcC</td>
+                    <td class="px-3 py-2 text-right tabular-nums">64</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">12</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums">76</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">跨集违规</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:sampleS22-batchB06</td>
+                    <td class="px-3 py-2 text-right tabular-nums">88</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums">88</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">合规</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:Q690D-srcB</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">24</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">6</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">5</td>
+                    <td class="px-3 py-2 text-right tabular-nums">35</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">样本不足</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:Q550D-srcA</td>
+                    <td class="px-3 py-2 text-right tabular-nums">142</td>
+                    <td class="px-3 py-2 text-right tabular-nums">30</td>
+                    <td class="px-3 py-2 text-right tabular-nums">31</td>
+                    <td class="px-3 py-2 text-right tabular-nums">203</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">合规</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5"></svg>
+              <span>任一组出现在两个及以上 split_type 即标红并阻止冻结；只允许整组移动。</span>
+              <span class="flex-1"></span>
+              <span class="mono">冻结版本将作为下游任务唯一可读版本</span>
+            </div>
+          </div>
+
+          <!-- 违规清单 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <div class="text-[13px] font-semibold">违规清单</div>
+              <span class="pill pill-err">4 组 / 31 条样本</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-outline btn-sm" data-toast="已下载违规清单 CSV（4 组 / 31 条）" data-toast-type="success"><svg data-icon="download"></svg>下载清单</button>
+              <button class="btn btn-primary btn-sm" data-open="dlg-move"><svg data-icon="git-merge"></svg>整组迁回 train</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[200px]">group_key</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[190px]">违规分布</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">样本数</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">建议</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:sampleS14-batchB03</td>
+                    <td class="px-3 py-2 whitespace-nowrap">train 120 / test 6</td>
+                    <td class="px-3 py-2 text-right tabular-nums">6</td>
+                    <td class="px-3 py-2 whitespace-nowrap">整组迁回 train</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><button class="btn btn-ghost btn-text" data-open="dlg-move">迁回</button></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:sampleS22-batchB05</td>
+                    <td class="px-3 py-2 whitespace-nowrap">train 88 / calib 4 / test 40</td>
+                    <td class="px-3 py-2 text-right tabular-nums">4</td>
+                    <td class="px-3 py-2 whitespace-nowrap">整组迁回 train</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><button class="btn btn-ghost btn-text" data-open="dlg-move">迁回</button></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:Q690D-srcA</td>
+                    <td class="px-3 py-2 whitespace-nowrap">train 210 / test 9</td>
+                    <td class="px-3 py-2 text-right tabular-nums">9</td>
+                    <td class="px-3 py-2 whitespace-nowrap">整组迁回 train</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><button class="btn btn-ghost btn-text" data-open="dlg-move">迁回</button></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">grp:Q690D-srcC</td>
+                    <td class="px-3 py-2 whitespace-nowrap">train 64 / calib 12</td>
+                    <td class="px-3 py-2 text-right tabular-nums">12</td>
+                    <td class="px-3 py-2 whitespace-nowrap">整组迁回 train</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><button class="btn btn-ghost btn-text" data-open="dlg-move">迁回</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">冻结状态</span>
+              <span class="pill pill-warn ml-auto">待冻结</span>
+            </div>
+            <ol class="relative ml-3 border-l border-border">
+              <li class="relative ml-5 pb-4 last:pb-0">
+                <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+                <div class="text-[13px]"><span class="font-semibold">生成划分 v7</span><span class="ml-2 text-[11px] text-muted-foreground mono">2026-12-15 09:41</span></div>
+              </li>
+              <li class="relative ml-5 pb-4 last:pb-0">
+                <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-error-500 ring-4 ring-error-50"></span>
+                <div class="text-[13px]"><span class="font-semibold">泄漏校验未通过</span><span class="pill pill-err ml-2">4 组跨集</span></div>
+                <div class="mt-0.5 text-[11px] text-muted-foreground mono">2026-12-15 09:43</div>
+              </li>
+              <li class="relative ml-5 pb-4 last:pb-0">
+                <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span>
+                <div class="text-[13px]"><span class="font-semibold">整组迁回并复检</span><span class="ml-2 text-[11px] text-muted-foreground">待处理</span></div>
+              </li>
+              <li class="relative ml-5">
+                <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span>
+                <div class="text-[13px]"><span class="font-semibold">冻结</span><span class="ml-2 text-[11px] text-muted-foreground">需通过证明号 LV-xxx</span></div>
+              </li>
+            </ol>
+            <button class="btn btn-outline mt-4 w-full" disabled><svg data-icon="lock"></svg>冻结（未通过校验）</button>
+            <div class="mt-2 text-[11px] leading-relaxed text-muted-foreground">冻结需二次确认并记录泄漏校验证明号；冻结后写接口返回 409。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">划分结果预览</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">未冻结</span>
+            </div>
+            <div class="flex h-3 overflow-hidden rounded-full bg-muted">
+              <div class="h-full bg-main-500" style="width:70%"></div>
+              <div class="h-full bg-success-500" style="width:15%"></div>
+              <div class="h-full bg-warn-700" style="width:15%"></div>
+            </div>
+            <div class="mt-3 space-y-1.5 text-[13px]">
+              <div class="flex items-center justify-between"><span class="mono text-[12px]">train</span><span class="tabular-nums">12,895</span></div>
+              <div class="flex items-center justify-between"><span class="mono text-[12px]">calib</span><span class="tabular-nums">2,764</span></div>
+              <div class="flex items-center justify-between"><span class="mono text-[12px]">test</span><span class="tabular-nums">2,763</span></div>
+            </div>
+            <div class="mt-3 space-y-1.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
+              <div class="flex items-center justify-between"><span>已排除受限样本</span><span class="tabular-nums">1,280</span></div>
+              <div class="flex items-center justify-between"><span>已合并重复指纹</span><span class="tabular-nums">12</span></div>
+              <div class="flex items-center justify-between"><span>样本总数</span><span class="tabular-nums">18,422</span></div>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span><b>分布检查</b><br />6 个分层样本数低于 <span class="mono">min_per_stratum=30</span>，判定时需注明例外；否则下游校准可能失真。</span></div>
+
+          <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>下游鉴定任务只能读取已冻结的划分版本；未冻结划分在选择器中灰显。</span></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：整组迁回 -->
+<div class="dialog" id="dlg-move" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-move-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-move-title">整组迁回 train</div>
+      <div class="dialog-description">仅允许整组移动，禁止单样本跨集；迁移会追加划分版本 v8。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>group_key</dt><dd class="mono">grp:sampleS14-batchB03</dd>
+        <dt>当前分布</dt><dd>train 120 / test 6</dd>
+        <dt>迁移后</dt><dd>train 126 / test 0</dd>
+        <dt>影响样本</dt><dd class="tabular-nums">6 条</dd>
+        <dt>证明号</dt><dd class="mono">LV-2026-12-15-003</dd>
+      </dl>
+      <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>迁移会重写划分记录（追加版本 v8），不影响已冻结的历史划分。操作写入审计日志。</span></div>
+      <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" class="checkbox mt-0.5 size-3.5" />我已知悉该组将整体迁出 test，测试集比例会略微下降</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="已整组迁回 train，划分版本 v8 已生成，请重新执行泄漏校验" data-toast-type="success">确认迁移</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

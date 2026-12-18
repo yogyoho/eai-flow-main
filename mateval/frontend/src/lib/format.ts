@@ -31,6 +31,13 @@ export function fmtPercent(v: number | null | undefined): string {
   return `${Math.round(n <= 1 ? n * 100 : n)}%`;
 }
 
+/** 比例 → 一位小数百分比（0.8824 → "88.2%"），用于覆盖率 / 占比这类需要精度的口径。 */
+export function fmtPercent1(v: number | null | undefined): string {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+  const n = Number(v);
+  return `${(n <= 1 ? n * 100 : n).toFixed(1)}%`;
+}
+
 /** 报告展示号：report_id 已带 @vN 时原样返回，否则补版本后缀。 */
 export function reportDisplayId(id: string | null | undefined, version?: string | null): string {
   if (!id) return "—";
@@ -450,6 +457,7 @@ const DIM_LABELS: Record<string, string> = {
   AIU: "可用性",
   REP: "复现性",
   GEN: "生成合规",
+  DOC: "文档完备",
 };
 
 export function dimLabel(v: string | null | undefined): string {

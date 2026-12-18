@@ -13,6 +13,7 @@ import {
   ListChecks,
   PackageCheck,
   RefreshCw,
+  TableProperties,
   Target,
   Timer,
 } from "lucide-react";
@@ -175,6 +176,14 @@ export function EvalTaskDetail() {
               <FileText />
               下载日志
             </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => void navigate(`/eval/tasks/${task.task_id}/records`)}
+            >
+              <TableProperties />
+              记录级明细
+            </button>
             {task.report_id && (
               <button
                 type="button"
@@ -334,6 +343,12 @@ export function EvalTaskDetail() {
                 {task.weight_profile_id
                   ? `${task.weight_profile_id}@${task.weight_profile_version ?? "—"}`
                   : "—"}
+              </dd>
+              <dt>抽样方案</dt>
+              <dd className="mono break-all">
+                {task.sampling_plan_id
+                  ? `${task.sampling_plan_id}@${task.sampling_plan_version ?? "—"}`
+                  : "未绑定"}
               </dd>
               <dt>评价维度</dt>
               <dd>

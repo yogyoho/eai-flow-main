@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>角色功能矩阵与操作导航 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/roles" data-crumb="角色功能矩阵与操作导航">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <div class="mb-4 flex flex-wrap items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="users-round" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-semibold leading-tight">角色功能矩阵与页面操作导航</h2>
+            <span class="pill pill-main">角色权限参考</span>
+            <span class="pill pill-warn">授权口径待评审</span>
+          </div>
+          <div class="mt-0.5 text-xs text-muted-foreground">基于 MatEval UI-V0.2 的 38 个视图、9 组导航、<span class="mono">config/permissions.yaml</span> 权限点与原型人物整理</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <a class="btn btn-outline btn-sm" href="prototype-index.html"><svg data-icon="book-open"></svg>原型索引</a>
+          <a class="btn btn-primary btn-sm" href="../mateval-hifi/index.html"><svg data-icon="layout-dashboard"></svg>打开工作台</a>
+        </div>
+      </div>
+
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="users-round" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">9</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">业务角色</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="key-round" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">14</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">权限点</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="layout-grid" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">38</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">原型视图</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="waypoints" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">9</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">导航分组</div></div></div>
+          <div class="flex size-full items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="lock" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">待评审授权</div></div></div>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4 shrink-0"></svg>
+        <span><b>口径说明</b>：<span class="mono">config/permissions.yaml</span> 已定义 MatEval 的 14 个权限点，但角色授权仍为“待评审”，当前仅 <span class="mono">superadmin</span> 通配生效。本页的“角色 × 权限包”是为功能矩阵与页面导航编制的<strong>建议口径</strong>，正式上线前需在角色字典评审并落库；文中人物取自既有原型样例。</span>
+      </div>
+
+      <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+        <div class="flex flex-wrap items-center gap-1 border-b border-border px-3">
+          <button class="-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="matrix" data-active="true"><svg data-icon="layout-grid" class="size-4"></svg>功能矩阵</button>
+          <button class="-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="nav" data-active="false"><svg data-icon="waypoints" class="size-4"></svg>角色操作导航图</button>
+          <button class="-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="pages" data-active="false"><svg data-icon="list-checks" class="size-4"></svg>38 视图操作索引</button>
+          <button class="-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="model" data-active="false"><svg data-icon="shield-check" class="size-4"></svg>角色定义与权限口径</button>
+          <span class="ml-auto hidden items-center gap-1.5 text-[11px] text-muted-foreground xl:flex"><span class="inline-block size-2 rounded-sm bg-main-500"></span>主责操作</span>
+          <span class="hidden items-center gap-1.5 text-[11px] text-muted-foreground xl:flex"><span class="inline-block size-2 rounded-sm bg-warn-700"></span>受控参与</span>
+          <span class="hidden items-center gap-1.5 text-[11px] text-muted-foreground xl:flex"><span class="inline-block size-2 rounded-sm bg-gray-300"></span>只读 / 不可见</span>
+        </div>
+
+        <div data-panel="matrix">
+          <div class="border-b border-border px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="text-[13px] font-semibold">角色 × 功能模块矩阵</div>
+              <span class="text-[12px] text-muted-foreground">9 个业务角色 · 16 项功能域 · 按职责分离与数据范围标注</span>
+              <span class="flex-1"></span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><span class="text-main-600">●</span>主责可写</span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><span class="text-warn-700">◐</span>受控参与 / 审批 / 会签</span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><span class="text-gray-500">○</span>只读 / 导出</span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><span class="text-gray-300">—</span>无入口 / 禁止</span>
+            </div>
+            <div class="mt-1.5 text-[11px] text-muted-foreground">同一角色可兼多个职责时取并集；兼岗必须在审批流中保持“起草人与审批人分离”，并在审计日志中区分实际操作权限。</div>
+          </div>
+          <div class="eai-thin-scrollbar overflow-x-auto">
+            <table class="w-full min-w-[1160px] text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-gray-25">
+                  <th class="min-w-[220px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">功能模块 / 页面</th>
+                  <th class="min-w-[96px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">数据提供方<br><span class="text-[10.5px] font-normal">节点用户</span></th>
+                  <th class="min-w-[82px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">评价运营</th>
+                  <th class="min-w-[82px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">复核专家</th>
+                  <th class="min-w-[82px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">仲裁专家</th>
+                  <th class="min-w-[88px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">规则管理员</th>
+                  <th class="min-w-[88px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">配置审批人</th>
+                  <th class="min-w-[88px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">节点管理员<br><span class="text-[10.5px] font-normal">租户 / 节点</span></th>
+                  <th class="min-w-[88px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">数据合规官<br><span class="text-[10.5px] font-normal">数据责任人</span></th>
+                  <th class="min-w-[72px] px-2 py-2 text-center text-xs font-medium text-muted-foreground">审计员</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">数据集注册与版本登记</div><div class="mono text-[11px] text-muted-foreground">P-01 · P-04</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：注册数据集、登记新版本">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="协助注册与版本核对">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="高值预览粒度确认 / 元数据治理">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">证据链、自助验签与血缘</div><div class="mono text-[11px] text-muted-foreground">P-02 · P-02b · P-03</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：补录凭证、上报血缘、自助验签">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="重新验签、导出、治理">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="争议取证">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="高值数据与许可治理">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">交叉核验与一致性核验</div><div class="mono text-[11px] text-muted-foreground">P-06 · P-12</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="提供原文与证据">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="发起核验、写入核验记录">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="复核结论与抽检">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="争议中引用核验记录">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">评价任务、报告与记录</div><div class="mono text-[11px] text-muted-foreground">P-31a · P-31b · P-05 · P-17</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="本方数据发起 / 补录">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：任务、复算、发布">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="复核 / 抽检 / 发布前复核">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="裁决触发定向复评">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">专项评估：AI 鉴定 / 可靠性 / 复现</div><div class="mono text-[11px] text-muted-foreground">P-07 ~ P-14 · P-16 · P-31c · P-31d</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="复现要素提交 / 许可登记">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：样本、划分、鉴定、复现任务">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="鉴定复核 / 异常区域 / 一致性">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="争议涉及专项评估时复看">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="规则包 / 参考值 / 检测器配置">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="许可与高值治理">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">报告发布与版本替代</div><div class="mono text-[11px] text-muted-foreground">P-05</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：publish 发布并替代">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="发布前复核，不直接发布">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="仲裁锁定 / 回写解锁">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">低置信与人工复核</div><div class="mono text-[11px] text-muted-foreground">P-15</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="被分派初核（需临时 review）/ 催办">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：认领、复核、裁决">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">申诉与争议仲裁</div><div class="mono text-[11px] text-muted-foreground">P-32</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="发起申诉（appeal）">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="配合取证 / 关联报告被锁定">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="证据审核（review）">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：受理、仲裁、裁决（arbitrate）">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="高值 / 合规取证配合">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">价值评估与对照实验</div><div class="mono text-[11px] text-muted-foreground">P-22 · P-24 · P-25 · P-26</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读 / 提供用途数据">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：对照实验、前后对比、稳定性、画像">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="争议定向重评">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="权重 / 口径引用">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">标准条款与规则配置</div><div class="mono text-[11px] text-muted-foreground">P-18 · P-19 · P-20 · P-21</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读 / 引用已发布版本">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：config 起草">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="approve 审批 / 发布 / 弃用">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="条款合规 / 许可规则会签">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">价值权重与模型准入</div><div class="mono text-[11px] text-muted-foreground">P-23 · P-27</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="起草权重 / 注册模型 / 提交变更申请">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="主责：审批发布 / 模式阈值确认">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">模型服务与报告留痕</div><div class="mono text-[11px] text-muted-foreground">P-13 · P-28</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="训练任务 / 报告留痕">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="人工修改 / 无锚点复核">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="阈值 / 模式变更确认">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">节点接入与令牌管理</div><div class="mono text-[11px] text-muted-foreground">P-30</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="全局接入、心跳、重签、租户归属审批">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="本租户 / 本节点：令牌、暂停、心跳">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="数据域归属 / 跨域授权">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">样本许可与数据域隔离</div><div class="mono text-[11px] text-muted-foreground">P-07 · P-08 · P-30</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="许可登记 / 放宽双签">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="冻结校验 / 租户变更审批">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="规则只能收紧许可">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="本租户隔离执行">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="合规双签 / 跨数据域审批 / 高值治理">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">考核指标与验收</div><div class="mono text-[11px] text-muted-foreground">P-29</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无权限">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="全局看板、导出验收包、排除项审批">●</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="本租户 / 本节点聚合">○</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-warn-700" title="口径责任 / 排除项申请">◐</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-500" title="只读">○</span></td>
+                </tr>
+                <tr class="transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><div class="font-medium">审计日志与哈希链</div><div class="mono text-[11px] text-muted-foreground">P-33</div></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-gray-300" title="无入口">—</span></td>
+                  <td class="px-2 py-2 text-center"><span class="text-main-600" title="审计唯一主责入口（superadmin 除外）">●</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid gap-3 border-t border-border bg-gray-25 px-4 py-3 lg:grid-cols-2">
+            <div class="rounded-lg border border-border bg-card p-3">
+              <div class="text-[12px] font-semibold text-gray-800">职责分离</div>
+              <p class="mt-1 text-[12px] leading-relaxed text-muted-foreground">配置起草走 <span class="mono">mateval:config</span>，审批/发布/弃用走 <span class="mono">mateval:approve</span>，起草人与审批人不得为同一人；报告发布走 <span class="mono">mateval:publish</span>，与配置发布分离。</p>
+            </div>
+            <div class="rounded-lg border border-border bg-card p-3">
+              <div class="text-[12px] font-semibold text-gray-800">数据范围与双签</div>
+              <p class="mt-1 text-[12px] leading-relaxed text-muted-foreground">默认范围 <span class="mono">mateval_all</span> 与 <span class="mono">mateval_node_dept</span>；跨租户仅返回聚合，高值数据明细不出域、仅登记指纹。许可放宽需数据提供方与合规双签，租户/数据域变更需运营审批并重签令牌。</p>
+            </div>
+            <div class="rounded-lg border border-border bg-card p-3">
+              <div class="text-[12px] font-semibold text-gray-800">关键阻断</div>
+              <p class="mt-1 text-[12px] leading-relaxed text-muted-foreground">完整性未通过时真实性不可评；划分泄漏校验未通过必须冻结并阻断下游；关键项限制等级上限；证据不足记 N/A 不等于不合格；重复次数少于 3 次只显示“预期价值”灰条；CI 跨 0 仅算“增益不确定”；四臂缺一时写入贡献返回 <span class="mono">42301</span>。</p>
+            </div>
+            <div class="rounded-lg border border-border bg-card p-3">
+              <div class="text-[12px] font-semibold text-gray-800">人工兜底</div>
+              <p class="mt-1 text-[12px] leading-relaxed text-muted-foreground">低置信、门控命中、抽检、鉴定复核、发布审批与复算抽检进入 P-15；申诉与争议进入 P-32。人工裁决写入审计，超时任务自动升级通知复核人与评价运营。</p>
+            </div>
+          </div>
+        </div>
+        <div data-panel="nav" hidden>
+          <div class="space-y-4 p-4">
+            <div class="alert-bar alert-bar-info !mb-0">
+              <svg data-icon="info" class="size-4 shrink-0"></svg>
+              <span>导航按 UI-V0.2 的 9 组侧栏组织；页面路径与按钮可点击进入对应视图。角色、权限点仅为建议口径，页面中的“操作”均受后端权限点与数据范围双重校验。</span>
+            </div>
+
+            <div class="overflow-hidden rounded-lg border border-border bg-card">
+              <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+                <div class="text-[13px] font-semibold">端到端主链路</div>
+                <span class="text-[12px] text-muted-foreground">数据采集 → 溯源 → 评价 → 复核 → 发布 → 价值 → 运营验收</span>
+                <span class="ml-auto text-[11px] text-muted-foreground">从左到右阅读，卡片内标注主责角色与权限点</span>
+              </div>
+              <div class="eai-thin-scrollbar overflow-x-auto p-4">
+                <div class="flex min-w-max items-stretch gap-1.5">
+                  <a href="../mateval-hifi/index.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-gray">P-00</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">工作台</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">全角色 · read</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">待办 / 告警按权限裁剪</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-01-dataset-register.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-01</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">数据集注册</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">数据提供方 · trace</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">六要素 / 凭证上传</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-02-proof-chain.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-02</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">证据链 / 验签</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">数据方 · read + trace</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">Merkle / 补录 / P-02b</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="../mateval-hifi/datasets.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-31a</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">发起评价</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 · evaluate</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">选择数据集 / 快照</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="../mateval-hifi/eval-tasks.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-31b</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">任务列表</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 · evaluate</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">重试 / 取消 / 排程</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-17-record-results.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-17</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">记录级明细</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 · read</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">三态明细 / N/A 原因</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-05-report-detail.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-05</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">报告详情</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 · read</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">双层判定 / 版本链</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="../mateval-hifi/reviews.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-warn">P-15</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">低置信复核</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">复核专家 · review</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">认领 / 裁决 / 改分</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-05-report-detail.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-main-50 p-2.5 transition-colors hover:border-main-300">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-05</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">发布并替代</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 · publish</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">锁定版本 / 写审计</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-22-value-profile.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-main">P-22</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">价值画像</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 · value</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">P-24 → P-25 → P-26</div>
+                  </a>
+                  <span class="self-center text-gray-400"><svg data-icon="arrow-right" class="size-4"></svg></span>
+                  <a href="p-29-acceptance-dashboard.html" class="block w-[136px] shrink-0 rounded-lg border border-border bg-gray-25 p-2.5 transition-colors hover:border-main-300 hover:bg-main-50">
+                    <div class="flex items-center gap-1.5"><span class="pill pill-gray">P-29</span></div>
+                    <div class="mt-1.5 text-[13px] font-medium text-gray-1000">考核验收</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">评价运营 / 节点 · read</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">P-33 审计留痕</div>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-2">
+              <div class="rounded-lg border border-border bg-card p-4">
+                <div class="flex items-center gap-2 text-[13px] font-semibold"><span class="flex size-6 items-center justify-center rounded-md bg-warn-50 text-warn-700"><svg data-icon="sliders-horizontal" class="size-3.5"></svg></span>配置与模型治理链</div>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <a class="font-medium text-main-600 hover:underline" href="p-18-indicator-cards.html">P-18 指标卡</a><span>/</span><a class="font-medium text-main-600 hover:underline" href="p-19-clause-registry.html">P-19 条款</a><span>/</span><a class="font-medium text-main-600 hover:underline" href="p-20-sampling-plan.html">P-20 抽样</a><span>/</span><a class="font-medium text-main-600 hover:underline" href="p-21-plugin-management.html">P-21 插件</a><span>/</span><a class="font-medium text-main-600 hover:underline" href="p-23-value-weights.html">P-23 权重</a><span>/</span><a class="font-medium text-main-600 hover:underline" href="p-27-model-registry.html">P-27 模型</a>
+                  <span class="text-gray-400">→</span><span class="pill pill-main">规则管理员起草（config）</span><span class="text-gray-400">→</span><span class="pill pill-warn">配置审批人审批/发布（approve）</span><span class="text-gray-400">→</span><span>新任务引用；已发布报告锁旧版本；写 P-33 审计</span>
+                </div>
+                <div class="mt-2 text-[11px] text-muted-foreground">起草人与审批人必须分离；权重和 ≠ 1.00 禁止保存/发布；回归未通过的插件禁止发布。</div>
+              </div>
+              <div class="rounded-lg border border-border bg-card p-4">
+                <div class="flex items-center gap-2 text-[13px] font-semibold"><span class="flex size-6 items-center justify-center rounded-md bg-error-50 text-error-700"><svg data-icon="gavel" class="size-3.5"></svg></span>争议仲裁链</div>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/disputes.html">P-32 提交申诉</a><span class="pill pill-gray">数据方 · appeal</span><span class="text-gray-400">→</span>
+                  <span>受理后仲裁锁定（暂停发布/复算/价值评估/榜单）</span><span class="text-gray-400">→</span>
+                  <span class="pill pill-main">复核专家证据审核（review）</span><span class="text-gray-400">→</span>
+                  <span class="pill pill-warn">仲裁专家裁决（arbitrate）</span><span class="text-gray-400">→</span>
+                  <span>回写报告状态、定向复评、解锁并写审计</span>
+                </div>
+                <div class="mt-2 text-[11px] text-muted-foreground">SLA 120 小时；受理后报告暂停发布与复算；证据审核后不再补交；延期 48 小时需告知申请人并写审计。</div>
+              </div>
+              <div class="rounded-lg border border-border bg-card p-4">
+                <div class="flex items-center gap-2 text-[13px] font-semibold"><span class="flex size-6 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="git-branch" class="size-3.5"></svg></span>质量阻断链</div>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <a class="font-medium text-main-600 hover:underline" href="p-08-split-config.html">P-08 划分配置</a><span class="pill pill-gray">evaluate / assay</span><span class="text-gray-400">→</span>
+                  <span>泄漏校验</span><span class="text-gray-400">→</span>
+                  <span class="pill pill-err">未通过：冻结并阻断下游</span><span class="text-gray-400">→</span>
+                  <span>整组迁回 / 重新校验</span><span class="text-gray-400">→</span>
+                  <span class="pill pill-ok">通过并冻结</span><span class="text-gray-400">→</span>
+                  <a class="font-medium text-main-600 hover:underline" href="p-24-benchmark-config.html">P-24 对照实验</a>
+                </div>
+                <div class="mt-2 text-[11px] text-muted-foreground">测试集未冻结时禁止提交四臂实验；完整性未通过时真实性不可评；不通过不得以人工确认绕过阻断。</div>
+              </div>
+              <div class="rounded-lg border border-border bg-card p-4">
+                <div class="flex items-center gap-2 text-[13px] font-semibold"><span class="flex size-6 items-center justify-center rounded-md bg-info-50 text-info-700"><svg data-icon="server" class="size-3.5"></svg></span>节点接入与隔离链</div>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <a class="font-medium text-main-600 hover:underline" href="p-30-ops-nodes.html">P-30 节点接入</a><span class="pill pill-gray">ops · 签发令牌</span><span class="text-gray-400">→</span>
+                  <span>首次心跳转“接入”</span><span class="text-gray-400">→</span>
+                  <span>本租户/数据域明细可见</span><span class="text-gray-400">→</span>
+                  <a class="font-medium text-main-600 hover:underline" href="p-29-acceptance-dashboard.html">P-29 聚合看板</a>
+                </div>
+                <div class="mt-2 text-[11px] text-muted-foreground">租户隔离，跨租户只看聚合；高值数据仅登记指纹、明细不出域；越权请求直接 403 并写审计日志；归属变更需审批并重签令牌。</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <div class="text-[13px] font-semibold">按角色操作导航</div>
+              <span class="text-[12px] text-muted-foreground">从入口到关键动作与转交节点；点击页面名可跳转</span>
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-2">
+              <div class="rounded-lg border border-border bg-card xl:col-span-2">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="database" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">数据提供方 / 节点用户</span>
+                  <span class="pill pill-gray">刘节点 · 吴数据 · 郑工</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">数据范围：mateval_node_dept（本节点 / 本部门）</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:trace</span>
+                    <span class="pill pill-main mono">mateval:evaluate</span>
+                    <span class="pill pill-main mono">mateval:appeal</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-01-dataset-register.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-01</span><span>注册 / 六要素</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-02-proof-chain.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-02</span><span>证据链 / 补录</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-02b-self-verify.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-02b</span><span>自助验签</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-04-version-lineage.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-04</span><span>登记新版本</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-16-repro-elements.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-16</span><span>复现要素快照</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/datasets.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-31a</span><span>本方发起评价</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-05-report-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-05</span><span>报告只读</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/disputes.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-warn-50 px-2 py-1 text-[12px] hover:border-warn-700"><span class="mono text-[10.5px] text-warn-700">P-32</span><span>发起申诉</span></a>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：数据集注册、凭证上传与补录、血缘事件上报、自助验签、版本登记、复现要素填报、许可登记/放宽会签（P-07）、本方数据评价发起、提交申诉。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：只读本节点本部门数据；不能发布报告、复核、仲裁、配置、审批或查看审计日志。高值数据仅登记指纹与摘要、明细不出域；放宽许可需与数据合规官双签。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card xl:col-span-2">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="waypoints" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">评价运营</span>
+                  <span class="pill pill-gray">张晓明</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">数据范围：mateval_all</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:trace</span>
+                    <span class="pill pill-main mono">mateval:evaluate</span>
+                    <span class="pill pill-main mono">mateval:assay</span>
+                    <span class="pill pill-main mono">mateval:publish</span>
+                    <span class="pill pill-main mono">mateval:value</span>
+                    <span class="pill pill-main mono">mateval:highvalue</span>
+                    <span class="pill pill-main mono">mateval:ops</span>
+                    <span class="text-[11px] text-muted-foreground">低置信初核按任务临时授予 review</span>
+                  </div>
+                  <div class="mt-3 text-[11px] font-semibold text-gray-800">主路径：可信评价与发布</div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/datasets.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-31a</span><span>发起评价</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/eval-tasks.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-31b</span><span>任务 / 重试 / 排程</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-17-record-results.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-17</span><span>异常记录 / 治理工单</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-05-report-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-05</span><span>复核后发布 / 替代</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/reviews.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-15</span><span>被分派初核 / 催办</span></a>
+                  </div>
+                  <div class="mt-2 text-[11px] font-semibold text-gray-800">专项与价值评估</div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <a href="p-07-sample-corpus.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-07</span><span>样本库</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-08-split-config.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-08</span><span>划分冻结</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/gen-assay-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-09</span><span>鉴定 / 异常 / 校验</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-16-repro-elements.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-16</span><span>复现要素</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/repro-tasks.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-31c</span><span>复现任务</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-22-value-profile.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-22</span><span>价值画像</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-24-benchmark-config.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-24</span><span>对照实验</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-25-before-after.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-25</span><span>前后对比 / 写入贡献</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-26-stability.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-26</span><span>稳定性</span></a>
+                  </div>
+                  <div class="mt-2 text-[11px] font-semibold text-gray-800">运营与配置引用</div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <a href="p-13-training-board.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-13</span><span>训练任务</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-30-ops-nodes.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-30</span><span>节点接入 / 令牌</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-29-acceptance-dashboard.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-29</span><span>考核验收</span></a>
+                    <span class="text-gray-400">→</span>
+                    <span class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] text-muted-foreground"><span class="mono text-[10.5px]">P-18~21</span><span>配置只读引用</span></span>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：数据集注册/版本、交叉核验、发起/取消/重试/排程任务、专项评估、复算、发布并替代报告、价值评估与贡献写入、节点接入与令牌、批量排程、考核导出、低置信初核（被分派时）。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：不审批配置、不仲裁、不查看审计日志；配置只引用已发布版本；发布前需完成必要复核；报告锁版本，历史分数不可回改；高值明细按高值授权与出域规则处理。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-warn-50 text-warn-700"><svg data-icon="clipboard-check" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">复核专家</span>
+                  <span class="pill pill-gray">李清源</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">mateval_all · review</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:review</span>
+                    <span class="pill pill-gray mono">mateval:highvalue（按需）</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台待办</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/reviews.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-main-50 px-2 py-1 text-[12px] hover:border-main-300"><span class="mono text-[10.5px] text-main-600">P-15</span><span>认领 / 转派 / 催办</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-05-report-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-05</span><span>报告 / 发布前复核</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/gen-assay-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-09</span><span>鉴定复核</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-10-anomaly-heatmap.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-10</span><span>异常区域结论</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/disputes.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-warn-50 px-2 py-1 text-[12px] hover:border-warn-700"><span class="mono text-[10.5px] text-warn-700">P-32</span><span>争议证据审核</span></a>
+                    <span class="text-gray-400">→</span>
+                    <span class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px]">提交裁决 / 写审计</span>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">复核范围</b>：低置信、门控命中、评价抽样、鉴定复核、发布审批、复算抽检；P-32 中作为证据审核人“通过并分派仲裁”，并关联查看 P-11 / P-12 / P-14 / P-17 / P-28。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：不直接发布报告（发布由评价运营执行）；不配置规则/审批；不越权仲裁（兼任仲裁专家时以另一权限点执行）；全部确认项完成后才可提交裁决。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-error-50 text-error-700"><svg data-icon="gavel" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">仲裁专家</span>
+                  <span class="pill pill-gray">周正 · 李清源（兼）</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">mateval_all · arbitrate</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:review</span>
+                    <span class="pill pill-main mono">mateval:arbitrate</span>
+                    <span class="pill pill-gray mono">mateval:highvalue（按需）</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/disputes.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-main-50 px-2 py-1 text-[12px] hover:border-main-300"><span class="mono text-[10.5px] text-main-600">P-32</span><span>待受理 / 证据审核 / 仲裁中</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-05-report-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-05</span><span>关联报告</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-17-record-results.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-17</span><span>异常记录</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-02-proof-chain.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-02</span><span>证据链 / 版本</span></a>
+                    <span class="text-gray-400">→</span>
+                    <span class="inline-flex items-center gap-1 rounded-md border border-border bg-error-50 px-2 py-1 text-[12px] text-error-700"><span>提交裁决 / 回写 / 解锁</span></span>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：受理申诉、查看仲裁锁定对象、确认证据审核结论、提交仲裁裁决（成立/不成立、选择重评指标、触发定向复评、回写报告状态并解锁）、申请延期 48 小时、导出证据包。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：不直接改分；裁决通过定向复评生成新版本；不发布配置、节点或报告；受理后报告暂停发布/复算，价值评估与榜单同步锁定；证据审核后不再补交材料。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card xl:col-span-2">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="sliders-horizontal" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">规则管理员</span>
+                  <span class="pill pill-gray">陈规</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">mateval_all · config（起草）</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:config</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-18-indicator-cards.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-18</span><span>指标卡草稿 / 新版本</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-19-clause-registry.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-19</span><span>条款映射 / 覆盖率</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-20-sampling-plan.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-20</span><span>抽样方案 / 试算提交</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-21-plugin-management.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-21</span><span>插件上传 / 回归审核</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-23-value-weights.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-23</span><span>权重草稿 / 影响预演</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-27-model-registry.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-27</span><span>模型注册 / 评估 / 变更申请</span></a>
+                    <span class="text-gray-400">→</span>
+                    <span class="inline-flex items-center gap-1 rounded-md border border-warn-700/30 bg-warn-50 px-2 py-1 text-[12px] text-warn-700"><span>提交配置审批人</span></span>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：指标卡/算子起草、条款登记与映射、抽样方案草稿与提交审核、插件上传与回归审核、价值权重草稿与影响预演、模型注册/评估及模式阈值变更申请；按授权可吊销凭证。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：不审批本人起草的配置、不直接发布（发布/弃用/批准走 <span class="mono">mateval:approve</span>）；不发布报告、不复核裁决、不仲裁；已发布配置冻结，修改必须新建版本。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-warn-50 text-warn-700"><svg data-icon="shield-check" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">配置审批人</span>
+                  <span class="pill pill-gray">赵审批</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">mateval_all · approve</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:approve</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-18-indicator-cards.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-18</span><span>指标发布 / 弃用</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-20-sampling-plan.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-20</span><span>抽样方案审核</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-21-plugin-management.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-21</span><span>插件发布 / 驳回</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-23-value-weights.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-23</span><span>权重审批发布</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-27-model-registry.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-27</span><span>阈值 / 模式变更确认</span></a>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：查看待审批配置、批准/驳回并填写理由、发布或弃用指标卡与配置集、确认模型主用/辅助切换及阈值调整；审批动作写审计。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：不得审批本人起草的变更（起草人与审批人分离）；仅审批配置，不编辑草稿、不发布报告、不复核/仲裁、不接入节点；批准后新任务引用，已发布报告锁旧版本。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-info-50 text-info-700"><svg data-icon="server" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">节点管理员</span>
+                  <span class="pill pill-gray">租户 / 节点管理员</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">本租户范围 · ops（建议收窄）</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:ops（限本租户）</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-30-ops-nodes.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-main-50 px-2 py-1 text-[12px] hover:border-main-300"><span class="mono text-[10.5px] text-main-600">P-30</span><span>本租户节点 / 令牌 / 心跳</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-29-acceptance-dashboard.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-29</span><span>按租户 / 节点看板（聚合）</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/datasets.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-31a</span><span>本租户数据只读</span></a>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：本租户/本节点心跳查看、令牌查看与重签申请、暂停接入申请、按租户/节点查看考核看板、本租户数据集/报告只读。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：仅见本租户本数据域明细，跨租户只返回聚合指标；租户/数据域归属变更需评价运营审批并重签令牌；高值明细不出域；不发布报告、不审批配置、不复核/仲裁、无审计入口。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-warn-50 text-warn-700"><svg data-icon="scale" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">数据合规官</span>
+                  <span class="pill pill-gray">数据责任人 / 数据域责任人</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">业务会签 / 数据域审批</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:highvalue</span>
+                    <span class="pill pill-warn">许可 / 数据域业务审批（建议独立作用域）</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-07-sample-corpus.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-07</span><span>许可规则 / 放宽双签</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-30-ops-nodes.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-30</span><span>数据域隔离 / 跨域审批</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-29-acceptance-dashboard.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-29</span><span>口径责任 / 排除项申请</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-01-dataset-register.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-01</span><span>高值预览粒度确认</span></a>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：样本许可放宽与数据提供方双签、跨数据域访问审批、数据域责任人审批、考核排除项申请、高值数据预览粒度与出域治理确认。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：不直接改许可等级或拆分样本；不以全局 <span class="mono">mateval:approve</span> 代替业务审批（避免越权审批配置）；不发布报告、不仲裁；高值明细仍按出域规则处理。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-border bg-card">
+                <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                  <span class="flex size-6 items-center justify-center rounded-md bg-gray-100 text-gray-500"><svg data-icon="scroll-text" class="size-3.5"></svg></span>
+                  <span class="text-sm font-semibold">审计员</span>
+                  <span class="pill pill-gray">钱审计</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">mateval_all（只读） · audit</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>建议权限包</span>
+                    <span class="pill pill-main mono">mateval:read</span>
+                    <span class="pill pill-main mono">mateval:audit</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <a href="../mateval-hifi/index.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-00</span><span>工作台</span></a>
+                    <span class="text-gray-400">→</span>
+                    <a href="../mateval-hifi/ops-audit.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-main-50 px-2 py-1 text-[12px] hover:border-main-300"><span class="mono text-[10.5px] text-main-600">P-33</span><span>审计日志</span></a>
+                    <span class="text-gray-400">→</span>
+                    <span class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px]">筛选 / 哈希链校验</span>
+                    <span class="text-gray-400">→</span>
+                    <a href="p-05-report-detail.html" class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px] hover:border-main-300 hover:bg-main-50"><span class="mono text-[10.5px] text-main-600">P-05</span><span>关联对象只读</span></a>
+                    <span class="text-gray-400">→</span>
+                    <span class="inline-flex items-center gap-1 rounded-md border border-border bg-gray-25 px-2 py-1 text-[12px]">导出 CSV（≤ 90 天）</span>
+                  </div>
+                  <div class="mt-3 grid gap-2 text-[12px] leading-relaxed md:grid-cols-2">
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">可操作</b>：按动作/类型/时间查询审计日志、查看详情与追踪号、校验哈希链、导出审计日志（单次 ≤ 90 天）、只读查看关联报告/数据集/证据链/节点/争议。</div>
+                    <div class="rounded-md border border-border bg-gray-25 px-3 py-2"><b class="text-gray-800">边界</b>：全局只读，不可写、不可发布/审批/复核/仲裁/配置/运维；导出超 90 天直接拒绝；未单独授予 <span class="mono">mateval:highvalue</span> 时高值明细脱敏或不可见；不改审计记录。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-panel="pages" hidden>
+          <div class="border-b border-border px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="text-[13px] font-semibold">38 个视图操作索引</div>
+              <span class="text-[12px] text-muted-foreground">按 UI-V0.2 侧栏的 9 组导航排列；标明主责角色、关键操作、后端权限点与阻断/流转去向</span>
+              <span class="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground"><svg data-icon="link" class="size-3.5"></svg>点击视图名可打开对应原型</span>
+            </div>
+            <div class="mt-1.5 text-[11px] text-muted-foreground">“建议权限”列以 <span class="mono">config/permissions.yaml</span> 的 14 个权限点为准；具体角色授权待评审，当前仅 superadmin 通配生效。复用页路径以 <span class="mono">../mateval-hifi/</span> 开头。</div>
+          </div>
+          <div class="eai-thin-scrollbar overflow-x-auto">
+            <table class="w-full min-w-[1120px] text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-gray-25">
+                  <th class="min-w-[230px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">视图 / 页面</th>
+                  <th class="min-w-[190px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">主责 / 参与角色</th>
+                  <th class="min-w-[310px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">页面操作</th>
+                  <th class="min-w-[150px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">建议权限点</th>
+                  <th class="min-w-[300px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">阻断 / 状态 / 去向</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">工作台</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/index.html">工作台首页</a><div class="mono text-[11px] text-muted-foreground">P-00 · ../mateval-hifi/index.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">全业务角色（按权限裁剪）</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">查看待办、告警、运行中任务；快捷发起评价、去复核、去处理、去确认。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span><div class="text-[11px] text-muted-foreground">叠加后续动作权限</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">卡片与告警按权限与数据范围过滤；无某权限点时不出现对应待办入口。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">溯源认证</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-01-dataset-register.html">数据集注册</a><div class="mono text-[11px] text-muted-foreground">P-01 · p-01-dataset-register.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">数据提供方</span>；评价运营协助；合规官确认高值预览粒度</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">保存草稿、校验并提交、上传原始记录/凭证、预览已有凭证、下载清单、采用凭证。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span><div><span class="mono text-[12px]">mateval:trace</span></div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">六要素缺失或凭证未验签不得提交；高值数据只登记指纹与摘要；提交后进入 P-02 证据链。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-02-proof-chain.html">证据链</a><div class="mono text-[11px] text-muted-foreground">P-02 · p-02-proof-chain.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">数据提供方</span>；评价运营重新验签/治理</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">重新验签、下载验签报告、定位/导出验证路径、提交补录、转为治理任务、去登记存证、查看版本谱系。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span><div><span class="mono text-[12px]">mateval:trace</span></div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">指纹断点不可回改历史，必须走补录并留痕；凭证吊销或治理转 P-17/P-04；验签失败阻断下游。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-02b-self-verify.html">自助验签</a><div class="mono text-[11px] text-muted-foreground">P-02b · p-02b-self-verify.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">数据提供方</span>；复核专家/审计员只读验签</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">下载证据包、更换文件、复制根哈希、重新计算并比对、查看失败态、生成并下载验签记录。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">失败态给出差异定位与切换版本重试；验签记录可下载但不改原始存证；离线包仅含哈希与清单，不含高值明细。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/trace-lineage.html">血缘图谱</a><div class="mono text-[11px] text-muted-foreground">P-03 · ../mateval-hifi/trace-lineage.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">数据提供方</span>；评价运营/复核专家只读查询</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">按数据集查询、上下游展开、生成证据包、上报血缘事件、人工补录（manual）、存证核验。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span><div><span class="mono text-[12px]">mateval:trace</span></div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">人工补录必须写明来源与原因；事件只增不改；节点/数据域隔离，跨节点仅见授权范围或指纹。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-04-version-lineage.html">版本谱系</a><div class="mono text-[11px] text-muted-foreground">P-04 · p-04-version-lineage.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">数据提供方</span>；评价运营核对；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出谱系、登记新版本、对比版本、重新核对样本、跳转生效/历史报告与复现快照、跳转 P-22 价值画像。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:trace</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">版本只追加不改写；历史报告绑定当时版本；登记新版本后需重新评价，不自动继承旧等级。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-06-cross-check.html">交叉核验</a><div class="mono text-[11px] text-muted-foreground">P-06 · p-06-cross-check.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；数据提供方提供原文/证据；复核专家抽检</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">批量核验、发起核验、查看原文并定位、写入核验记录、查看明细、随机抽样、导出记录、引用片段。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:trace</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">三类证据（声明/日志/原文）不一致时记录差异并转 P-12；批量操作生成抽样任务；引用片段写回报告证据链。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">可信度评价</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/datasets.html">任务发起 / 数据集选择</a><div class="mono text-[11px] text-muted-foreground">P-31a · ../mateval-hifi/datasets.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；数据提供方发起本方数据评价；节点管理员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">筛选/查询数据集、批量导入、注册数据集、导出清单、表格/卡片视图、发起评价、选择权重与复评策略、创建任务。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div class="text-[11px] text-muted-foreground">注册需 trace</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">未注册/未验签数据集不可发起；选择不同权重生成新任务而非覆盖；任务进入 P-31b。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/eval-tasks.html">评价任务列表</a><div class="mono text-[11px] text-muted-foreground">P-31b · ../mateval-hifi/eval-tasks.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；复核专家处理待复核；数据提供方只读本方</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">发起评价、复评排程、批量评价排程、筛选/导出、查看日志/结果、重试、取消、复核、申诉、确认取消。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div><span class="mono text-[12px]">mateval:ops</span>（排程）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">低置信/门控命中任务强制转 P-15；进行中任务不可直接改分；失败可重试；结果详情进入 P-05/P-17。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-17-record-results.html">记录级明细</a><div class="mono text-[11px] text-muted-foreground">P-17 · p-17-record-results.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；复核专家/仲裁专家查看；数据提供方整改</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">按三态/规则/字段筛选、查看 N/A 原因、导出 CSV/证据包、打回数据集治理、生成治理工单、通知补录、查看条款。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span><div class="text-[11px] text-muted-foreground">写治理需 evaluate/review</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">证据不足记 N/A 且不计入 B+ 重归一化；异常记录只增不改；治理动作写入审计并回链数据集。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-05-report-detail.html">报告详情</a><div class="mono text-[11px] text-muted-foreground">P-05 · p-05-report-detail.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>（发布）；复核专家复核；仲裁专家锁定/解锁；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">查看双层判定/指标明细/条款依据/整改计划/版本链、导出 PDF、发起复算、生成治理工单、发起争议、替代新版本、发布并替代、自助验签入口。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:publish</span><div class="text-[11px] text-muted-foreground">复算 evaluate</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">完整性未通过时真实性不可评；关键项限制等级上限；结论锁定版本，发布后不可回改；争议中锁定发布；四臂缺一写入返回 42301。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/disputes.html">申诉仲裁</a><div class="mono text-[11px] text-muted-foreground">P-32 · ../mateval-hifi/disputes.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">仲裁专家</span>；数据提供方发起申诉；复核专家证据审核</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">筛选/导出、提交申诉、详情、受理、证据审核、转仲裁、通过并分派仲裁、选择有效/部分采纳、提交审核与裁决。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:appeal</span><div class="text-[11px] text-muted-foreground">审核 review · 裁决 arbitrate</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">受理后报告暂停发布/复算/价值与榜单；SLA 120h；证据审核后不再补交；裁决只触发定向复评，不直接改分。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">AI 合成鉴定</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-07-sample-corpus.html">样本库</a><div class="mono text-[11px] text-muted-foreground">P-07 · p-07-sample-corpus.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；数据提供方登记许可；数据合规官放宽双签</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">批量导入、新建样本、指纹查重、导出、批量加入选择器、热图/详情、查看或合并许可与规则、复制规则。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div class="text-[11px] text-muted-foreground">合规维度待评审</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">受限样本自动标记“禁入评价”；单一来源超 40% 需附来源偏置说明；许可放宽需数据方+合规双签；选定后进入 P-08。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-08-split-config.html">划分配置</a><div class="mono text-[11px] text-muted-foreground">P-08 · p-08-split-config.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；规则管理员引用；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">生成划分、泄漏校验、下载清单、整组迁回 train、确认迁移、冻结（未通过校验）。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">泄漏校验未通过必须冻结并阻断下游，不得人工绕过；划分冻结后不可改，测试集未冻结禁止提交 P-24 四臂实验。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/gen-assay-detail.html">鉴定结果</a><div class="mono text-[11px] text-muted-foreground">P-09 · ../mateval-hifi/gen-assay-detail.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>发起；复核专家提交复核结论；数据方查看采纳</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出鉴定书、重新鉴定、提交复核结论、查看标识核验/检测器得分/复核集、通知节点采纳、重新生成。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:assay</span><div><span class="mono text-[12px]">mateval:review</span>（结论）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">不可评检测器如实披露；全部不可评返回 MEV-GEN-50301；复核结论写回 GEN 维度，异常进入 P-10/P-15。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-10-anomaly-heatmap.html">异常区域热图</a><div class="mono text-[11px] text-muted-foreground">P-10 · p-10-anomaly-heatmap.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">复核专家</span>；评价运营查看；仲裁专家取证</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">下载证据包、查看热图叠加/区域明细、复制区域坐标、导出区域 JSON、标注人工复核结论、确认疑似 AI 生成。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:review</span><div class="text-[11px] text-muted-foreground">assay 查看</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">热图分数仅为线索，不直接判不合格；人工确认需填写理由并写审计；结论回写 P-09/P-05，争议中对齐 P-32。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/rel-checks.html">可靠性校核 / 规则集</a><div class="mono text-[11px] text-muted-foreground">P-11 · ../mateval-hifi/rel-checks.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>发起；规则管理员补参考值；复核专家转交复核；仲裁专家回看争议</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">发起校核、筛选、查看校核详情/违规明细、规则包与容差配置、补参考值、转交复核、查看关联申诉、继续校核。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div><span class="mono text-[12px]">mateval:config</span>（参考值）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">缺少参考值/标准不确定度/单位声明时记 N/A 并提示“补齐即可评”，不得给 0 或 1 分；关联申诉进入 P-32。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-12-consistency-check.html">一致性核验</a><div class="mono text-[11px] text-muted-foreground">P-12 · p-12-consistency-check.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；复核专家/仲裁专家查看；数据提供方提供原文</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">发起核验、查看声明原文/完整日志/证据清单、展开原文片段、标记部分一致、写入核验记录、跳转报告复算、引用片段。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div class="text-[11px] text-muted-foreground">复算同样走 evaluate</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">不一致项生成差异记录并回链 P-05；声明原文与日志只读不可修改；引用片段进入证据链并写审计。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-14-robustness.html">泛化与鲁棒性报告</a><div class="mono text-[11px] text-muted-foreground">P-14 · p-14-robustness.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>执行；复核专家确认结论；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出报告、重跑测试、补测、确认结论、选择已冻结测试集、开始重跑、确认。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">必须基于已冻结测试集；重跑沿用同划分与同配置；补测生成新评估版本，不覆盖历史结论。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">可靠性复现</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-16-repro-elements.html">复现要素填报</a><div class="mono text-[11px] text-muted-foreground">P-16 · p-16-repro-elements.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">数据提供方</span>填报；评价运营可协助补录；复核专家查看</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">保存草稿、提交快照、切换通用八要素/VASP/QE 模板、编辑/补齐/填写要素、批量补录、复制要素。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div class="text-[11px] text-muted-foreground">数据方建议授权</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">必填要素缺失不能提交快照；提交后快照冻结并计算完备率；补录产生新快照版本，旧快照保留供复现追溯。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/repro-tasks.html">复现任务</a><div class="mono text-[11px] text-muted-foreground">P-31c · ../mateval-hifi/repro-tasks.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>发起；数据提供方节点侧执行；复核专家查看</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出、创建复现任务、查看任务、发起补录、筛选状态、详情、重新入队、补齐要素、继续执行、取消。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">依赖已提交复现快照；离线包仅节点侧执行、明细不出域；超时/不可评与失败区分显示；结果进入 P-31d。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/repro-task-detail.html">复现失败归因</a><div class="mono text-[11px] text-muted-foreground">P-31d · ../mateval-hifi/repro-task-detail.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；复核专家归因复核；数据提供方补录</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出任务包、导入结果、筛选全部/仅超差、查看配置集与八要素明细、重做/重新复现超差样本、去补录、复制。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div class="text-[11px] text-muted-foreground">复核走 review</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">超差不直接等同造假；补录回到 P-16；归因与配置集版本写入报告 REP 维度；离线包回传签名校验不通过拒收。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">价值评估</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-22-value-profile.html">价值画像</a><div class="mono text-[11px] text-muted-foreground">P-22 · p-22-value-profile.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；仲裁专家争议查看；规则管理员引用口径；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出评分卡、上报赋能成效、打开稳定性分析/前后对比、切换训练用与完整榜单、查看详情/版本、提交成效。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:value</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">重复次数 &lt; 3 仅显示“预期价值”灰条；CI 跨 0 仅算“增益不确定”；价值结论绑定对照实验版本；四臂缺一写入贡献返回 42301。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-24-benchmark-config.html">对照实验</a><div class="mono text-[11px] text-muted-foreground">P-24 · p-24-benchmark-config.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；数据合规官查看用途合规；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">选择模型/基线/训练管道、一致性校验、去冻结划分、重新校验、提交实验。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:value</span><div class="text-[11px] text-muted-foreground">划分冻结走 evaluate</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">测试集未冻结禁止提交；四臂（基线/对照/干预/消融）缺一不得进入价值结论；一致性校验失败阻断提交。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-25-before-after.html">前后对比</a><div class="mono text-[11px] text-muted-foreground">P-25 · p-25-before-after.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；复核专家抽查；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">下载实验报告、查看训练日志、写入贡献记录、确认写入、取消。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:value</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">仅当对照实验四臂完整且已校验可写入；缺臂返回 42301；贡献记录只追加不改；CI 跨 0 的指标标“增益不确定”，不写净贡献结论。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-26-stability.html">稳定性分析</a><div class="mono text-[11px] text-muted-foreground">P-26 · p-26-stability.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>；规则管理员查看口径；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出明细、发起重跑、补充重跑、固定同种子集、开始重跑、取消。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:value</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">重复次数 &lt; 3 不足以形成稳定结论，只显示“预期价值”灰条；重跑须固定同种子集并披露标准差与一致率；结果生成新记录。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-23-value-weights.html">价值权重配置</a><div class="mono text-[11px] text-muted-foreground">P-23 · p-23-value-weights.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">规则管理员</span>起草；<span class="text-warn-700">配置审批人</span>审批发布；评价运营只读引用</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">保存草稿/配置、套用训练用或交易用预设、导出明细、提交审批、发布配置、取消。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:config</span><div><span class="mono text-[12px]">mateval:approve</span>（发布）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">权重和 ≠ 1.00 禁止保存/发布；已发布冻结、修改需新建版本；起草人与审批人不得同人；新版本仅影响新评估任务。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">标准与配置</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-18-indicator-cards.html">指标卡</a><div class="mono text-[11px] text-muted-foreground">P-18 · p-18-indicator-cards.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">规则管理员</span>起草；<span class="text-warn-700">配置审批人</span>发布/弃用；评价运营只读引用</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">新建指标卡、按维度/状态筛选 23 张卡、导出字典、新建版本、保存草稿、发布、确认弃用、查看条款映射。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:config</span><div><span class="mono text-[12px]">mateval:approve</span>（发布/弃用）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">已发布指标卡冻结，修改必须升版本；DOC 指标为门槛不参与加权；TRU 6 / GEN 3 / REL 6 / REP 3 / AIU 3 / DOC 2；起草人与审批人分离。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-19-clause-registry.html">条款登记与映射</a><div class="mono text-[11px] text-muted-foreground">P-19 · p-19-clause-registry.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">规则管理员</span>登记/映射；数据合规官会签；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导入条款表、导出映射表、运行覆盖率检查、登记条款、编辑、保存、登记为 pending、切换标准版本。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:config</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">pending 条款不得作为生效依据；覆盖缺口在检查中列明；条款映射变更写审计，历史报告锁旧条款版本（如 TC609-5-2025-04）。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-20-sampling-plan.html">抽样方案配置</a><div class="mono text-[11px] text-muted-foreground">P-20 · p-20-sampling-plan.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">规则管理员</span>起草；<span class="text-warn-700">配置审批人</span>审核；复核专家执行抽样</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">试算预览、分层随机、保存草稿、注明例外、保存例外、提交审核。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:config</span><div><span class="mono text-[12px]">mateval:approve</span>（审核生效）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">例外必须填写理由与适用范围；未审核方案不得用于正式抽检；方案版本随任务锁定，已有任务不回溯变更。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-21-plugin-management.html">插件管理与审核</a><div class="mono text-[11px] text-muted-foreground">P-21 · p-21-plugin-management.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">规则管理员</span>上传/回归审核；<span class="text-warn-700">配置审批人</span>发布/驳回</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">上传解析器插件、筛选/导出清单、查看失败用例、审核、通过并进入回归、退回作者、发布、驳回。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:config</span><div><span class="mono text-[12px]">mateval:approve</span>（发布）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">回归未通过禁止发布（“发布（回归未通过）”按钮为失败态演示）；插件包校验签名与权限声明；已发布版本不可原地覆盖。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-13-training-board.html">训练与推理任务看板</a><div class="mono text-[11px] text-muted-foreground">P-13 · p-13-training-board.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>发起训练；规则管理员核对模型/配置；复核专家查看</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">新建训练任务、筛选、刷新、导出队列、查看日志/结果、重试、取消、注册模型、核对指纹、登记、下载日志、订阅通知。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div><span class="mono text-[12px]">mateval:config</span>（注册模型）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">数据集需为已冻结版本；产物指纹不一致禁止注册；训练产物跳转 P-27 评估，运行日志只追加不可改。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">模型服务</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-27-model-registry.html">模型注册与评估</a><div class="mono text-[11px] text-muted-foreground">P-27 · p-27-model-registry.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">规则管理员</span>注册/变更申请；<span class="text-warn-700">配置审批人</span>阈值/模式确认；评价运营发起评估</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">注册模型、发起评估、筛选/导出清单、评估/记录/复评/阈值说明、选择模型与已冻结测试集、提交变更申请、开始评估。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:config</span><div><span class="mono text-[12px]">mateval:evaluate</span> / <span class="mono text-[12px]">mateval:approve</span></div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">模型需绑定 sha256 指纹；主用/辅助切换与阈值调整需审批；评估必须在已冻结测试集上运行，历史评估记录保留不可改。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-28-report-provenance.html">报告生成留痕</a><div class="mono text-[11px] text-muted-foreground">P-28 · p-28-report-provenance.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>生成；复核专家处理无锚点；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">导出留痕包、重新生成、定位无锚点、锚点标记、重新生成（附锚点约束）、复制提示词版本。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:evaluate</span><div><span class="mono text-[12px]">mateval:review</span>（无锚点复核）</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">生成内容必须可锚定到证据片段；无锚点项触发复核；重新生成带强锚点约束，留痕只追加，不覆盖旧生成记录。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/reviews.html">低置信复核</a><div class="mono text-[11px] text-muted-foreground">P-15 · ../mateval-hifi/reviews.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">复核专家</span>主责；评价运营被分派初核/催办；仲裁专家只读；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">刷新、批量认领、筛选待我/已超时/全部、去复核、转派、催办、查看断点/偏差/抽检结果/校核/检测/鉴定/重算、提交裁决。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:review</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">低置信、门控命中、鉴定复核、发布前审批与复算抽检必须复核；确认项全部完成才可提交裁决；超时自动升级；裁决写审计后由运营在 P-05 发布。</td>
+                </tr>
+                <tr class="border-b border-border bg-gray-25">
+                  <td colspan="5" class="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-gray-600">运营与审计</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-29-acceptance-dashboard.html">考核指标看板</a><div class="mono text-[11px] text-muted-foreground">P-29 · p-29-acceptance-dashboard.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>全局/导出；节点管理员本租户聚合；数据合规官口径与排除项申请；审计员只读</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">切换年度、刷新、全局/按租户/按节点页签、图表/数据表页签、查看口径、查看待评价清单、复制口径、导出验收数据包、生成并下载。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:read</span><div class="text-[11px] text-muted-foreground">导出按角色收窄</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">跨租户只展示聚合；数据责任人与口径版本 <span class="mono">kpi-def@2026-11</span> 固定；排除项需申请与审批并披露；看板与导出记录写审计。</td>
+                </tr>
+                <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="p-30-ops-nodes.html">节点接入与令牌管理</a><div class="mono text-[11px] text-muted-foreground">P-30 · p-30-ops-nodes.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">评价运营</span>全局接入/审批；<span class="text-warn-700">节点管理员</span>本租户节点/令牌；数据合规官数据域归属审批</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">心跳探测、接入节点、选择租户与数据域、确定并签发令牌、查看/复制令牌、重签并使旧令牌失效、查看隔离规则/规则详情、跳转考核看板、筛选/导出清单。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:ops</span><div class="text-[11px] text-muted-foreground">节点管理员限本租户</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">首次心跳后由筹建转接入；租户/数据域隔离，跨租户仅聚合；高值数据仅登记指纹；归属变更需运营审批并重签令牌；暂停/退役节点令牌失效。</td>
+                </tr>
+                <tr class="transition-colors hover:bg-gray-25">
+                  <td class="px-3 py-2"><a class="font-medium text-main-600 hover:underline" href="../mateval-hifi/ops-audit.html">审计日志</a><div class="mono text-[11px] text-muted-foreground">P-33 · ../mateval-hifi/ops-audit.html</div></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed"><span class="text-main-600">审计员</span>唯一主责入口；superadmin 技术兜底；其余角色无入口</td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">按动作/类型/时间查询、查看详情、复制追踪号、校验哈希链、查看关联报告/配置/数据集/申诉/凭证、导出 CSV/重新导出/下载文件。</td>
+                  <td class="px-3 py-2"><span class="mono text-[12px]">mateval:audit</span></td>
+                  <td class="px-3 py-2 text-[12px] leading-relaxed">审计记录只增不改、不可删除；导出单次不超过 90 天，超期拒绝；哈希链校验失败高亮告警；导出动作本身写审计。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="border-t border-border bg-gray-25 px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
+            口径：P-00 为工作台首页，其余 37 个视图构成 34 页清单（P-31 拆为 P-31a/b/c/d 四个视图）与 P-02b 自助验签；共 38 个视图。完整页面清单与走查顺序见 <a class="text-main-600 hover:underline" href="prototype-index.html">原型索引</a> 与 <a class="text-main-600 hover:underline" href="README.md">README</a>。
+          </div>
+        </div>
+        <div data-panel="model" hidden>
+          <div class="border-b border-border px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="text-[13px] font-semibold">角色定义与授权口径</div>
+              <span class="text-[12px] text-muted-foreground">建议角色包、权限点字典、数据范围与现有前端导航差异</span>
+              <span class="ml-auto pill pill-warn">建议方案 · 待评审</span>
+            </div>
+          </div>
+          <div class="space-y-4 p-4">
+            <div class="alert-bar alert-bar-warn !mb-0">
+              <svg data-icon="triangle-alert" class="size-4 shrink-0"></svg>
+              <span><b>授权现状</b>：<span class="mono">config/permissions.yaml</span> 的 mateval 模块只注册了 14 个权限点与 2 个数据范围，角色映射注明“待评审，暂只在 superadmin（通配）生效”。前端 <span class="mono">permissions.ts</span> 加载完成后按 <span class="mono">can(permission)</span> / <span class="mono">isAdmin</span> fail-closed 判定；后端各写接口再按具体权限点校验。因此本页角色包是<strong>功能设计与落地建议</strong>，不代表当前生产已分配。</span>
+            </div>
+
+            <div class="overflow-hidden rounded-lg border border-border bg-card">
+              <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                <span class="flex size-6 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="users-round" class="size-3.5"></svg></span>
+                <span class="text-sm font-semibold">建议角色定义</span>
+                <span class="text-[11px] text-muted-foreground">9 个业务角色 + 1 个技术过渡角色；人物取自既有原型</span>
+              </div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full min-w-[1160px] text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="min-w-[150px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">角色</th>
+                      <th class="min-w-[130px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">原型人物</th>
+                      <th class="min-w-[250px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">建议权限包</th>
+                      <th class="min-w-[130px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">建议数据范围</th>
+                      <th class="min-w-[240px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">核心职责</th>
+                      <th class="min-w-[260px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">关键限制 / 职责分离</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">数据提供方 / 节点用户</td>
+                      <td class="px-3 py-2 text-[12px]">刘节点（主平台）<br>吴数据（node03）<br>郑工（node02）</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">trace</span> <span class="pill pill-main mono">evaluate</span> <span class="pill pill-main mono">appeal</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_node_dept</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">注册数据集与版本、补录凭证与血缘、填报复现要素、发起本方评价、提交申诉。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">仅本节点本部门数据；不能发布、复核、仲裁、配置或查看审计；高值数据仅登记指纹；许可放宽需与合规官双签。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">评价运营</td>
+                      <td class="px-3 py-2 text-[12px]">张晓明</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">trace</span> <span class="pill pill-main mono">evaluate</span> <span class="pill pill-main mono">assay</span> <span class="pill pill-main mono">value</span> <span class="pill pill-main mono">publish</span> <span class="pill pill-main mono">ops</span> <span class="pill pill-main mono">highvalue</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_all</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">发起与排程评价任务、专项评估与复算、发布并替代报告、价值评估与贡献写入、全局节点接入与令牌、考核验收。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不审批配置、不仲裁、不看审计；配置只引用已发布版本。若承担低置信初核，需按任务临时授予 <span class="mono">review</span>，不默认并入权限包。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">复核专家</td>
+                      <td class="px-3 py-2 text-[12px]">李清源</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">review</span> <span class="pill pill-gray mono">highvalue（按需）</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_all</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">低置信/门控/抽检/鉴定复核、发布前复核、P-32 证据审核，提交人工裁决并留痕。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不直接发布报告、不审批配置、不裁决争议（兼仲裁时另授 <span class="mono">arbitrate</span>）；确认项全部完成才可提交。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">仲裁专家</td>
+                      <td class="px-3 py-2 text-[12px]">周正<br>李清源（兼）</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">review</span> <span class="pill pill-main mono">arbitrate</span> <span class="pill pill-gray mono">highvalue（按需）</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_all</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">受理申诉、确认证据审核结论、提交仲裁裁决、选择定向复评指标、回写报告状态并解锁。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不直接改分、不发布配置或报告；裁决只触发定向复评生成新版本；证据审核后不再补交材料；延期需写审计。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">规则管理员</td>
+                      <td class="px-3 py-2 text-[12px]">陈规</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">config</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_all</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">指标卡/算子/条款/抽样方案/插件/权重/参考值与字典起草、模型注册及变更申请。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不发布或弃用配置；不审批本人起草的变更；已发布配置冻结需升版本；不发布报告、不复核裁决或仲裁。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">配置审批人</td>
+                      <td class="px-3 py-2 text-[12px]">赵审批</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">approve</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_all</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">审批/驳回/发布/弃用指标卡与配置、审核抽样方案、确认模型阈值与主辅模式切换。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不得审批本人起草的配置；不编辑草稿、不发布报告、不复核仲裁、不接入节点；审批理由写审计。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">节点管理员（租户/数据域）</td>
+                      <td class="px-3 py-2 text-[12px]">租户/节点管理员<br>数据域责任人</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">ops（限本租户）</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_node_dept</span><div class="text-[11px] text-muted-foreground">建议补租户范围</div></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">本租户/本节点心跳、令牌查看与重签申请、暂停接入、按租户/节点查看聚合看板、本租户数据只读。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">仅见本租户明细，跨租户只返回聚合；归属变更需评价运营审批并重签令牌；高值明细不出域；无报告发布/配置审批/审计入口。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">数据合规官 / 数据责任人</td>
+                      <td class="px-3 py-2 text-[12px]">王敏（数据责任人）<br>数据域责任人</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">highvalue</span> <span class="pill pill-warn">业务会签/域审批（待建）</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">数据域范围</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">样本许可放宽双签、跨数据域访问与归属审批、高值预览粒度与出域治理、考核口径责任与排除项申请。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不直接修改许可等级或拆分样本；不以全局 <span class="mono">approve</span> 代替业务审批；不发布报告、不仲裁；高值明细仍按出域规则处理。</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">审计员</td>
+                      <td class="px-3 py-2 text-[12px]">钱审计</td>
+                      <td class="px-3 py-2"><span class="pill pill-main mono">read</span> <span class="pill pill-main mono">audit</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">mateval_all（只读）</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">审计日志查询与详情、追踪号复制、哈希链校验、关联对象只读查看、审计日志导出（≤ 90 天）。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">全局只读，不可写、不可发布/审批/复核/仲裁/配置/运维；超期导出拒绝；未单授 <span class="mono">highvalue</span> 时高值明细不可见。</td>
+                    </tr>
+                    <tr class="transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 font-medium">超级管理员</td>
+                      <td class="px-3 py-2 text-[12px]">平台运维（系统账号）</td>
+                      <td class="px-3 py-2"><span class="pill pill-gray mono">*（通配）</span></td>
+                      <td class="px-3 py-2"><span class="mono text-[12px]">全范围</span></td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">当前唯一生效授权，用于系统初始化与紧急兜底。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed"><b>技术过渡态，不是业务角色</b>；正式上线前应冻结日常使用，仅保留 break-glass 并全量审计。</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="overflow-hidden rounded-lg border border-border bg-card">
+              <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                <span class="flex size-6 items-center justify-center rounded-md bg-info-50 text-info-700"><svg data-icon="key-round" class="size-3.5"></svg></span>
+                <span class="text-sm font-semibold">权限点字典（config/permissions.yaml）</span>
+                <span class="text-[11px] text-muted-foreground">14 个用户权限点 + 1 个节点代理系统权限点；所有读接口基础权限为 read</span>
+              </div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full min-w-[1000px] text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="min-w-[160px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">权限点</th>
+                      <th class="min-w-[120px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">显示名 / 归属</th>
+                      <th class="min-w-[320px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">覆盖的主要接口动作</th>
+                      <th class="min-w-[220px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">建议授予角色</th>
+                      <th class="min-w-[220px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">约束 / 备注</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:read</span></td>
+                      <td class="px-3 py-2 text-[12px]">查看数据集</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">数据集、证据链、评价任务/报告、鉴定/校核/复现、价值画像、配置、看板等所有 GET 读接口。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">全部 9 个业务角色</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">仍受数据范围与字段脱敏约束；高值明细需叠加 highvalue。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:trace</span></td>
+                      <td class="px-3 py-2 text-[12px]">溯源认证</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">数据集注册/版本登记、凭证上传与补录、血缘事件上报、交叉核验写记录、凭证吊销。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">数据提供方、评价运营</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">补录与吊销只追加留痕；不得改写历史事件。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:evaluate</span></td>
+                      <td class="px-3 py-2 text-[12px]">可信度评价</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">发起/取消/重试评价任务、复算、快照、复现任务与快照、REL 校核、AIU、一致性核验、鲁棒性重跑、训练任务。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">评价运营；数据提供方限本方快照/发起</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">任务结果绑定版本不可回改；复算生成新版本。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:assay</span></td>
+                      <td class="px-3 py-2 text-[12px]">AI 生成鉴定</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">发起/重新生成 AI 生成鉴定、写入检测器结果与异常区域分析。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">评价运营</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不可评检测器如实披露；复核结论仍需 review。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:review</span></td>
+                      <td class="px-3 py-2 text-[12px]">人工复核</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">复核认领/转派/裁决、解释确认、鉴定复核、异常区域人工结论、P-32 证据审核。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">复核专家、仲裁专家；评价运营按任务临时授权</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不包含报告发布；必须完成全部确认项并写理由。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:publish</span></td>
+                      <td class="px-3 py-2 text-[12px]">发布认证</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">发布报告、替代新版本、发布后锁定结论与版本链写入。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">评价运营</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">与配置发布 approve 分离；争议锁定期间拒绝发布。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:appeal</span></td>
+                      <td class="px-3 py-2 text-[12px]">发起申诉</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">创建申诉单、提交申诉材料与补充证据。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">数据提供方</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">仅创建申诉，不再包含仲裁；受理后相关报告与价值结论锁定。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:arbitrate</span></td>
+                      <td class="px-3 py-2 text-[12px]">争议仲裁</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">受理申诉、提交仲裁裁决、回写报告状态、解锁、触发定向复评、延期。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">仲裁专家</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不直接改分；必须经复核证据审核；全流程写审计。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:value</span></td>
+                      <td class="px-3 py-2 text-[12px]">价值评估</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">新建对照实验、稳定性重跑、上报赋能成效、写入贡献记录、价值画像生成。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">评价运营</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">依赖已冻结测试集与四臂实验；贡献记录只追加；重复不足 3 次仅预期价值。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:highvalue</span></td>
+                      <td class="px-3 py-2 text-[12px]">高价值认定</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">读取高值数据集明细、快照与证据包；高值访问审计。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">评价运营；复核/仲裁按案件；数据合规官</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">最小化按需授予；跨租户高值明细不出域，仅登记指纹与摘要。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:ops</span></td>
+                      <td class="px-3 py-2 text-[12px]">运维操作</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">节点创建/接入、令牌签发与轮换、状态暂停/退役、排程、复评调度、抽检、贡献复算、外部锚定。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">评价运营（全局）；节点管理员（本租户）</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">节点管理员需租户级范围收窄；令牌只显示/复制一次，重签旧令牌立即失效。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:config</span></td>
+                      <td class="px-3 py-2 text-[12px]">配置管理</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">指标卡/算子/配置集/价值权重起草、参考值与数据字典写、抽样方案与插件上传、模型注册及变更申请。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">规则管理员</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">只起草不发布；已发布配置冻结，修改需新建版本；起草人不得同时是审批人。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:approve</span></td>
+                      <td class="px-3 py-2 text-[12px]">审批</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">配置审批/发布/弃用、指标卡发布与弃用、字典发布、抽样方案审核、插件发布、模型阈值/主辅模式确认。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">配置审批人</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">不得审批本人起草内容；审批意见与版本号写审计。</td>
+                    </tr>
+                    <tr class="border-b border-border hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium">mateval:audit</span></td>
+                      <td class="px-3 py-2 text-[12px]">审计查看</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">审计日志列表/统计、详情、哈希链校验、审计导出（≤90 天）。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">审计员</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">只读不可写；超期导出拒绝；导出行为本身也写审计。</td>
+                    </tr>
+                    <tr class="hover:bg-gray-25">
+                      <td class="px-3 py-2"><span class="mono text-[12px] font-medium text-gray-600">mateval:agent</span></td>
+                      <td class="px-3 py-2 text-[12px]">节点代理（系统）</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">节点侧代理接口 <span class="mono">/api/v1/agent/*</span>：心跳、离线包拉取与回传等。</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">节点令牌（mev_ 前缀）</td>
+                      <td class="px-3 py-2 text-[12px] leading-relaxed">非人类用户权限点，不授予角色；令牌按节点绑定、可重签吊销。</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-2">
+              <div class="rounded-lg border border-border bg-card p-4">
+                <div class="flex items-center gap-2 text-[13px] font-semibold"><span class="flex size-6 items-center justify-center rounded-md bg-main-50 text-main-600"><svg data-icon="database" class="size-3.5"></svg></span>数据范围与租户隔离</div>
+                <div class="mt-2 space-y-2 text-[12px] leading-relaxed text-muted-foreground">
+                  <div><span class="pill pill-main mono">mateval_all</span> 全部可信评价数据（规则模板为空）：仅建议授给评价运营、复核/仲裁、规则管理员、配置审批人、审计员等全局角色；高值明细还需 <span class="mono">highvalue</span>。</div>
+                  <div><span class="pill pill-main mono">mateval_node_dept</span> 本节点本部门数据（<span class="mono">owner_dept_id IN $identity.dept_ids</span>）：数据提供方默认范围；节点管理员也建议用此范围起步，但若需管理整租户，需在评审中新增/收窄租户范围，不能以全局 <span class="mono">mateval_all</span> 代替。</div>
+                  <div>跨租户只返回聚合指标与排名；越权读取明细直接 403 并写审计日志；高值数据仅登记指纹与摘要，明文不出域。</div>
+                </div>
+              </div>
+              <div class="rounded-lg border border-border bg-card p-4">
+                <div class="flex items-center gap-2 text-[13px] font-semibold"><span class="flex size-6 items-center justify-center rounded-md bg-warn-50 text-warn-700"><svg data-icon="shield-check" class="size-3.5"></svg></span>职责分离与双签</div>
+                <ul class="mt-2 space-y-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <li><b class="text-gray-800">配置起草/审批分离</b>：<span class="mono">config</span> 与 <span class="mono">approve</span> 不默认授给同一人；兼岗时系统仍校验“起草人 ≠ 审批人”。</li>
+                  <li><b class="text-gray-800">评价执行与复核分离</b>：评价运营不默认拥有 <span class="mono">review</span>；低置信初核需任务级临时授权，终审裁决由复核专家完成。</li>
+                  <li><b class="text-gray-800">报告发布与争议仲裁分离</b>：<span class="mono">publish</span> 仅评价运营，<span class="mono">arbitrate</span> 仅仲裁专家；争议锁定期间发布接口拒绝执行。</li>
+                  <li><b class="text-gray-800">合规双签</b>：受限样本许可放宽需数据提供方申请与数据合规官审批双签；该业务审批建议独立建模，不复用全局 <span class="mono">approve</span>。</li>
+                  <li><b class="text-gray-800">审计独立</b>：<span class="mono">audit</span> 仅审计员；超级管理员作为技术兜底，其操作必须全量留痕并定期复核。</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="overflow-hidden rounded-lg border border-border bg-card">
+              <div class="flex flex-wrap items-center gap-2 border-b border-border bg-gray-25 px-4 py-2.5">
+                <span class="flex size-6 items-center justify-center rounded-md bg-info-50 text-info-700"><svg data-icon="route" class="size-3.5"></svg></span>
+                <span class="text-sm font-semibold">两套导航口径：UI-V0.2 原型 vs 当前前端实现</span>
+                <span class="ml-auto text-[11px] text-muted-foreground">仅作对照说明，不修改 mateval/frontend</span>
+              </div>
+              <div class="grid gap-4 p-4 lg:grid-cols-2">
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <div class="flex items-center gap-2"><span class="pill pill-main">UI-V0.2 原型</span><span class="text-[12px] font-medium">9 组导航 · 38 个视图</span></div>
+                  <div class="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+                    工作台 + 溯源认证、可信度评价、AI 合成鉴定、可靠性复现、价值评估、标准与配置、模型服务、运营与审计。侧栏是<strong>全量页面目录</strong>，不按角色过滤；本页按角色与权限点补充了操作边界和建议导航。
+                  </div>
+                  <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                    <span class="pill pill-gray">P-00 ~ P-33</span>
+                    <span class="pill pill-gray">P-31a/b/c/d 拆分</span>
+                    <span class="pill pill-gray">P-02b 自助验签</span>
+                    <a class="pill pill-main hover:underline" href="prototype-index.html">查看原型索引</a>
+                  </div>
+                </div>
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <div class="flex items-center gap-2"><span class="pill pill-warn">mateval/frontend/nav.ts</span><span class="text-[12px] font-medium">7 组导航 · 25 个菜单项</span></div>
+                  <div class="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+                    工作台 + 可信度评价、溯源认证、专项评估、待办与争议、运营、规则治理。菜单项均声明权限点：多数为 <span class="mono">read</span>，复核任务为 <span class="mono">review</span>，节点接入与复评排程为 <span class="mono">ops</span>，审计日志为 <span class="mono">audit</span>；详情页按父级菜单继承，写入动作由后端接口权限点二次校验。
+                  </div>
+                  <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                    <span class="pill pill-gray">leaderboard / trace-events</span>
+                    <span class="pill pill-gray">config-operators / dict-items</span>
+                    <span class="pill pill-gray">ops-schedules / ops-contributions</span>
+                    <span class="pill pill-gray">页面以实际路由为准</span>
+                  </div>
+                </div>
+              </div>
+              <div class="border-t border-border px-4 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                <b class="text-gray-800">差异与落地建议</b>：原型用于评审页面与角色职责，不直接等于前端 Menu 配置。落地时应把本页“角色 × 功能模块”落为权限包，把“角色操作导航”落为各角色的默认首页与菜单裁剪；导航裁剪以权限点为准，数据隔离以数据范围为准。新增/调整权限点时需同步 <span class="mono">config/permissions.yaml</span>、<span class="mono">deploy/offline/config/permissions.yaml</span>、<span class="mono">config/roles_custom.yaml</span> 与种子数据（按 <span class="mono">mateval/AGENTS.md</span> 的四处同步约定）。
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-border bg-gray-25 p-4">
+              <div class="flex items-center gap-2 text-[13px] font-semibold"><svg data-icon="info" class="size-4 text-gray-500"></svg>假设与待评审事项</div>
+              <ol class="mt-2 list-decimal space-y-1.5 pl-5 text-[12px] leading-relaxed text-muted-foreground">
+                <li>仓库内未找到 UI-V0.2 正式角色清单；本页 9 个业务角色由原型人物、页面职责、后端接口权限点映射归纳，最终名称、兼任规则与授权流程需产品/安全/合规评审确认。</li>
+                <li><span class="mono">mateval:highvalue</span> 按最小化原则按需授予；跨租户访问高值明细仍需额外审批并在审计中标注用途。</li>
+                <li>数据合规官/数据责任人涉及“许可放宽双签、跨数据域审批、考核排除项审批”，现有权限点无专用业务审批点；建议新增独立权限点或走工作流会签，不要复用配置审批 <span class="mono">mateval:approve</span>。</li>
+                <li>节点管理员的租户级 <span class="mono">ops</span> 范围需后端按租户/数据域强制过滤；现有 <span class="mono">mateval_node_dept</span> 仅按部门，评审时需确认是否补充租户范围。</li>
+                <li>部分页面动作跨多个权限点（如 P-27 模型注册 config、发起评估 evaluate、阈值确认 approve；P-29 导出按角色收窄），必须逐接口校验，不能只靠菜单隐藏。</li>
+                <li>超级管理员当前通配生效只是技术过渡；正式上线前应完成角色种子初始化、移除日常超级管理员使用、开启 break-glass 审计与定期权限复核。</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复现要素填报 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-16" data-crumb="复现要素填报">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="repeat" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">复现要素填报</h2>
+            <span class="pill pill-info">P-16</span>
+            <span class="pill pill-warn">G1210</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">可靠性复现 / 数据集 urn:mat:ds:steel:0042 · 快照 snap-0042-v6 · 模板切换后必填项动态变化</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="草稿已保存（原型未写入服务端）" data-toast-type="success"><svg data-icon="save"></svg>保存草稿</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-submit"><svg data-icon="circle-check"></svg>提交快照</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.88</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">要素完备率</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">14 / 16</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">必填已填</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">待补要素</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="history" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">与上次快照差异</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="circle-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">REP 可评</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">门槛 0.60</div></div></div>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-info">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>当前模板 <b>VASP 计算模板 v2.1</b>：必填项包含截断能、k 点、赝势、收敛判据与虚频检查；切换模板不会清空已填值。</span>
+        <span class="ml-auto shrink-0"><span class="pill pill-gray mono">snap-0042-v6</span></span>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 模板 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="sliders-horizontal" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">复现模板</span>
+              <span class="text-[11px] text-muted-foreground">模板决定必填项；切换模板不会清空已填值</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">当前 vasp@2.1</span>
+            </div>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="general" data-active="false">通用八要素</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="vasp" data-active="true">VASP 计算模板</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="qe" data-active="false">QE 计算模板</button>
+            </div>
+
+            <div class="space-y-3 p-4" data-panel="general" hidden>
+              <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>通用模板只要求通用八要素，不追加计算参数；选择 VASP / QE 模板时，下方「通用八要素」仍然全部生效。</span></div>
+              <dl class="desc-grid">
+                <dt>模板标识</dt><dd class="mono">tpl-general@1.0</dd>
+                <dt>必填项</dt><dd>16 项（通用八要素 + 元数据）</dd>
+                <dt>选填项</dt><dd>9 项</dd>
+                <dt>适用范围</dt><dd>实验数据与通用计算数据的默认模板</dd>
+              </dl>
+            </div>
+
+            <div class="space-y-4 p-4" data-panel="vasp">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="pill pill-warn"><svg data-icon="triangle-alert" class="size-3"></svg>2 项待补</span>
+                <span class="text-[11px] text-muted-foreground">执行命令与硬件显存缺失；其余 VASP 必填项已齐备。</span>
+              </div>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">截断能 ENCUT (eV)<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="520" />
+                  <div class="text-[11px] text-muted-foreground">低于赝势推荐值 1.3 倍时标记为“参数不足”。</div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">k 点网格<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="6 6 6" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">赝势<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">PAW-PBE.54</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">收敛判据 EDIFF<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="1E-6" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">ISMEAR / SIGMA</div>
+                  <input class="input mono" value="0 / 0.05" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">虚频检查<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">已执行（无虚频）</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5 md:col-span-2">
+                  <div class="label text-[13px]">执行命令<span class="text-error-700">*</span></div>
+                  <input class="input mono" placeholder="mpirun -np 64 vasp_std > vasp.out" />
+                  <div class="text-[11px] text-error-700">执行命令为空：REP 完备率将被限制在 0.6 以下，REP 维度可能判为不可评。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-4 p-4" data-panel="qe" hidden>
+              <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>QE 计算模板 v1.4：必填项为平面波截断、电荷密度截断、k 点、赝势、收敛阈值与执行命令。</span></div>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">平面波截断 ECUTWFC (Ry)<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="60" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">电荷密度截断 ECUTRHO (Ry)<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="480" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">k 点网格<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="6 6 6" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">赝势<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">SSSP-Efficiency 1.3.0</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">收敛阈值 conv_thr<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="1E-8" />
+                </div>
+                <div class="space-y-1.5 md:col-span-2">
+                  <div class="label text-[13px]">执行命令</div>
+                  <input class="input mono" value="mpirun -np 64 pw.x &lt; scf.in &gt; scf.out" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 通用八要素 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="layers" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">通用八要素</span>
+              <span class="text-[11px] text-muted-foreground">全部模板共用；缺任意一项都会拉低完备率</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">已填 5 / 8</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">要素</th>
+                    <th class="min-w-[260px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">内容</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">① 运行环境</td>
+                    <td class="px-3 py-2 align-middle">VASP 6.3.2 / Intel oneAPI 2024.2 / CentOS 8</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已填</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">编辑</button></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">② 依赖版本</td>
+                    <td class="px-3 py-2 align-middle">PAW-PBE.54 · VTST 3.2 · Python 3.11</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已填</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">编辑</button></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">③ 输入数据</td>
+                    <td class="px-3 py-2 align-middle">POSCAR × 18,422 · 结构指纹 <span class="mono">9f2c…e17a</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已填</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">编辑</button></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">④ 关键参数</td>
+                    <td class="px-3 py-2 align-middle">ENCUT 520 eV · KPOINTS 6×6×6 · ISMEAR 0 / SIGMA 0.05</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">部分</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">补齐</button></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">⑤ 随机种子</td>
+                    <td class="px-3 py-2 align-middle mono">seed=20261215</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已填</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">编辑</button></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">⑥ 硬件规格</td>
+                    <td class="px-3 py-2 align-middle">64 核 / 256 GB / A100 × 1</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">部分</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">补齐</button></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">⑦ 执行命令</td>
+                    <td class="px-3 py-2 align-middle text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">未填</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">填写</button></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">⑧ 预期输出</td>
+                    <td class="px-3 py-2 align-middle">OUTCAR / OSZICAR / CONTCAR · 校验脚本 <span class="mono">checksum.py</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已填</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-element">编辑</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>八要素任一为空时提交将被拒绝（REP-0810）；完备率按必填 16 项计算（14 / 16 = 0.88），选填项只作提示、不参与计分。</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-open="dlg-element">批量补录</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">要素完备率</span>
+              <span class="pill pill-ok ml-auto">0.88</span>
+            </div>
+            <div class="flex items-baseline gap-2"><span class="text-2xl font-semibold tabular-nums text-gray-800">0.88</span><span class="text-[12px] tabular-nums text-muted-foreground">门槛 0.60</span></div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:88%"></div></div>
+            <div class="mt-3 space-y-1.5 text-[13px]">
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">必填 16 项</span><span class="tabular-nums">14 已填</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">选填 9 项</span><span class="tabular-nums">7 已填</span></div>
+              <div class="flex items-center justify-between border-t border-border pt-1.5"><span class="text-muted-foreground">门槛 0.60</span><span class="text-success-700">当前高于门槛，REP 可评</span></div>
+            </div>
+            <div class="alert-bar alert-bar-warn mt-3 !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>若完备率 &lt; 0.60，REP 维度直接记为「不可评」，报告需说明原因。</span></div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">快照预览</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-copy="snap-0042-v6">复制</button>
+            </div>
+            <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">{
+  "snapshot_id": "snap-0042-v6",
+  "template": "vasp@2.1",
+  "env": { "vasp": "6.3.2", "mpi": "oneAPI-2024.2" },
+  "model": { "encut": 520, "kpoints": [6,6,6],
+             "pseudopotential": "PAW-PBE.54",
+             "ediff": 1e-6, "ismear": 0, "sigma": 0.05 },
+  "seed": 20261215,
+  "hardware": { "cpu": 64, "mem_gb": 256, "gpu": "A100" },
+  "command": null,
+  "completeness": 0.88
+}</div>
+            <div class="mt-2 text-[11px] text-muted-foreground">快照以 JSON 冻结，提交后写入复现要素库并绑定复现任务。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">与上次快照差异</span>
+              <span class="pill pill-info ml-auto">3 处</span>
+            </div>
+            <div class="overflow-hidden rounded-lg border border-border">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">字段</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">上次</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">本次</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-2 mono">encut</td><td class="px-3 py-2 tabular-nums">500</td><td class="px-3 py-2 tabular-nums">520</td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-2 mono">kpoints</td><td class="px-3 py-2 mono">4 4 4</td><td class="px-3 py-2 mono">6 6 6</td></tr>
+                  <tr class="border-b border-border bg-warn-50/40 last:border-0"><td class="px-3 py-2 mono">command</td><td class="px-3 py-2 mono">mpirun -np 32 …</td><td class="px-3 py-2 text-muted-foreground">（空）</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="mt-2 text-[11px] text-muted-foreground">参数变更需在复现任务中说明影响，REP 比对将以本次快照为准。</div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="lock" class="size-4"></svg>
+            <span><b>提交后快照冻结</b><br />复现任务绑定该快照版本；后续变更只能生成新快照。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 提交快照 -->
+<div class="dialog" id="dlg-submit" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-submit-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-submit-title">提交复现要素快照</div>
+      <div class="dialog-description"><span class="mono">snap-0042-v6</span> · 提交后冻结，复现任务按该快照执行。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="flex items-center justify-between rounded-lg border border-border bg-gray-25 px-3 py-2 text-[13px]">
+        <span class="text-muted-foreground">要素完备率</span>
+        <span><b class="tabular-nums">0.88</b><span class="pill pill-ok ml-2">高于 0.60</span></span>
+      </div>
+      <div class="space-y-2 text-[13px]">
+        <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>执行命令为空，复现任务可能无法自动执行</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>硬件规格未填写 GPU 显存，环境比对将记为部分一致</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="info" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>提交后参数变更需新建快照，旧快照保留供历史复现任务使用</span></div>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" />我确认以上要素可支撑独立复现</label>
+      <div class="flex items-start gap-2 rounded-lg border border-border bg-gray-25 p-3 text-[12px] text-muted-foreground">
+        <svg data-icon="lock" class="mt-0.5 size-4 shrink-0"></svg>
+        <span>冻结后快照不可原地修改；如需更正请生成新快照并重做复现任务。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>返回修改</button>
+      <button class="btn btn-primary" data-close data-toast="快照已提交并冻结 snap-0042-v6" data-toast-type="success">提交快照</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 编辑复现要素 -->
+<div class="dialog" id="dlg-element" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-element-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-element-title">编辑复现要素</div>
+      <div class="dialog-description">通用八要素 / 计算参数 · 保存只更新本地草稿，提交快照后才写入复现要素库。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">ENCUT (eV)</div><input class="input mono" value="520" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">k 点</div><input class="input mono" value="6 6 6" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">ISMEAR / SIGMA</div><input class="input mono" value="0 / 0.05" /></div>
+      <div class="space-y-1.5"><div class="label text-[13px]">备注</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="说明参数依据（如与文献一致、收敛性测试结论）"></textarea></div>
+      <div class="text-[11px] text-muted-foreground">保存只更新本地草稿，提交快照后才写入复现要素库。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="要素已更新（草稿）" data-toast-type="success">保存</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

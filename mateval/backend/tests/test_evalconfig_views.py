@@ -16,7 +16,7 @@ class TestIndicatorViews:
         data = resp.json()["data"]
         assert data["all"] >= 1
         assert set(data["by_status"]) <= {"draft", "published", "deprecated"}
-        assert set(data["by_dim"]) <= {"TRU", "GEN", "REL", "REP", "AIU"}
+        assert set(data["by_dim"]) <= {"TRU", "GEN", "REL", "REP", "AIU", "DOC"}
         assert sum(data["by_status"].values()) == data["all"]
         assert sum(data["by_dim"].values()) == data["all"]
 

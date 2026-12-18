@@ -10,7 +10,7 @@
  */
 import { Copy, Download, History, Link2, PackageCheck, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { DataTable, TablePagination } from "@/components/eui/data-table";
@@ -19,10 +19,14 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { MissingProofEdgesPanel } from "@/components/trace/MissingProofEdgesPanel";
+import { ProofSummaryStrip } from "@/components/trace/ProofSummaryStrip";
+import { StructuredProofPanel } from "@/components/trace/StructuredProofPanel";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { apiFileUrl } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { useAnchorCoverage, useCreateAnchor, useProof, useProofs, useVerifyProof } from "@/queries/trace";
+import { useLineageProofs } from "@/queries/lineage";
+import { useAnchorCoverage, useCreateAnchor, useLineageEventSummary, useProof, useProofs, useVerifyProof } from "@/queries/trace";
 import type { ProofItem, ProofTimelineRow } from "@/queries/trace";
 
 const TARGET_OPTIONS = [
@@ -116,6 +120,10 @@ export function TraceProofs() {
   const history = useProofs({ page: historyPage, pageSize: HISTORY_PAGE_SIZE });
   const proof = detail.data;
   const timeline = useMemo(() => proof?.bundle?.timeline ?? [], [proof]);
+  const datasetTarget = targetType === "dataset" ? targetId.trim() : "";
+  const lineage = useLineageProofs({ datasetId: datasetTarget || undefined, page: 1, pageSize: 5, enabled: Boolean(datasetTarget) });
+  const lineageSummary = useLineageEventSummary({ datasetId: datasetTarget || undefined });
+  const latestLineage = lineage.data?.items[0];
 
   const visibleTimeline = useMemo(
     () => (onlyAbnormal ? timeline.filter((row) => !row.anchor_id) : timeline),
@@ -339,10 +347,14 @@ export function TraceProofs() {
     <div className="p-5">
       <PageHeader
         icon={ShieldCheck}
-        title="存证核验"
-        subtitle="溯源认证 / 存证链完整性、锚定批次与签名的一键核验"
+        title="溯源证据链"
+        subtitle="溯源认证 / 数据集存证、Merkle 根与验签记录"
         actions={
           <>
+            <Link to="/trace/self-verify" className="btn btn-outline btn-sm">
+              <ShieldCheck />
+              自助验签
+            </Link>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setHistoryOpen((v) => !v)}>
               <History />
               核验历史
@@ -388,6 +400,14 @@ export function TraceProofs() {
             </button>
           </>
         }
+      />
+
+      <ProofSummaryStrip
+        merkleRoot={latestLineage?.merkle_root}
+        leafCount={latestLineage?.leaf_count}
+        anchorCount={coverage.data?.anchor_count ?? anchors.length}
+        verifyStatus={latestLineage?.verify_status}
+        missingEdges={lineageSummary.data?.missing_proof ?? 0}
       />
 
       <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
@@ -444,6 +464,23 @@ export function TraceProofs() {
           {tamperBusy ? "重算中…" : "查看失败位置"}
         </button>
       </div>
+
+      {datasetTarget && (
+        <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <StructuredProofPanel
+            datasetId={datasetTarget}
+            proofs={lineage.data?.items ?? []}
+            total={lineage.data?.total ?? 0}
+            loading={lineage.isLoading}
+            canVerify={isAdmin || can("mateval:trace")}
+            onRefresh={() => {
+              void lineage.refetch();
+              void lineageSummary.refetch();
+            }}
+          />
+          <MissingProofEdgesPanel datasetId={datasetTarget} />
+        </div>
+      )}
 
       {historyOpen && (
         <div className="mb-4 overflow-hidden rounded-lg border border-border bg-card">

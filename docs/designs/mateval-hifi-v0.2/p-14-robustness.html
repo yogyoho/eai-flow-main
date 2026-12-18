@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>泛化与鲁棒性报告 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-14" data-crumb="干扰矩阵与退化">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="activity" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">泛化与鲁棒性报告</h2>
+            <span class="pill pill-gray">P-14</span>
+            <span class="pill pill-warn">G1208</span>
+            <span class="pill pill-warn">需人工复核</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">AI 合成鉴定 / 鲁棒性 · 模型 <span class="mono">mpformer-base@3.1.0</span> · 测试集 <span class="mono">split-strength-2026Q4-test</span>（已冻结）· 运行 2026-12-14 21:40</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="鲁棒性报告 PDF 已导出（robustness-2026-12-14.pdf）" data-toast-type="success"><svg data-icon="download"></svg>导出报告</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-rerun"><svg data-icon="refresh-cw"></svg>重跑测试</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.912</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">基线 AUC（无扰动）</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="trending-down" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.781</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">最差扰动 AUC · 高斯噪声 σ=0.08</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="activity" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">−14.4%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">最大退化幅度</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="layout-grid" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">21 / 28</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">覆盖组合 · 缺 7 组</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 干扰矩阵 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="table-properties" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">干扰矩阵</span>
+              <span class="text-[11px] text-muted-foreground">行 = 扰动，列 = 指标；灰显为未覆盖组合</span>
+              <span class="flex-1"></span>
+              <span class="inline-flex items-center gap-3 text-[11px] text-muted-foreground">
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-success-500"></span>稳定</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-warn-700"></span>退化</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-error-500"></span>严重</span>
+              </span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">扰动</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">强度</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">AUC</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">F1</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">准确率</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">Δ AUC</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">判定</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">无扰动（基线）</td>
+                    <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.912</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.884</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.879</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">稳定</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">高斯噪声</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">σ=0.02</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.892</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.861</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.855</td>
+                    <td class="px-3 py-2 text-right tabular-nums">−0.020</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">稳定</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">高斯噪声</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">σ=0.08</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-error-700">0.781</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-error-700">0.742</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-error-700">0.734</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">−0.131</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">严重</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">高斯模糊</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">k=5</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-warn-700">0.843</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-warn-700">0.812</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-warn-700">0.806</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">−0.069</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">退化</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">JPEG 压缩</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">q=30</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.874</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.845</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.838</td>
+                    <td class="px-3 py-2 text-right tabular-nums">−0.038</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">稳定</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">亮度偏移</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">+15%</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.901</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.872</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.866</td>
+                    <td class="px-3 py-2 text-right tabular-nums">−0.011</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">稳定</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">随机裁剪</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">10%</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-warn-700">0.838</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-warn-700">0.804</td>
+                    <td class="px-3 py-2 text-right tabular-nums font-semibold text-warn-700">0.798</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">−0.074</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">退化</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap">旋转</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">5°</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.896</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.868</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.861</td>
+                    <td class="px-3 py-2 text-right tabular-nums">−0.016</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">稳定</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-gray-25 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">频域低通滤波</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono text-muted-foreground">cut=0.4</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未覆盖</span></td>
+                  </tr>
+                  <tr class="border-b border-border bg-gray-25 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">对比度拉伸</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono text-muted-foreground">γ=1.8</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-gray-400">—</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">未覆盖</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5"></svg>
+              <span>未覆盖组合灰显并计入「测试覆盖缺口」，结论段自动生成补测建议。</span>
+              <span class="flex-1"></span>
+              <span class="mono">robustness@2026-12-14 · 3 次重复取均值</span>
+            </div>
+          </div>
+
+          <!-- 噪声退化曲线 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-line" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">噪声退化曲线</span>
+              <span class="text-[11px] text-muted-foreground">AUC 随高斯噪声强度 σ 变化</span>
+              <span class="flex-1"></span>
+              <span class="inline-flex items-center gap-3 text-[11px] text-muted-foreground">
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-main-500"></span>mpformer-base@3.1.0</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot bg-warn-700"></span>上一版本 3.0.4</span>
+              </span>
+            </div>
+            <div class="p-4">
+              <svg viewBox="0 0 580 220" class="h-auto w-full" role="img" aria-label="AUC 随高斯噪声强度退化曲线">
+                <!-- 网格 -->
+                <line x1="60" y1="20" x2="550" y2="20" class="stroke-border" stroke-width="1"></line>
+                <line x1="60" y1="50" x2="550" y2="50" class="stroke-border" stroke-width="1"></line>
+                <line x1="60" y1="80" x2="550" y2="80" class="stroke-border" stroke-width="1"></line>
+                <line x1="60" y1="110" x2="550" y2="110" class="stroke-border" stroke-width="1"></line>
+                <line x1="60" y1="140" x2="550" y2="140" class="stroke-border" stroke-width="1"></line>
+                <!-- 坐标轴 -->
+                <line x1="60" y1="170" x2="550" y2="170" class="stroke-gray-400" stroke-width="1"></line>
+                <line x1="60" y1="20" x2="60" y2="170" class="stroke-gray-400" stroke-width="1"></line>
+                <!-- 可用下限 0.80 -->
+                <line x1="60" y1="140" x2="550" y2="140" class="stroke-error-500" stroke-width="1.2" stroke-dasharray="5 4"></line>
+                <text x="548" y="135" text-anchor="end" class="fill-error-700 text-[10.5px]">可用下限 0.80</text>
+                <!-- y 轴刻度 -->
+                <text x="52" y="24" text-anchor="end" class="fill-gray-500 text-[10.5px]">1.00</text>
+                <text x="52" y="54" text-anchor="end" class="fill-gray-500 text-[10.5px]">0.95</text>
+                <text x="52" y="84" text-anchor="end" class="fill-gray-500 text-[10.5px]">0.90</text>
+                <text x="52" y="114" text-anchor="end" class="fill-gray-500 text-[10.5px]">0.85</text>
+                <text x="52" y="144" text-anchor="end" class="fill-gray-500 text-[10.5px]">0.80</text>
+                <text x="52" y="174" text-anchor="end" class="fill-gray-500 text-[10.5px]">0.75</text>
+                <!-- 上一版本 -->
+                <polyline points="60,78.8 182,93.2 304,113 426,138.8 548,162.8" fill="none" class="stroke-warn-700" stroke-width="2" stroke-dasharray="6 4"></polyline>
+                <!-- 当前版本 -->
+                <polyline points="60,72.8 182,84.8 304,103.4 426,127.4 548,151.4" fill="none" class="stroke-main-600" stroke-width="2.4"></polyline>
+                <circle cx="60" cy="72.8" r="3.5" class="fill-main-600"></circle>
+                <circle cx="182" cy="84.8" r="3.5" class="fill-main-600"></circle>
+                <circle cx="304" cy="103.4" r="3.5" class="fill-main-600"></circle>
+                <circle cx="426" cy="127.4" r="3.5" class="fill-main-600"></circle>
+                <circle cx="548" cy="151.4" r="3.5" class="fill-main-600"></circle>
+                <!-- x 轴刻度 -->
+                <text x="60" y="188" text-anchor="middle" class="fill-gray-500 text-[10.5px]">0</text>
+                <text x="182" y="188" text-anchor="middle" class="fill-gray-500 text-[10.5px]">0.02</text>
+                <text x="304" y="188" text-anchor="middle" class="fill-gray-500 text-[10.5px]">0.04</text>
+                <text x="426" y="188" text-anchor="middle" class="fill-gray-500 text-[10.5px]">0.06</text>
+                <text x="548" y="188" text-anchor="middle" class="fill-gray-500 text-[10.5px]">0.08</text>
+                <text x="304" y="208" text-anchor="middle" class="fill-gray-500 text-[11px]">高斯噪声强度 σ</text>
+              </svg>
+              <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
+                <span>σ=0.04 起当前版本开始劣于上一版本，说明对噪声更敏感</span>
+                <span class="flex-1"></span>
+                <span class="mono">退化拐点 σ≈0.035</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">跨来源泛化</span>
+              <span class="pill pill-err ml-auto">来源 C 低于下限</span>
+            </div>
+            <div class="space-y-2">
+              <div class="grid grid-cols-[104px_1fr_44px] items-center gap-2 text-[12px]"><span>来源 A（同源）</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:91%"></div></div><span class="text-right tabular-nums">0.912</span></div>
+              <div class="grid grid-cols-[104px_1fr_44px] items-center gap-2 text-[12px]"><span>来源 B</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:82%"></div></div><span class="text-right tabular-nums">0.824</span></div>
+              <div class="grid grid-cols-[104px_1fr_44px] items-center gap-2 text-[12px]"><span>来源 C</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:75%"></div></div><span class="text-right tabular-nums">0.751</span></div>
+            </div>
+            <div class="alert-bar alert-bar-warn mt-3 !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>来源 C 低于可用下限 0.80，跨来源外推需附适用条件限制。</span></div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">测试覆盖缺口</span>
+              <span class="pill pill-gray ml-auto">7 组</span>
+            </div>
+            <table class="w-full text-[12px]">
+              <tbody>
+                <tr class="border-b border-border">
+                  <td class="py-1.5 pr-2">频域低通 × 3 指标</td>
+                  <td class="py-1.5 text-right"><button class="btn btn-ghost btn-text" data-toast="已加入补测队列：频域低通 × 3 指标" data-toast-type="success">补测</button></td>
+                </tr>
+                <tr class="border-b border-border">
+                  <td class="py-1.5 pr-2">对比度拉伸 × 3 指标</td>
+                  <td class="py-1.5 text-right"><button class="btn btn-ghost btn-text" data-toast="已加入补测队列：对比度拉伸 × 3 指标" data-toast-type="success">补测</button></td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 pr-2">组合扰动（噪声+压缩）</td>
+                  <td class="py-1.5 text-right"><button class="btn btn-ghost btn-text" data-toast="已加入补测队列：组合扰动" data-toast-type="success">补测</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="mt-2 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">补测完成后需重跑本报告，旧报告标记为「覆盖不完整」。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">自动生成结论</span>
+              <span class="pill pill-warn ml-auto">需人工复核</span>
+            </div>
+            <div class="text-[12px] leading-relaxed text-gray-800">模型在无扰动与轻度扰动下保持稳定（AUC ≥ 0.874）；对高斯噪声 σ≥0.06 与随机裁剪敏感，AUC 降至 0.80 以下。跨来源泛化在来源 C 上明显下降（0.751），建议在适用条件中限制「仅用于来源 A/B 同分布场景」，并补充频域滤波与组合扰动测试后再对外声明鲁棒性。</div>
+            <div class="mt-3 space-y-1.5 border-t border-border pt-3 text-[11px]">
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">生成方式</span><span class="mono">rule-template@1.4 + LLM 润色</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">锚点</span><span>指标 AUC-σ / 覆盖缺口表</span></div>
+            </div>
+            <div class="mt-3 flex items-center gap-2 border-t border-border pt-3">
+              <button class="btn btn-outline btn-sm" data-open="dlg-confirm">确认结论</button>
+              <span class="text-[11px] text-muted-foreground">未确认结论不得进入对外报告</span>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>本报告基于已冻结划分 <span class="mono">split-strength-2026Q4-test</span>；划分变更后须重跑，不允许复用旧报告数字。</span></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：重跑测试 -->
+<div class="dialog" id="dlg-rerun" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-rerun-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-rerun-title">重跑鲁棒性测试</div>
+      <div class="dialog-description">将生成新版本报告，旧版本保留。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">模型</div><input class="input mono" value="mpformer-base@3.1.0" readonly /></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">测试集</div><button class="select-trigger w-full"><span class="select-value mono text-[12px]">split-strength-2026Q4-test（已冻结）</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">重复次数</div><input class="input tabular-nums" value="3" inputmode="numeric" /></div>
+      </div>
+      <div class="space-y-1.5"><div class="label text-[13px]">扰动组合</div><input class="input text-[12px]" value="全部已配置扰动 + 3 组缺口补测" readonly /></div>
+      <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>重跑不会修改旧报告；新报告需人工确认结论后才可对外引用。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="测试任务已提交（预计 22 分钟），完成后生成新版本报告" data-toast-type="success">开始重跑</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：确认结论 -->
+<div class="dialog" id="dlg-confirm" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-confirm-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-confirm-title">确认结论</div>
+      <div class="dialog-description">确认后结论进入报告解释段。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>结论段包含 LLM 润色内容，确认前请核对每个数字与矩阵一致。</span></div>
+      <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" class="checkbox mt-0.5 size-3.5" />我已核对 AUC、退化幅度与覆盖缺口数字</label>
+      <div class="space-y-1.5"><div class="label text-[13px]">确认人</div><input class="input" value="陈立" readonly /></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="结论已确认并写入报告（robustness@2026-12-14）" data-toast-type="success">确认</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

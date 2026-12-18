@@ -21,7 +21,8 @@ cp env/.env.example .env
 
 必须填写的变量：
 
-- `JWT_SECRET_KEY` / `AUTH_JWT_SECRET`：与平台 gateway 同值，长度 ≥ 32 字节；
+- `MATEVAL_REQUIRE_SIX_ELEMENTS`：缺省 1，新注册数据集必须填写六要素；仅历史/测试兼容时设 0。
+- 身份与会话验签：`JWT_SECRET_KEY` / `AUTH_JWT_SECRET`，与平台 gateway 同值，长度 ≥ 32 字节；
 - `MATEVAL_INTERNAL_TOKEN`：MatEval 服务通道令牌；
 - `BUSINESS_DB_USER` / `BUSINESS_DB_PASSWORD`：business-db 账号。
 

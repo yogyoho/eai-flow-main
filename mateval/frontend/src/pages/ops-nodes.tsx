@@ -5,7 +5,7 @@
  * POST /api/mateval/ops/nodes           注册节点，初始令牌明文仅返回一次
  * POST /api/mateval/ops/nodes/{id}/token 重签令牌，旧令牌立即失效
  */
-import { Download, Gauge, KeyRound, Network, Plus, Search, X } from "lucide-react";
+import { Activity, Database, Download, FileText, Gauge, KeyRound, LoaderCircle, Network, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,12 +16,13 @@ import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
 import { Pill } from "@/components/eui/pill";
 import { Select } from "@/components/eui/select";
+import { StatCard, StatRow } from "@/components/eui/stat";
 import { TokenDialog } from "@/components/mev/token-dialog";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtDateTime, fmtNum, nodeKindLabel } from "@/lib/format";
 import { useDictItems } from "@/queries/dict";
 import type { NodeItem } from "@/queries/ops";
-import { useCreateNode, useNodes, useNodeStats, useRotateNodeToken } from "@/queries/ops";
+import { useCreateNode, useNodes, useNodeStats, useRotateNodeToken, useUpdateNodeIsolation } from "@/queries/ops";
 
 const PAGE_SIZE = 15;
 
@@ -31,6 +32,107 @@ const STATUS_OPTIONS = [
   { value: "planned", label: "筹建中" },
   { value: "suspended", label: "已暂停" },
 ];
+
+function IsolationDialog({ node, onClose }: { node: NodeItem; onClose: () => void }) {
+  const update = useUpdateNodeIsolation();
+  const [tenantId, setTenantId] = useState(node.tenant_id ?? "");
+  const [domains, setDomains] = useState((node.data_domain_refs ?? []).join(", "));
+  const [rules, setRules] = useState(
+    node.isolation_rules ? JSON.stringify(node.isolation_rules, null, 2) : '{\n  "cross_tenant": "aggregate_only"\n}',
+  );
+  const [review, setReview] = useState(false);
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content" role="dialog" aria-modal="true" aria-labelledby="dlg-node-isolation">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-node-isolation">
+            隔离规则 · {node.node_id}
+          </div>
+          <div className="dialog-description">
+            只展示与审计，不改变现有行级安全执行；复核后才视为已确认。
+          </div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1.5">
+              <span className="label text-[13px]">租户归属</span>
+              <input className="input w-full" value={tenantId} onChange={(event) => setTenantId(event.target.value)} />
+            </label>
+            <label className="space-y-1.5">
+              <span className="label text-[13px]">数据域（逗号分隔）</span>
+              <input className="input w-full" value={domains} onChange={(event) => setDomains(event.target.value)} />
+            </label>
+          </div>
+          <label className="block space-y-1.5">
+            <span className="label text-[13px]">隔离规则（JSON）</span>
+            <textarea
+              className="input eai-thin-scrollbar min-h-[120px] w-full mono text-[11px]"
+              value={rules}
+              onChange={(event) => setRules(event.target.value)}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" className="checkbox size-3.5" checked={review} onChange={(event) => setReview(event.target.checked)} />
+            已完成隔离规则复核
+          </label>
+          <div className="text-[11px] text-muted-foreground">
+            当前复核：
+            {node.access_reviewed_at ? `${fmtDateTime(node.access_reviewed_at)}` : "未复核"}
+          </div>
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            取消
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={update.isPending}
+            onClick={() => {
+              let parsed: Record<string, unknown> = {};
+              if (rules.trim()) {
+                try {
+                  parsed = JSON.parse(rules) as Record<string, unknown>;
+                } catch {
+                  toast.error("隔离规则必须是合法 JSON");
+                  return;
+                }
+              }
+              update.mutate(
+                {
+                  nodeId: node.node_id,
+                  body: {
+                    tenant_id: tenantId.trim() || null,
+                    data_domain_refs: domains
+                      .split(/[,，\s]+/)
+                      .map((item) => item.trim())
+                      .filter(Boolean),
+                    isolation_rules: parsed,
+                    review,
+                  },
+                },
+                {
+                  onSuccess: () => {
+                    toast.success(review ? "隔离规则已保存并复核" : "隔离规则已保存（待复核）");
+                    onClose();
+                  },
+                  onError: (error) => toast.error(error instanceof Error ? error.message : "保存失败"),
+                },
+              );
+            }}
+          >
+            保存
+          </button>
+        </div>
+        <button type="button" className="btn btn-ghost btn-icon-sm absolute top-2 right-2" onClick={onClose} aria-label="关闭">
+          <X />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: (token: string) => void }) {
   const domainDict = useDictItems("domain");
@@ -42,6 +144,8 @@ function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: 
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [agentBaseUrl, setAgentBaseUrl] = useState("");
+  const [tenantId, setTenantId] = useState("");
+  const [dataDomains, setDataDomains] = useState("");
 
   const submit = () => {
     if (!nodeId.trim() || !name.trim()) {
@@ -57,6 +161,11 @@ function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: 
         contact_name: contactName.trim() || undefined,
         contact_email: contactEmail.trim() || undefined,
         agent_base_url: agentBaseUrl.trim() || undefined,
+        tenant_id: tenantId.trim() || undefined,
+        data_domain_refs: dataDomains
+          .split(/[,，\s]+/)
+          .map((item) => item.trim())
+          .filter(Boolean),
       },
       {
         onSuccess: (data) => {
@@ -97,6 +206,16 @@ function CreateNodeDialog({ onClose, onToken }: { onClose: () => void; onToken: 
           <div className="space-y-1.5">
             <div className="label text-[13px]">名称</div>
             <input className="input w-full" placeholder="如 东部合金节点" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">租户归属</div>
+              <input className="input w-full" placeholder="如 材料中心" value={tenantId} onChange={(e) => setTenantId(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="label text-[13px]">数据域（逗号分隔）</div>
+              <input className="input w-full" placeholder="steel, fiber" value={dataDomains} onChange={(e) => setDataDomains(e.target.value)} />
+            </div>
           </div>
           <div className="space-y-1.5">
             <div className="label text-[13px]">类型</div>
@@ -187,6 +306,7 @@ export function OpsNodes() {
   const [appliedKeyword, setAppliedKeyword] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [tokenInfo, setTokenInfo] = useState<{ title: string; token: string } | null>(null);
+  const [isolationTarget, setIsolationTarget] = useState<NodeItem | null>(null);
   const query = useNodes({
     page,
     pageSize: PAGE_SIZE,
@@ -225,6 +345,38 @@ export function OpsNodes() {
       ),
     },
     { key: "kind", header: "类型", render: (row) => <Pill tone="gray">{nodeKindLabel(row.kind)}</Pill> },
+    {
+      key: "tenant",
+      header: "租户归属",
+      render: (row) => (row.tenant_id ? <span className="text-[12px]">{row.tenant_id}</span> : <span className="text-muted-foreground">—</span>),
+    },
+    {
+      key: "data_domains",
+      header: "数据域",
+      className: "px-3 py-2 align-middle whitespace-normal",
+      render: (row) =>
+        (row.data_domain_refs ?? []).length === 0 ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <div className="flex max-w-[180px] flex-wrap gap-1">
+            {(row.data_domain_refs ?? []).map((item) => (
+              <Pill key={item} tone="gray">
+                {item}
+              </Pill>
+            ))}
+          </div>
+        ),
+    },
+    {
+      key: "isolation",
+      header: "权限隔离",
+      render: (row) =>
+        row.access_reviewed_at ? (
+          <Pill tone="info">已复核 · 只展示</Pill>
+        ) : (
+          <Pill tone="warn">待复核</Pill>
+        ),
+    },
     {
       key: "domains",
       header: "领域",
@@ -327,6 +479,14 @@ export function OpsNodes() {
           <button
             type="button"
             className="btn btn-ghost btn-text"
+            onClick={() => setIsolationTarget(row)}
+          >
+            <ShieldCheck className="size-3.5" />
+            隔离
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-text"
             disabled={rotate.isPending}
             onClick={() => {
               if (!window.confirm(`重签节点 ${row.node_id} 的令牌？旧令牌将立即失效。`)) return;
@@ -370,30 +530,26 @@ export function OpsNodes() {
         }
       />
 
-      <div className="mb-4 overflow-hidden rounded-lg border border-border bg-card">
-        <div className="grid grid-cols-2 divide-x divide-border lg:grid-cols-5">
-          <div className="px-3.5 py-2.5">
-            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(stats.data?.all ?? total)}</div>
-            <div className="text-[11px] text-muted-foreground">接入节点</div>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(planned)}</div>
-            <div className="text-[11px] text-muted-foreground">筹建中</div>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(stats.data?.datasets ?? 0)}</div>
-            <div className="text-[11px] text-muted-foreground">已接入数据集</div>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <div className="text-lg font-bold leading-tight tabular-nums">{fmtNum(stats.data?.published_reports ?? 0)}</div>
-            <div className="text-[11px] text-muted-foreground">生效报告</div>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <div className={`text-lg font-bold leading-tight tabular-nums ${stale > 0 ? "text-error-700" : ""}`}>{fmtNum(stale)}</div>
-            <div className="text-[11px] text-muted-foreground">24 小时无上报</div>
-          </div>
-        </div>
+      <div className="alert-bar alert-bar-info mb-4">
+        <ShieldCheck className="size-4" />
+        <span>
+          <b>权限隔离</b>：租户 / 数据域归属在接入登记时确定，变更需复核并重签令牌；新隔离字段当前只展示与审计，
+          不改变现有行级安全执行。历史节点未填写时显示“待复核”。
+        </span>
       </div>
+
+      <StatRow>
+        <StatCard icon={Network} tone="main" label="接入节点" value={fmtNum(stats.data?.all ?? total)} />
+        <StatCard icon={LoaderCircle} tone="warn" label="筹建中" value={fmtNum(planned)} />
+        <StatCard icon={Database} tone="info" label="已接入数据集" value={fmtNum(stats.data?.datasets ?? 0)} />
+        <StatCard icon={FileText} tone="ok" label="生效报告" value={fmtNum(stats.data?.published_reports ?? 0)} />
+        <StatCard
+          icon={Activity}
+          tone={stale > 0 ? "err" : "gray"}
+          label="24 小时无上报"
+          value={fmtNum(stale)}
+        />
+      </StatRow>
 
       <div className="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -487,6 +643,7 @@ export function OpsNodes() {
         />
       )}
       {tokenInfo && <TokenDialog title={tokenInfo.title} token={tokenInfo.token} onClose={() => setTokenInfo(null)} />}
+      {isolationTarget && <IsolationDialog node={isolationTarget} onClose={() => setIsolationTarget(null)} />}
     </div>
   );
 }

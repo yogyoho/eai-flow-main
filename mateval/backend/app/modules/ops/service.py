@@ -966,6 +966,9 @@ async def create_node(session: AsyncSession, ctx: RequestContext, req: Any) -> d
         contact_name=req.contact_name,
         contact_email=req.contact_email,
         agent_base_url=req.agent_base_url,
+        tenant_id=req.tenant_id,
+        data_domain_refs=req.data_domain_refs or None,
+        isolation_rules=req.isolation_rules or None,
         agent_token_hash=token_hash,
         registered_at=now,
         updated_at=now,
@@ -1059,6 +1062,36 @@ async def node_dashboard(session: AsyncSession, request: Any, ctx: RequestContex
         "grades": {"distribution": grade_distribution, "total": sum(grade_distribution.values())},
         "tasks_last_30d": {"total": sum(tasks_by_status.values()), "by_status": tasks_by_status},
     }
+
+
+async def update_node_isolation(session: AsyncSession, ctx: RequestContext, node_id: str, req: Any) -> dict[str, Any]:
+    """P-30 更新节点隔离规则：只记录展示字段与复核人，不改变现有 RLS。"""
+    row = await session.get(MevNodeRegistry, node_id)
+    if row is None:
+        raise biz(MODULE_OPS, 404, 6, "节点不存在", [{"field": "node_id", "value": node_id}])
+    now = _now()
+    row.tenant_id = req.tenant_id
+    row.data_domain_refs = req.data_domain_refs or None
+    row.isolation_rules = req.isolation_rules or None
+    row.updated_at = now
+    if req.review:
+        row.access_reviewed_at = now
+        row.access_reviewed_by = _uuid(ctx.user_id)
+    await audit.record(
+        session,
+        action="ops.node.isolation",
+        target_type="node_registry",
+        target_id=node_id,
+        detail={
+            "tenant_id": req.tenant_id,
+            "data_domain_refs": req.data_domain_refs,
+            "reviewed": bool(req.review),
+        },
+    )
+    await session.commit()
+    data = dump(row)
+    data.pop("agent_token_hash", None)
+    return data
 
 
 async def rotate_node_token(session: AsyncSession, ctx: RequestContext, node_id: str) -> dict[str, Any]:

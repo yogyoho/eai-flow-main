@@ -1,5 +1,7 @@
-"""AIU-03 标注质量：卡片口径、来源形态兼容与算子接线（详细设计 §7.6）。
+"""标注质量：卡片口径、来源形态兼容与算子接线（详细设计 §7.6）。
 
+2026.12.3 口径下该卡为 AIU-02（旧字典 2026.12.1/2026.12.2 中是 AIU-03，算子不变）；
+分发按 operator_id（aiu-annotation-quality），历史卡按旧算子绑定复算。
 指标卡公式是「一致样本 ÷ 抽检样本」；来源可能只给准确率/F1，因此算子的证据顺序是
 计数一致率 → 准确率与 F1 加权 → 单项可评（披露缺项）→ 全缺 N/A。
 判不了就给 N/A，不拿 0/1 分冒充。
@@ -60,7 +62,7 @@ def _report_audit(client, ds: dict, payload: dict, ref: str | None = None) -> di
     )
 
 
-def _run_operator(dataset_id: str, fingerprint: str, indicator: str = "AIU-03"):
+def _run_operator(dataset_id: str, fingerprint: str, indicator: str = "AIU-02"):
     import asyncio
 
     from app.db.engine import new_session
@@ -74,9 +76,8 @@ def _run_operator(dataset_id: str, fingerprint: str, indicator: str = "AIU-03"):
                 "dict_ver": "test",
                 "dataset": {},
             }
-            return await operators.run_operator(
-                session, ctx, SimpleNamespace(indicator_id=indicator, version="0.9.4"), {}
-            )
+            card = SimpleNamespace(indicator_id=indicator, version="1.1.0", operator_id="aiu-annotation-quality")
+            return await operators.run_operator(session, ctx, card, {})
 
     return asyncio.run(_run())
 

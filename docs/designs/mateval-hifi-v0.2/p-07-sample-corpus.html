@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对照样本库管理 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-07" data-crumb="样本构成与许可">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="library" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">对照样本库管理</h2>
+            <span class="pill pill-gray">P-07</span>
+            <span class="pill pill-warn">G1201</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">AI 合成鉴定 / 样本库 <span class="mono">corpus-sem-2026Q4</span> · 18,422 条 · 四类样本构成 + 对照属性 / 许可状态筛选</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-open="dlg-import"><svg data-icon="upload"></svg>批量导入</button>
+          <button class="btn btn-primary btn-sm" data-toast="原型：新建单条样本并逐项登记类别、许可与指纹" data-toast-type="info"><svg data-icon="plus"></svg>新建样本</button>
+        </div>
+      </div>
+
+      <!-- 统计条：四类样本 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="badge-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">8,000</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">真实样本 · 43.4%</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="bot" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">6,200</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">AI 生成样本 · 33.7%</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="sparkles" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3,100</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">局部合成样本 · 16.8%</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="wrench" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">1,122</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">常规处理 / 增强 · 6.1%</div></div></div>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">模态：</span>
+          <button class="select-trigger w-[110px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">来源：</span>
+          <button class="select-trigger w-[150px]"><span class="select-value text-[13px]">全部来源</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">批次：</span>
+          <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">许可：</span>
+          <button class="select-trigger w-[140px]"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">属性：</span>
+          <button class="select-trigger w-[130px]" data-toast="属性筛选：对照空白 1,122 条（不改变四类样本构成）" data-toast-type="info"><span class="select-value text-[13px]">全部</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[150px]" data-toast="状态筛选：受限禁入 1,280 条，其中例外已批 40 条" data-toast-type="info"><span class="select-value text-[13px]">全部（禁入 1,280）</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[220px]" placeholder="样本 ID / 指纹 / 关键词" />
+          <button class="btn btn-primary h-8"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8">重置</button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">四类样本构成互斥且合计 18,422 条；「对照空白」为用途属性（1,122 条），「受限禁入」为许可状态（1,280 条，例外已批 40 条），均以筛选叠加而不重复计入构成。</span>
+          <div class="ml-auto flex items-center gap-2">
+            <button class="btn btn-outline btn-sm" data-toast="指纹查重完成：18,422 条中发现 12 组疑似重复，待人工确认" data-toast-type="warning"><svg data-icon="copy"></svg>指纹查重</button>
+            <button class="btn btn-outline btn-sm" data-toast="已导出当前筛选结果（CSV），保留来源与许可声明" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 样本构成 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">样本构成</span>
+              <span class="text-[11px] text-muted-foreground">四类构成（互斥）/ 按模态 / 按许可 / 按批次；对照空白与受限禁入在筛选区作属性与状态</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">18,422 条</span>
+            </div>
+            <div class="p-4">
+              <div class="flex h-3.5 overflow-hidden rounded-full bg-muted">
+                <div class="h-full bg-success-500" style="width:43.4%"></div>
+                <div class="h-full bg-error-500" style="width:33.7%"></div>
+                <div class="h-full bg-warn-700" style="width:16.8%"></div>
+                <div class="h-full bg-gray-400" style="width:6.1%"></div>
+              </div>
+              <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-success-500"></span>真实 8,000</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-error-500"></span>AI 生成 6,200</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-warn-700"></span>局部合成 3,100</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot bg-gray-400"></span>常规处理 / 增强 1,122</span>
+              </div>
+
+              <div class="mt-4 grid gap-4 border-t border-border pt-4 md:grid-cols-3">
+                <div>
+                  <div class="mb-2 text-[11px] text-muted-foreground">按模态</div>
+                  <div class="space-y-2">
+                    <div class="grid grid-cols-[40px_1fr_46px] items-center gap-2 text-[13px]"><span>图像</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:52%"></div></div><span class="text-right tabular-nums">9,580</span></div>
+                    <div class="grid grid-cols-[40px_1fr_46px] items-center gap-2 text-[13px]"><span>表格</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:31%"></div></div><span class="text-right tabular-nums">5,710</span></div>
+                    <div class="grid grid-cols-[40px_1fr_46px] items-center gap-2 text-[13px]"><span>文本</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:17%"></div></div><span class="text-right tabular-nums">3,132</span></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="mb-2 text-[11px] text-muted-foreground">按许可</div>
+                  <div class="space-y-2">
+                    <div class="grid grid-cols-[64px_1fr_46px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">open</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:61%"></div></div><span class="text-right tabular-nums">11,240</span></div>
+                    <div class="grid grid-cols-[64px_1fr_46px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">internal</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:32%"></div></div><span class="text-right tabular-nums">5,902</span></div>
+                    <div class="grid grid-cols-[64px_1fr_46px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">restricted</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:7%"></div></div><span class="text-right tabular-nums">1,280</span></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="mb-2 text-[11px] text-muted-foreground">按批次</div>
+                  <div class="space-y-2">
+                    <div class="grid grid-cols-[62px_1fr_46px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">2026Q3</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-gray-400" style="width:44%"></div></div><span class="text-right tabular-nums">8,102</span></div>
+                    <div class="grid grid-cols-[62px_1fr_46px] items-center gap-2 text-[13px]"><span class="mono text-[12px]">2026Q4</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:56%"></div></div><span class="text-right tabular-nums">10,320</span></div>
+                  </div>
+                  <div class="mt-2 text-[11px] text-muted-foreground">Q4 为本轮鉴定的主批次。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 样本清单 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <div class="text-[13px] font-semibold">样本清单</div>
+              <span class="text-[12px] text-muted-foreground">共 18,422 条 · 显示前 7 条</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">已入训练集不可勾选</span>
+              <button class="btn btn-outline btn-sm" data-toast="已勾选 2 条 open 样本，加入鉴定选择器" data-toast-type="success">批量加入选择器</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="w-9 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"><input type="checkbox" aria-label="全选" class="checkbox size-3.5" /></th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">样本 ID</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">模态</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">类别</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">属性</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">来源</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">批次</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">许可</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">指纹</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">训练集</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择 img-TEM-000219" class="checkbox size-3.5" checked /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">img-TEM-000219</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">图像</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">真实</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">实验室采集</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q4</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">open</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">4c1e…8a09</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">未入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="p-10-anomaly-heatmap.html">热图</button><button class="btn btn-ghost btn-text" data-toast="原型：打开样本详情与区域明细" data-toast-type="info">详情</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择 img-TEM-000220" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">img-TEM-000220</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">图像</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">AI 生成</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">生成模型 g-2.1</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q4</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">open</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">9b77…1c42</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">已入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="p-10-anomaly-heatmap.html">热图</button><button class="btn btn-ghost btn-text" data-toast="原型：打开样本详情与区域明细" data-toast-type="info">详情</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="internal-only 样本不可勾选" class="checkbox size-3.5" disabled /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">img-SEM-000118</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">图像</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">真实</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">合作单位</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q3</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">internal-only</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2d80…4a71</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">禁入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="internal-only：选择器中灰显，导出需审批并打水印" data-toast-type="warning">许可</button><button class="btn btn-ghost btn-text" data-open="dlg-license">规则</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="restricted 样本禁止勾选" class="checkbox size-3.5" disabled /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">img-XRD-000902</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">图像</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">真实</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">外部采购</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q3</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">restricted</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">a3f6…0e18</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">禁入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="restricted：仅可在鉴定对照侧只读引用，禁止进入任何集合" data-toast-type="warning">许可</button><button class="btn btn-ghost btn-text" data-open="dlg-license">规则</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择 tab-STR-011402" class="checkbox size-3.5" checked /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">tab-STR-011402</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">表格</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">局部合成</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">局部合成 pipeline</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q4</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">open</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">71ab…0c53</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">已入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-go="p-10-anomaly-heatmap.html">热图</button><button class="btn btn-ghost btn-text" data-toast="原型：打开样本详情与区域明细" data-toast-type="info">详情</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择 tab-STR-011403" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">tab-STR-011403</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">表格</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">AI 生成</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">生成模型 t-1.4</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q4</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">internal-only</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">bb41…7d2e</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">禁入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="internal-only：选择器中灰显，导出需审批并打水印" data-toast-type="warning">许可</button><button class="btn btn-ghost btn-text" data-open="dlg-license">规则</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle"><input type="checkbox" aria-label="选择 txt-RPT-000341" class="checkbox size-3.5" /></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">txt-RPT-000341</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">文本</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">常规处理 / 增强</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">对照空白</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">文献抽取</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2026Q4</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">open</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">0e18…9f2c</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">未入</span></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="原型：打开样本详情与区域明细" data-toast-type="info">详情</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 18,422 条</span>
+              <span class="flex-1"></span>
+              <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+              <span class="tabular-nums">第 1 / 2,303 页</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">许可管控规则</span>
+              <span class="pill pill-warn ml-auto">硬约束</span>
+            </div>
+            <div class="space-y-2.5 text-[13px]">
+              <div class="flex items-start gap-2"><svg data-icon="ban" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span><b>restricted</b><span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">禁止进入任何训练 / 校准 / 测试集，仅可在鉴定的对照侧只读引用。</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span><b>internal-only</b><span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">选择器中灰显不可勾选；导出需审批并打水印。</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span><b>open</b><span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">可自由进入划分，导出保留来源与许可声明。</span></span></div>
+            </div>
+            <div class="mt-3 flex items-center justify-between border-t border-border pt-3 text-[12px]"><span class="text-muted-foreground">受限样本合计</span><span class="tabular-nums">1,280</span></div>
+            <div class="mt-1.5 flex items-center justify-between text-[12px]"><span class="text-muted-foreground">其中已申请例外</span><span class="tabular-nums">40</span></div>
+            <div class="mt-1.5 flex items-center justify-between text-[12px]"><span class="text-muted-foreground">禁入训练集</span><span class="pill pill-err">1,280</span></div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">来源集中度</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">防单一来源偏置</span>
+            </div>
+            <div class="space-y-2">
+              <div class="grid grid-cols-[64px_1fr_38px] items-center gap-2 text-[13px]"><span>实验室 A</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:38%"></div></div><span class="text-right tabular-nums">38%</span></div>
+              <div class="grid grid-cols-[64px_1fr_38px] items-center gap-2 text-[13px]"><span>生成模型</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-error-500" style="width:34%"></div></div><span class="text-right tabular-nums">34%</span></div>
+              <div class="grid grid-cols-[64px_1fr_38px] items-center gap-2 text-[13px]"><span>公开数据</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:19%"></div></div><span class="text-right tabular-nums">19%</span></div>
+              <div class="grid grid-cols-[64px_1fr_38px] items-center gap-2 text-[13px]"><span>其他</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-gray-400" style="width:9%"></div></div><span class="text-right tabular-nums">9%</span></div>
+            </div>
+            <div class="alert-bar alert-bar-warn mt-3 !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>单一来源超过 40% 时，鉴定结论需附加来源偏置说明。</span></div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">重复指纹</span>
+              <span class="pill pill-warn ml-auto">12 组</span>
+            </div>
+            <div class="space-y-2 text-[12px]">
+              <div class="flex items-center gap-2"><span class="mono w-9 shrink-0 text-gray-500">g-01</span><span class="min-w-0 flex-1 truncate mono">img-TEM-000219 / 000231</span><button class="btn btn-ghost btn-text" data-toast="原型：打开重复样本合并向导" data-toast-type="info">合并</button></div>
+              <div class="flex items-center gap-2"><span class="mono w-9 shrink-0 text-gray-500">g-02</span><span class="min-w-0 flex-1 truncate mono">tab-STR-011402 / 011409</span><button class="btn btn-ghost btn-text" data-toast="原型：打开重复样本合并向导" data-toast-type="info">合并</button></div>
+              <div class="flex items-center gap-2"><span class="mono w-9 shrink-0 text-gray-500">g-03</span><span class="min-w-0 flex-1 truncate mono">txt-RPT-000341 / 000355</span><button class="btn btn-ghost btn-text" data-toast="原型：打开重复样本合并向导" data-toast-type="info">合并</button></div>
+            </div>
+            <div class="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">指纹重复样本只能保留一条参与划分，避免泄漏污染。</div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>受限样本合计 1,280 条，其中 40 条已获批例外；例外仅在本次鉴定有效，不改变原始许可。</span></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：批量导入 -->
+<div class="dialog" id="dlg-import" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-import-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-import-title">批量导入样本</div>
+      <div class="dialog-description">支持 CSV / 清单 JSON，导入即校验许可与指纹；逐行回报拒绝原因。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">目标样本库</div><input class="input mono" value="corpus-sem-2026Q4" readonly /></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">导入模式</div><button class="select-trigger w-full"><span class="select-value text-[13px]">追加</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">默认许可</div><button class="select-trigger w-full"><span class="select-value text-[13px]">open</span><svg data-icon="chevron-down"></svg></button></div>
+      </div>
+      <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-8 text-center hover:border-main-400">
+        <svg data-icon="upload" class="size-6 text-gray-500"></svg>
+        <span class="text-[13px] text-muted-foreground">拖拽文件到此处，或点击选择</span>
+        <span class="text-[11px] text-gray-500">单次 ≤ 5,000 行 · 单文件 ≤ 50 MB</span>
+      </label>
+      <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>许可为 internal-only / restricted 的样本导入后自动标记「禁入训练集」，不参与后续划分。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="导入任务已提交（示例 1,200 行），完成后逐行回报校验结果" data-toast-type="success">开始导入</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：许可规则 -->
+<div class="dialog" id="dlg-license" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-license-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-license-title">许可等级与禁入规则</div>
+      <div class="dialog-description">许可由数据提供方登记，鉴定与划分只能收紧，不能放宽。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>open</dt><dd>可进入训练 / 校准 / 测试集；导出保留来源与许可声明。</dd>
+        <dt>internal-only</dt><dd>选择器灰显；确需使用时须审批，导出打水印并限定域内。</dd>
+        <dt>restricted</dt><dd>禁止进入任何集合；仅可在鉴定对照侧只读引用。</dd>
+        <dt>例外</dt><dd>1,280 条受限样本中 40 条已获批例外，按批次与用途逐条登记。</dd>
+      </dl>
+      <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>放宽许可需要数据提供方与合规双签；原型仅演示，不写入真实审批流。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="许可规则说明已复制到剪贴板" data-toast-type="success"><svg data-icon="copy"></svg>复制规则</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

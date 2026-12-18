@@ -34,7 +34,7 @@ import type { IndicatorCardItem } from "@/queries/evalconfig";
 
 const PAGE_SIZE = 20;
 
-const DIMS = ["TRU", "GEN", "REL", "REP", "AIU"];
+const DIMS = ["TRU", "GEN", "REL", "REP", "AIU", "DOC"];
 
 const STATUS_OPTIONS = [
   { value: "", label: "全部状态" },

@@ -32,6 +32,8 @@ class MevEvalTask(Base):
     weight_profile_id = sa.Column(sa.Text, nullable=False)
     weight_profile_version = sa.Column(sa.Text, nullable=False)
     dict_ver = sa.Column(sa.Text, sa.ForeignKey("mev_dict_release.dict_ver"), nullable=False)
+    sampling_plan_id = sa.Column(sa.Text)  # P-20：任务锁定的抽样方案；历史任务 NULL
+    sampling_plan_version = sa.Column(sa.Text)
     priority = sa.Column(sa.Text, nullable=False, server_default="normal")
     status = sa.Column(sa.Text, nullable=False, server_default="pending")
     stage = sa.Column(sa.Text)
@@ -194,6 +196,13 @@ class MevEvalReport(Base):
     coverage = sa.Column(sa.Numeric(4, 3), nullable=False)  # 权重覆盖率
     grade = sa.Column(sa.Text, nullable=False)
     limited = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    key_downgrade = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    doc_score = sa.Column(sa.Numeric(6, 4))  # P-18：DOC 报告级门槛维度；NULL=不可判定
+    sampling_plan_id = sa.Column(sa.Text)  # P-20：任务锁定并执行的抽样方案；历史报告/NULL
+    sampling_plan_version = sa.Column(sa.Text)
+    sampling_run_id = sa.Column(sa.Text)
+    sample_size = sa.Column(sa.Integer)
+    sampling_coverage = sa.Column(sa.JSON)  # {snapshot_id, strata_summary, key_item_results}
     dim_scores = sa.Column(sa.JSON, nullable=False)
     gate_hits = sa.Column(sa.JSON, nullable=False, default=list)
     blocked = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
@@ -212,6 +221,16 @@ class MevEvalReport(Base):
     superseded_by = sa.Column(sa.Text, sa.ForeignKey("mev_eval_report.report_id"))
     proof_seq = sa.Column(sa.BigInteger)
     created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+    # PATCH P0：双层判定与标准条款/特征贡献（历史报告留空）
+    file_integrity = sa.Column(sa.Text)
+    integrity_verdict = sa.Column(sa.Text)
+    authenticity_verdict = sa.Column(sa.Text)
+    evidence_sufficiency = sa.Column(sa.Text)
+    content_consistency = sa.Column(sa.Text)
+    applicability = sa.Column(sa.JSON)
+    clause_refs = sa.Column(sa.JSON)
+    feature_contribution = sa.Column(sa.JSON)
+    llm_report_uri = sa.Column(sa.Text)
 
     __table_args__ = (
         sa.UniqueConstraint("task_id", name="uk_report_task"),
@@ -234,6 +253,31 @@ class MevEvalReport(Base):
         ),
         sa.CheckConstraint("status <> 'superseded' OR superseded_by IS NOT NULL", name="ck_report_superseded"),
         sa.CheckConstraint("superseded_by IS NULL OR superseded_by <> report_id", name="ck_report_no_self"),
+        sa.CheckConstraint(
+            "file_integrity IS NULL OR file_integrity IN ('pass','fail','na')",
+            name="ck_report_file_integrity",
+        ),
+        sa.CheckConstraint(
+            "integrity_verdict IS NULL OR integrity_verdict IN ('pass','fail','na')",
+            name="ck_report_integrity",
+        ),
+        sa.CheckConstraint(
+            "authenticity_verdict IS NULL OR authenticity_verdict IN ('pass','fail','na')",
+            name="ck_report_authenticity",
+        ),
+        sa.CheckConstraint(
+            "integrity_verdict IS NULL OR integrity_verdict = 'pass' OR authenticity_verdict IS NULL "
+            "OR authenticity_verdict = 'na'",
+            name="ck_report_authenticity_gate",
+        ),
+        sa.CheckConstraint(
+            "evidence_sufficiency IS NULL OR evidence_sufficiency IN ('full','partial','lacking','na')",
+            name="ck_report_evidence_sufficiency",
+        ),
+        sa.CheckConstraint(
+            "content_consistency IS NULL OR content_consistency IN ('consistent','partial','inconsistent','na')",
+            name="ck_report_content_consistency",
+        ),
         sa.Index("idx_report_dataset", "dataset_id", sa.text("published_at DESC")),
         sa.Index(
             "idx_report_grade",
@@ -249,6 +293,52 @@ class MevEvalReport(Base):
             sqlite_where=sa.text("superseded_by IS NULL AND status = 'published'"),
             postgresql_where=sa.text("superseded_by IS NULL AND status = 'published'"),
         ),
+    )
+
+
+class MevRecordResult(Base):
+    """P-17 记录级结果（只追加；异常清单由 verdict != pass 派生）。"""
+
+    __tablename__ = "mev_record_result"
+
+    record_result_id = sa.Column(sa.Text, primary_key=True)
+    task_id = sa.Column(sa.Text, sa.ForeignKey("mev_eval_task.task_id"), nullable=False)
+    dataset_id = sa.Column(sa.Text, sa.ForeignKey("mev_dataset.dataset_id"), nullable=False)
+    indicator_id = sa.Column(sa.Text, nullable=False)
+    indicator_version = sa.Column(sa.Text, nullable=False)
+    record_key = sa.Column(sa.Text, nullable=False)
+    field_path = sa.Column(sa.Text, nullable=False, server_default="")
+    observed = sa.Column(sa.JSON)
+    expected = sa.Column(sa.JSON)
+    score = sa.Column(sa.Numeric(6, 4))
+    verdict = sa.Column(sa.Text, nullable=False)
+    rule_id = sa.Column(sa.Text)
+    rule_version = sa.Column(sa.Text)
+    evidence_uri = sa.Column(sa.Text)
+    evidence_fingerprint = sa.Column(sa.Text)
+    include_in_denominator = sa.Column(sa.Boolean, nullable=False, server_default=sa.true())
+    key_downgrade = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    source = sa.Column(sa.Text, nullable=False, server_default="pipeline")
+    computed_at = sa.Column(sa.DateTime(timezone=True), nullable=False)
+    created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (
+        sa.UniqueConstraint("task_id", "indicator_id", "record_key", "field_path", name="uk_record_result"),
+        sa.CheckConstraint(
+            "verdict IN ('pass','abnormal','key_missing','insufficient')",
+            name="ck_record_verdict",
+        ),
+        sa.CheckConstraint(
+            "verdict <> 'insufficient' OR include_in_denominator = false",
+            name="ck_record_insufficient",
+        ),
+        sa.CheckConstraint(
+            "key_downgrade = false OR verdict = 'key_missing'",
+            name="ck_record_downgrade",
+        ),
+        sa.CheckConstraint("source IN ('pipeline','manual')", name="ck_record_source"),
+        sa.Index("idx_record_task_indicator", "task_id", "indicator_id", "verdict"),
+        sa.Index("idx_record_task_key", "task_id", "indicator_id", "record_key"),
     )
 
 
@@ -290,4 +380,53 @@ class MevReviewTask(Base):
             sqlite_where=sa.text("status IN ('pending','assigned')"),
             postgresql_where=sa.text("status IN ('pending','assigned')"),
         ),
+    )
+
+
+class MevReportFeatureAttr(Base):
+    """P-28 报告特征贡献（append-only）：SHAP / 置换重要性。"""
+
+    __tablename__ = "mev_report_feature_attr"
+
+    id = sa.Column(sa.BigInteger().with_variant(sa.Integer, "sqlite"), primary_key=True, autoincrement=True)
+    report_id = sa.Column(sa.Text, sa.ForeignKey("mev_eval_report.report_id"), nullable=False)
+    feature = sa.Column(sa.Text, nullable=False)
+    indicator_id = sa.Column(sa.Text)
+    contribution = sa.Column(sa.Numeric(10, 6))
+    direction = sa.Column(sa.Text, nullable=False, server_default="na")
+    method = sa.Column(sa.Text, nullable=False, server_default="shap")
+    rank = sa.Column(sa.Integer)
+    note = sa.Column(sa.Text)
+    created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (
+        sa.UniqueConstraint("report_id", "feature", "method", name="uk_feature_attr"),
+        sa.CheckConstraint("direction IN ('positive','negative','na')", name="ck_feature_attr_direction"),
+        sa.CheckConstraint("method IN ('shap','permutation')", name="ck_feature_attr_method"),
+        sa.Index("idx_feature_attr_report", "report_id", "rank"),
+    )
+
+
+class MevReportLlmSection(Base):
+    """P-28 LLM 报告段落（append-only 版本）：每条结论必须挂锚点。"""
+
+    __tablename__ = "mev_report_llm_section"
+
+    id = sa.Column(sa.BigInteger().with_variant(sa.Integer, "sqlite"), primary_key=True, autoincrement=True)
+    report_id = sa.Column(sa.Text, sa.ForeignKey("mev_eval_report.report_id"), nullable=False)
+    section_no = sa.Column(sa.Integer, nullable=False)
+    version_no = sa.Column(sa.Integer, nullable=False, server_default=sa.text("1"))
+    title = sa.Column(sa.Text)
+    text = sa.Column(sa.Text, nullable=False)
+    anchors = sa.Column(sa.JSON, nullable=False, default=list)
+    has_anchor = sa.Column(sa.Boolean, nullable=False, server_default=sa.false())
+    edited_by = sa.Column(sa.Uuid)
+    edit_note = sa.Column(sa.Text)
+    created_at = sa.Column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+    __table_args__ = (
+        sa.UniqueConstraint("report_id", "section_no", "version_no", name="uk_llm_section_version"),
+        sa.CheckConstraint("section_no >= 1", name="ck_llm_section_no"),
+        sa.CheckConstraint("version_no >= 1", name="ck_llm_section_version"),
+        sa.Index("idx_llm_section_report", "report_id", "section_no", sa.text("version_no DESC")),
     )

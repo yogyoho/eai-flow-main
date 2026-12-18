@@ -158,6 +158,7 @@ export interface LineageEventItem {
   edge_id?: string;
   dataset_id?: string;
   event_type?: string;
+  sub_type?: string | null;
   from_ref?: string;
   to_ref?: string;
   operator?: string;

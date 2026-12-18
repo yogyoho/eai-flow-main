@@ -42,6 +42,10 @@ const TONE_COLORS: Record<string, { border: string; bg: string; icon: string }> 
 
 const EVENT_LABELS: Record<string, string> = {
   collect: "采集 collect",
+  extract: "提取 extract",
+  clean: "清洗 clean",
+  crop: "裁剪 crop",
+  denoise: "去噪 denoise",
   parse: "解析 parse",
   transform: "转换 transform",
   annotate: "标注 annotate",

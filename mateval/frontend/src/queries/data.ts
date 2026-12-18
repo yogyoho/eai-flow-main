@@ -7,7 +7,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { API_BASE, apiGet, apiPost, type PageData } from "@/lib/api";
+import { API_BASE, apiGet, apiPost, apiPostForm, type PageData } from "@/lib/api";
 
 export type SnapshotModality = "text" | "image" | "tabular" | "mixed";
 
@@ -63,6 +63,41 @@ export function useCreateSnapshot() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: SnapshotUploadBody) => apiPost<SnapshotItem>(`${API_BASE}/data/snapshots`, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["data-snapshots"] });
+    },
+  });
+}
+
+/** DOC 生产端 P2：上传说明文档（docx/pdf）→ 解析为 document_parse 并随快照落库。 */
+export interface DocParseDisclosure {
+  path?: string;
+  dropped_fields?: string[];
+  low_confidence_fields?: string[];
+  truncated?: boolean;
+  input_chars?: number;
+  ocr_pages?: number;
+  llm_channel?: string;
+}
+
+export interface DocParseAndAttachResult extends SnapshotItem {
+  producer?: "doc-engine" | "ocr_llm";
+  document_parse?: {
+    basic?: Record<string, string>;
+    content?: Record<string, string>;
+  };
+  extraction?: DocParseDisclosure;
+}
+
+export function useParseAndAttachDoc(datasetId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("dataset_id", datasetId);
+      return apiPostForm<DocParseAndAttachResult>(`${API_BASE}/doc/parse-and-attach`, form);
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["data-snapshots"] });
     },

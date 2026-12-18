@@ -31,17 +31,33 @@ def _settings(**overrides) -> Settings:
 
 
 class FakeDocker:
-    """记录调用顺序的 DockerAPI 替身。"""
+    """记录调用顺序的 DockerAPI 替身。
 
-    def __init__(self, *, result: dict | None = None, exit_code: int = 0, timeout: bool = False, logs=("out", "err")):
+    `probe_exit` 控制环境探针容器的退出码（None 表示探针容器 wait 抛错）；
+    主运行与探针共用同一 wait/logs 序列（探针只在主运行 succeeded 后发起）。
+    """
+
+    def __init__(
+        self,
+        *,
+        result: dict | None = None,
+        exit_code: int = 0,
+        timeout: bool = False,
+        logs=("out", "err"),
+        probe_exit: int | None = 0,
+        probe_logs: str = "package-a==1.0\npackage-b==2.0",
+    ):
         self.result = result
         self.exit_code = exit_code
         self.timeout = timeout
         self.stdout, self.stderr = logs
+        self.probe_exit = probe_exit
+        self.probe_logs = probe_logs
         self.calls: list[str] = []
-        self.created_spec: dict | None = None
+        self.created_specs: list[dict] = []
         self.put_files: list[str] = []
         self.removed: list[str] = []
+        self._wait_calls = 0
 
     async def image_digest(self, image: str) -> str | None:
         self.calls.append("image_digest")
@@ -49,8 +65,8 @@ class FakeDocker:
 
     async def create_container(self, spec, *, name):
         self.calls.append("create")
-        self.created_spec = spec
-        return "cid-1"
+        self.created_specs.append(spec)
+        return f"cid-{len(self.created_specs)}"
 
     async def put_archive(self, container_id, path, data):
         self.calls.append("put_archive")
@@ -65,8 +81,13 @@ class FakeDocker:
 
     async def wait(self, container_id, *, timeout):
         self.calls.append("wait")
+        self._wait_calls += 1
         if self.timeout and "kill" not in self.calls:
             raise TimeoutError
+        if self._wait_calls > 1:
+            if self.probe_exit is None:
+                raise TimeoutError
+            return self.probe_exit
         return 137 if self.timeout else self.exit_code
 
     async def kill(self, container_id):
@@ -74,6 +95,8 @@ class FakeDocker:
 
     async def logs(self, container_id):
         self.calls.append("logs")
+        if self._wait_calls > 1:
+            return self.probe_logs, ""
         return self.stdout, self.stderr
 
     async def get_archive(self, container_id, path):
@@ -158,7 +181,41 @@ async def test_execute_returns_result_and_cleans_up():
     assert outcome["image_digest"].startswith("sha256:")
     assert docker.put_files == ["run.py", "task.json"]
     assert docker.calls[-1] == "remove"
-    assert docker.removed == ["cid-1"]
+    assert docker.removed == ["cid-1", "cid-2"], "主运行容器与环境探针容器都要回收"
+    assert outcome["env_fingerprint"].startswith("sha256:"), "主运行成功后回传 pip freeze 指纹"
+
+
+async def test_execute_env_probe_failure_is_best_effort():
+    """探针失败不阻断回传，env_fingerprint 如实为 None。"""
+    docker = FakeDocker(result={"success": True, "deviations": []}, probe_exit=1)
+
+    outcome = await execute(_request(), docker=docker, settings=_settings())
+
+    assert outcome["status"] == "succeeded"
+    assert outcome["env_fingerprint"] is None
+
+
+async def test_execute_skips_env_probe_on_timeout():
+    docker = FakeDocker(timeout=True)
+
+    outcome = await execute(_request(timeout_seconds=5), docker=docker, settings=_settings())
+
+    assert outcome["status"] == "timeout"
+    assert outcome["env_fingerprint"] is None
+    assert docker.calls.count("create") == 1, "超时不做环境探针"
+
+
+def test_probe_spec_locks_down_like_main_run():
+    from app.runner import build_probe_spec
+
+    spec = build_probe_spec(IMAGE, _settings())
+
+    host = spec["HostConfig"]
+    assert host["NetworkMode"] == "none"
+    assert host["CapDrop"] == ["ALL"]
+    assert spec["User"] == "65534:65534"
+    assert spec["Labels"] == {"meval.sandbox": "env-probe"}
+    assert spec["Cmd"] == ["python3", "-m", "pip", "freeze", "--all"]
 
 
 async def test_execute_reports_timeout_without_pretending_it_ran():

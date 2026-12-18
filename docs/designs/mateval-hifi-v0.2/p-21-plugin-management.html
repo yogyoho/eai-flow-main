@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>插件管理与审核 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-21" data-crumb="插件管理与审核">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="blocks" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">插件管理与审核</h2>
+            <span class="pill pill-info">P-21</span>
+            <span class="pill pill-warn">G2108</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">标准与配置 / 解析 · 校验 · 检测插件 · 状态机 解析 → 审核 → 回归 → 发布 · 回归通过率 &lt; 100% 禁止发布</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="插件列表已刷新（原型未请求服务端）" data-toast-type="info"><svg data-icon="refresh-cw"></svg>刷新</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-upload"><svg data-icon="upload"></svg>上传插件</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="badge-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">已发布</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="clock" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">审核中</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">回归失败</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="bot" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">LLM 生成待人工审核</div></div></div>
+        </div>
+      </div>
+
+      <!-- 筛选卡 -->
+      <div class="mb-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] text-muted-foreground">类型：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部类型</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">状态：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部状态</span><svg data-icon="chevron-down"></svg></button>
+          <span class="text-[13px] text-muted-foreground">来源：</span>
+          <button class="select-trigger w-[130px]"><span class="select-value text-[13px]">全部来源</span><svg data-icon="chevron-down"></svg></button>
+          <input class="input w-[220px]" placeholder="插件名 / 版本 / 作者" />
+          <button class="btn btn-primary h-8" data-toast="已按当前条件筛选（原型数据固定）" data-toast-type="info"><svg data-icon="search" class="size-3.5"></svg>查询</button>
+          <button class="btn btn-outline h-8" data-toast="筛选条件已重置" data-toast-type="info">重置</button>
+          <span class="flex-1"></span>
+          <span class="pill pill-gray">共 27 个</span>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted-foreground">插件版本不可覆盖，只能升版；已发布版本进入报告与任务锁定字段。</span>
+          <div class="ml-auto flex items-center gap-2"><button class="btn btn-outline btn-sm" data-toast="插件清单已导出为 CSV" data-toast-type="success"><svg data-icon="download"></svg>导出清单</button></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 插件清单 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <svg data-icon="list-checks" class="size-4 text-main-600"></svg>
+              <div class="text-[13px] font-semibold">插件清单</div>
+              <span class="text-[12px] text-muted-foreground">共 27 个 · 已发布 18 · 审核中 3 · 回归失败 2</span>
+              <span class="flex-1"></span>
+              <span class="text-[11px] text-muted-foreground">版本不可覆盖，只能升版</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="min-w-[190px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">插件</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">类型</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">来源</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">回归通过率</th>
+                    <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">更新时间</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">vasp-parser</div><div class="mono text-gray-500">plugin-vasp-parser</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">解析器</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2.1.0</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">人工</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="px-3 py-2 align-middle text-right tabular-nums">100%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">2026-12-02</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="下载代码包 plugin-vasp-parser-2.1.0.zip" data-toast-type="success">代码包</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">xrd-parser</div><div class="mono text-gray-500">plugin-xrd-parser</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">解析器</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">1.4.3</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">人工</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">回归失败</span></td>
+                    <td class="px-3 py-2 align-middle text-right tabular-nums text-error-700">96%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">2026-12-14</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-regress">查看失败</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">spectra-consistency</div><div class="mono text-gray-500">plugin-llm-spectra-check</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">检测器</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">0.9.0</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">LLM 生成</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">审核中</span></td>
+                    <td class="px-3 py-2 align-middle text-right tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">2026-12-15</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-review">审核</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">unit-check</div><div class="mono text-gray-500">plugin-unit-check</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">校验器</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">1.1.0</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">人工</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="px-3 py-2 align-middle text-right tabular-nums">100%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">2026-11-20</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="下载代码包 plugin-unit-check-1.1.0.zip" data-toast-type="success">代码包</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">image-noise-detector</div><div class="mono text-gray-500">plugin-img-noise</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">检测器</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">2.0.1</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">LLM 生成</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">审核中</span></td>
+                    <td class="px-3 py-2 align-middle text-right tabular-nums">99.2%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">2026-12-13</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-open="dlg-review">审核</button></div></td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">cif-normalizer</div><div class="mono text-gray-500">plugin-cif-norm</div></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">解析器</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono">1.8.2</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">人工</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">已发布</span></td>
+                    <td class="px-3 py-2 align-middle text-right tabular-nums">100%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">2026-10-08</td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25"><div class="flex items-center justify-end gap-0.5"><button class="btn btn-ghost btn-text" data-toast="下载代码包 plugin-cif-norm-1.8.2.zip" data-toast-type="success">代码包</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 27 个（每页 15）</span><span class="flex-1"></span>
+              <button class="select-trigger h-6 w-[92px] gap-1 text-xs"><span class="select-value">15 条/页</span><svg data-icon="chevron-down"></svg></button>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5" disabled><svg data-icon="chevron-left" class="size-3.5"></svg></button>
+              <span class="tabular-nums">第 1 / 2 页</span>
+              <button class="btn btn-ghost btn-sm h-6 px-1.5"><svg data-icon="chevron-right" class="size-3.5"></svg></button>
+            </div>
+          </div>
+
+          <!-- 回归用例结果 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="triangle-alert" class="size-4 text-warn-700"></svg>
+              <span class="text-sm font-semibold">回归用例结果</span>
+              <span class="text-[11px] text-muted-foreground mono">plugin-xrd-parser 1.4.3</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">48 / 50 通过</span>
+            </div>
+            <div class="p-4">
+              <div class="mb-3 flex flex-wrap items-center gap-2">
+                <span class="pill pill-ok">通过 48</span>
+                <span class="pill pill-err">失败 2</span>
+                <span class="pill pill-info">耗时 41s</span>
+                <span class="text-[11px] text-muted-foreground">回归集：<span class="mono">parser-fixtures@2026-11</span></span>
+              </div>
+              <div class="overflow-hidden rounded-lg border border-border">
+                <div class="eai-thin-scrollbar overflow-x-auto">
+                  <table class="w-full text-[13px]">
+                    <thead>
+                      <tr class="border-b border-border bg-gray-25">
+                        <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">用例</th>
+                        <th class="min-w-[170px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">输入</th>
+                        <th class="min-w-[130px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">期望</th>
+                        <th class="min-w-[130px] px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">实际</th>
+                        <th class="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">结果</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                        <td class="px-3 py-2 align-middle whitespace-nowrap mono">tc-014</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">xrd_baseline_03.txt</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap">2θ 峰值 3 个</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap text-error-700">2θ 峰值 5 个</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">失败</span></td>
+                      </tr>
+                      <tr class="border-b border-border bg-error-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                        <td class="px-3 py-2 align-middle whitespace-nowrap mono">tc-027</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">xrd_noisy_11.txt</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap">信噪比 ≥ 20</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap text-error-700">18.4</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">失败</span></td>
+                      </tr>
+                      <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                        <td class="px-3 py-2 align-middle whitespace-nowrap mono">tc-031</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap mono text-gray-500">xrd_baseline_04.txt</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap">2θ 峰值 3 个</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap">2θ 峰值 3 个</td>
+                        <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">通过</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <svg data-icon="ban" class="size-3.5 shrink-0 text-error-700"></svg>
+              <span>通过率 &lt; 100%，「发布」按钮禁用；退回作者修复后重新回归。</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-primary btn-sm" disabled><svg data-icon="ban"></svg>发布</button>
+              <button class="btn btn-outline btn-sm" data-open="dlg-regress">查看失败用例</button>
+              <button class="btn btn-outline btn-sm" data-toast="已退回作者，附 2 个失败用例" data-toast-type="success">退回作者</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">发布状态机</span>
+              <span class="pill pill-gray ml-auto mono">plugin-xrd-parser</span>
+            </div>
+            <ol class="relative ml-3 border-l border-border">
+              <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">1 解析</span><span class="pill pill-ok ml-2">完成</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">静态扫描 + 依赖校验通过</div></li>
+              <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">2 审核</span><span class="pill pill-ok ml-2">完成</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">人工审核通过 · 2026-12-13</div></li>
+              <li class="relative ml-5 pb-5 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-error-500 ring-4 ring-error-50"></span><div class="text-[13px]"><span class="font-semibold">3 回归</span><span class="pill pill-err ml-2">失败</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">2 个用例失败，未达 100%</div></li>
+              <li class="relative ml-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">4 发布</span></div><div class="mt-0.5 text-[11px] text-muted-foreground">回归通过后自动开放</div></li>
+            </ol>
+            <button class="btn btn-primary mt-3 w-full" disabled><svg data-icon="ban"></svg>发布（回归未通过）</button>
+            <div class="mt-2 text-[11px] text-muted-foreground">回归通过率 = 100% 是发布的前置条件，不可人工跳过。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">审核要求</span>
+              <span class="pill pill-warn ml-auto">强制</span>
+            </div>
+            <div class="space-y-2.5 text-[13px]">
+              <div class="flex items-start gap-2"><svg data-icon="ban" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span>回归用例通过率 &lt; 100% 时「发布」禁用。</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="bot" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>LLM 生成的插件必须走人工审核分支，不得自动发布。</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="key-round" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>插件需签名并绑定作者；升级版本不覆盖旧版本。</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="server" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>插件运行在沙箱中，禁止网络与文件系统越权访问。</span></div>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">沙箱权限</div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>网络访问</dt><dd><span class="pill pill-err">禁止</span></dd>
+              <dt>文件系统</dt><dd class="mono">只读 /work</dd>
+              <dt>CPU 限额</dt><dd class="tabular-nums">2 核</dd>
+              <dt>内存限额</dt><dd class="tabular-nums">2 GB</dd>
+              <dt>超时</dt><dd class="tabular-nums">60 s</dd>
+            </dl>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span>已发布插件的版本号进入报告与任务锁定字段，升级后历史任务仍用原版本。</span>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="lock" class="size-4"></svg>
+            <span><b>审核通过不等于可发布</b><br />必须回归通过率 100% 后才能发布，发布后版本不可覆盖。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 插件审核 -->
+<div class="dialog" id="dlg-review" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-review-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-review-title">插件审核</div>
+      <div class="dialog-description"><span class="mono">plugin-llm-spectra-check</span> 0.9.0 · LLM 生成 · 检测器</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="bot" class="size-4"></svg><span>该插件由 LLM 生成，必须人工逐项审核；不得跳过审核直接进入回归。</span></div>
+      <div class="space-y-2.5 text-[13px]">
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>静态扫描无危险调用（无 eval / 网络 / 子进程）</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>输入输出契约与插件规范一致</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>依赖 numpy 2.x，需确认与运行时版本兼容</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="info" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>作者：生成助手 · 提交人：王敏 · 2026-12-15</span></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">审核意见<span class="text-error-700">*</span></div>
+        <textarea class="input h-20 w-full resize-none py-1.5">契约与沙箱约束符合；依赖版本需锁定后再进入回归。</textarea>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" />我确认已逐行阅读代码包（312 行）</label>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-destructive" data-close data-toast="已驳回，附审核意见" data-toast-type="success">驳回</button>
+      <button class="btn btn-primary" data-close data-toast="审核通过，进入回归队列" data-toast-type="success">通过并进入回归</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 上传插件 -->
+<div class="dialog" id="dlg-upload" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-upload-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-upload-title">上传插件</div>
+      <div class="dialog-description">上传后进入解析与人工审核；LLM 生成的插件同样走人工审核分支。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="space-y-1.5"><div class="label text-[13px]">插件名<span class="text-error-700">*</span></div><input class="input mono" placeholder="如 plugin-xrd-parser" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">版本<span class="text-error-700">*</span></div><input class="input mono" placeholder="1.4.4" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">类型</div><button class="select-trigger w-full"><span class="select-value text-[13px]">解析器</span><svg data-icon="chevron-down"></svg></button></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">作者</div><input class="input" value="陈立" readonly /></div>
+        <div class="space-y-1.5 md:col-span-2"><div class="label text-[13px]">说明</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="插件用途、输入输出、依赖与回归要点"></textarea></div>
+      </div>
+      <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-25 px-4 py-8 text-center hover:border-main-400">
+        <svg data-icon="package-check" class="size-6 text-gray-500"></svg>
+        <span class="text-[13px] text-muted-foreground">点击选择文件，或拖拽 .zip 到此处</span>
+        <span class="text-[11px] text-gray-400">需含 manifest.json 与回归用例清单</span>
+      </label>
+      <div class="flex items-start gap-2 rounded-lg border border-border bg-gray-25 p-3 text-[12px] text-muted-foreground">
+        <svg data-icon="lock" class="mt-0.5 size-4 shrink-0"></svg>
+        <span>版本不可覆盖：同名插件已存在时只能升版，旧版本继续供历史任务使用。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="上传成功，进入解析阶段" data-toast-type="success">上传</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 回归失败详情 -->
+<div class="dialog" id="dlg-regress" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-regress-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-regress-title">回归失败详情</div>
+      <div class="dialog-description"><span class="mono">plugin-xrd-parser</span> 1.4.3 · <span class="mono">tc-014</span></div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+        <dt>用例</dt><dd class="mono">tc-014</dd>
+        <dt>输入</dt><dd class="mono">xrd_baseline_03.txt</dd>
+        <dt>期望</dt><dd>峰值数 = 3</dd>
+        <dt>实际</dt><dd class="text-error-700">峰值数 = 5</dd>
+        <dt>回归集</dt><dd class="mono">parser-fixtures@2026-11</dd>
+      </dl>
+      <div>
+        <div class="mb-1.5 text-[11px] text-muted-foreground">实际输出片段</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">peaks: [
+  { "two_theta": 38.42, "intensity": 100 },
+  { "two_theta": 44.61, "intensity": 62 },
+  { "two_theta": 64.83, "intensity": 41 },
+  { "two_theta": 77.10, "intensity": 6 },
+  { "two_theta": 81.44, "intensity": 4 }
+]</div>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span>疑似阈值过低导致弱峰被识别；建议提高峰高阈值或增加平滑。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="已退回作者并附 2 个失败用例" data-toast-type="success">退回作者</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

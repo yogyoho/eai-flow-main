@@ -18,6 +18,7 @@ class AssayCreate(BaseModel):
     detector_profile_id: str | None = None
     detector_profile_version: str | None = None
     eval_task_id: str | None = None
+    split_id: str | None = None
 
 
 class AssayReview(BaseModel):

@@ -107,6 +107,10 @@ def card_dto(row: MevIndicatorCard) -> dict[str, Any]:
         "default_weight": float(row.default_weight),
         "base_indicator_id": row.base_indicator_id,
         "base_version": row.base_version,
+        "is_key": bool(row.is_key),
+        "evaluation_level": row.evaluation_level,
+        "sampling_mode": row.sampling_mode,
+        "applicability": row.applicability,
         "audit_level": row.audit_level,
         "status": row.status,
         "published_at": _iso(row.published_at),
@@ -266,6 +270,10 @@ async def create_indicator(
         default_weight=Decimal(str(body.default_weight)),
         base_indicator_id=body.base_indicator_id,
         base_version=body.base_version,
+        is_key=body.is_key,
+        evaluation_level=body.evaluation_level,
+        sampling_mode=body.sampling_mode,
+        applicability=body.applicability,
         audit_level=body.audit_level,
         status="draft",
         created_by=_user_uuid(ctx.user_id),
@@ -511,10 +519,11 @@ def _validate_weight(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _validate_value_weight(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """价值权重：七维键齐备且 Σ=1。"""
+    """价值权重：七维键齐备且 Σ=1；可选 thresholds 不计入权重和。"""
     fields: list[dict[str, Any]] = []
+    allowed = set(VALUE_WEIGHT_KEYS) | {"thresholds"}
     missing = [k for k in VALUE_WEIGHT_KEYS if k not in payload]
-    unknown = [k for k in payload if k not in VALUE_WEIGHT_KEYS]
+    unknown = [k for k in payload if k not in allowed]
     if missing:
         fields.append({"field": "payload", "message": f"缺少价值维度键：{missing}"})
     if unknown:
@@ -528,6 +537,20 @@ def _validate_value_weight(payload: dict[str, Any]) -> list[dict[str, Any]]:
             total += num
     if abs(total - 1.0) > 1e-9:
         fields.append({"field": "payload", "message": f"权重之和必须为 1，当前 Σ={total:.6f}"})
+    thresholds = payload.get("thresholds")
+    if thresholds is not None:
+        if not isinstance(thresholds, dict):
+            fields.append({"field": "payload.thresholds", "message": "thresholds 必须是对象"})
+        else:
+            values: dict[str, float] = {}
+            for grade in ("A", "B", "C", "D"):
+                num = _num(thresholds.get(grade))
+                if num is None or num < 0 or num > 1:
+                    fields.append({"field": f"payload.thresholds.{grade}", "message": "分级门槛必须为 [0,1] 内的数值"})
+                else:
+                    values[grade] = num
+            if len(values) == 4 and not (values["D"] <= values["C"] < values["B"] < values["A"]):
+                fields.append({"field": "payload.thresholds", "message": "分级门槛必须满足 D ≤ C < B < A"})
     return fields
 
 

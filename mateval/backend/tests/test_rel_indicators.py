@@ -283,6 +283,16 @@ def _seed_rule_pack(domain: str, rules: list[dict], profile_id: str) -> None:
     asyncio.run(_run())
 
 
+_REL_OPERATOR_IDS = {
+    "REL-01": "rel-rule-violation",
+    "REL-02": "rel-reference-deviation",
+    "REL-03": "rel-consistency",
+    "REL-04": "rel-outlier",
+    "REL-05": "rel-unit-terminology",
+    "REL-06": "rel-key-field-completeness",
+}
+
+
 def _run_operator(dataset_id: str, indicator: str):
     import asyncio
 
@@ -297,9 +307,10 @@ def _run_operator(dataset_id: str, indicator: str):
                 "dict_ver": "test",
                 "dataset": {"domain": "test"},
             }
-            return await operators.run_operator(
-                session, ctx, SimpleNamespace(indicator_id=indicator, version="1.0.0"), {}
+            card = SimpleNamespace(
+                indicator_id=indicator, version="1.0.0", operator_id=_REL_OPERATOR_IDS.get(indicator)
             )
+            return await operators.run_operator(session, ctx, card, {})
 
     return asyncio.run(_run())
 

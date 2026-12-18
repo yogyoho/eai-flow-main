@@ -12,6 +12,7 @@ import {
   Database,
   Download,
   FileJson,
+  FileText,
   GitBranch,
   Layers,
   Play,
@@ -39,8 +40,8 @@ import { useDictItems } from "@/queries/dict";
 import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum, fmtScore, gradeLabel, reportStatusInfo, scenarioLabel, triggerLabel } from "@/lib/format";
 import { API_BASE, apiFileUrl, apiGet } from "@/lib/api";
 import { useDataset, useIngestLineageEvents, useLineageGraph, useRegisterDatasetVersion } from "@/queries/datasets";
-import { useCreateSnapshot, useSnapshots } from "@/queries/data";
-import type { SnapshotField, SnapshotItem, SnapshotModality } from "@/queries/data";
+import { useCreateSnapshot, useParseAndAttachDoc, useSnapshots } from "@/queries/data";
+import type { DocParseAndAttachResult, SnapshotField, SnapshotItem, SnapshotModality } from "@/queries/data";
 import { usePermissions } from "@/lib/permissions";
 import { useValueAssessments } from "@/queries/modules";
 import type { DatasetCredential, DatasetEvalHistory, DatasetItem, DatasetVersion, LineageEdge, LineageNode } from "@/queries/datasets";
@@ -755,9 +756,13 @@ function VersionDialog({ datasetId, onClose }: { datasetId: string; onClose: () 
 // ── 上报血缘事件弹窗 ────────────────────────────────────────────────────────
 
 const EVENT_TYPE_OPTIONS = [
-  { value: "transform", label: "加工（transform）" },
   { value: "collect", label: "采集（collect）" },
+  { value: "extract", label: "提取（extract）" },
+  { value: "clean", label: "清洗（clean）" },
+  { value: "crop", label: "裁剪（crop）" },
+  { value: "denoise", label: "去噪（denoise）" },
   { value: "parse", label: "解析（parse）" },
+  { value: "transform", label: "加工（transform）" },
   { value: "annotate", label: "标注（annotate）" },
   { value: "evaluate", label: "评价（evaluate）" },
   { value: "authorize", label: "授权（authorize）" },
@@ -967,6 +972,7 @@ function SnapshotsPanel({
   const [modality, setModality] = useState("");
   const [page, setPage] = useState(1);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [docOpen, setDocOpen] = useState(false);
   const query = useSnapshots({ datasetId, modality, page, pageSize: SNAPSHOT_PAGE_SIZE });
   const download = useMutation({
     mutationFn: (snapshotId: string) =>
@@ -1067,6 +1073,12 @@ function SnapshotsPanel({
         />
         <span className="flex-1" />
         {canUpload && (
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setDocOpen(true)}>
+            <FileText />
+            上传说明文档
+          </button>
+        )}
+        {canUpload && (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setUploadOpen(true)}>
             <Upload />
             上传样本面
@@ -1103,6 +1115,7 @@ function SnapshotsPanel({
       {uploadOpen && (
         <SnapshotDialog datasetId={datasetId} highValue={highValue} onClose={() => setUploadOpen(false)} />
       )}
+      {docOpen && <DocParseDialog datasetId={datasetId} onClose={() => setDocOpen(false)} />}
     </div>
   );
 }
@@ -1278,6 +1291,130 @@ function HistoryPanel({ history }: { history: DatasetEvalHistory[] }) {
       </ol>
       <div className="mt-3 text-[11px] text-muted-foreground">
         已发布的报告只能被新版本替代；任一历史版本都可按其锁定的字典、权重与算子版本复算。
+      </div>
+    </div>
+  );
+}
+
+/** 上传说明文档（DOC 生产端 P2）：docx/pdf → 解析为 document_parse 并随快照落库。 */
+const DOC_BASIC_FIELDS: Array<[string, string]> = [
+  ["title", "标题"],
+  ["material_system", "材料体系"],
+  ["process", "工艺"],
+  ["test_standard", "测试标准"],
+  ["version", "版本"],
+  ["owner", "责任人"],
+];
+const DOC_CONTENT_FIELDS: Array<[string, string]> = [
+  ["composition", "成分"],
+  ["process", "工艺"],
+  ["performance", "性能"],
+  ["conclusion", "结论"],
+];
+
+function DocFieldState({ label, filled }: { label: string; filled: boolean }) {
+  return (
+    <span className={`text-[12px] ${filled ? "text-gray-800" : "text-muted-foreground"}`}>
+      <span className={filled ? "text-green-600" : "text-gray-400"}>{filled ? "✓" : "✗"}</span> {label}
+    </span>
+  );
+}
+
+function DocParseDialog({ datasetId, onClose }: { datasetId: string; onClose: () => void }) {
+  const parse = useParseAndAttachDoc(datasetId);
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<DocParseAndAttachResult | null>(null);
+
+  const submit = () => {
+    if (!file) {
+      toast.error("请选择 docx 或 pdf 文件");
+      return;
+    }
+    parse.mutate(file, {
+      onSuccess: (data) => {
+        setResult(data);
+        toast.success("说明文档已解析并登记快照");
+      },
+      onError: (error) => toast.error(error instanceof Error ? error.message : "解析失败"),
+    });
+  };
+
+  const basic = result?.document_parse?.basic ?? {};
+  const content = result?.document_parse?.content ?? {};
+  const extraction = result?.extraction;
+
+  return (
+    <div className="dialog">
+      <div className="dialog-overlay" onClick={onClose} />
+      <div className="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-doc-parse-title">
+        <div className="dialog-header">
+          <div className="dialog-title" id="dlg-doc-parse-title">
+            上传说明文档
+          </div>
+          <div className="dialog-description">
+            docx 按模板契约直接解析（不调 LLM）；pdf 或非模板 docx 走平台 OCR + LLM 抽取，
+            逐字段附原文引用并通过硬门校验——模型猜的值不会进入产物。产物随数据快照落库
+            （append-only），重跑评价任务后 DOC-01/02 与报告门槛即生效。
+          </div>
+        </div>
+        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">说明文档（docx / pdf）</div>
+            <input
+              type="file"
+              accept=".docx,.pdf"
+              className="input w-full"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+            <div className="text-[11px] text-muted-foreground">
+              PDF 走平台 OCR（串行，最多 20 页），最坏链路可能需要数分钟，请耐心等待。
+            </div>
+          </div>
+          {result && (
+            <div className="space-y-2 rounded-lg border border-border bg-gray-25 p-3">
+              <div className="flex items-center gap-2 text-[12px]">
+                <Pill tone={result.producer === "doc-engine" ? "info" : "main"}>
+                  {result.producer === "doc-engine" ? "模板契约直配" : "OCR + LLM 抽取"}
+                </Pill>
+                <span className="mono text-[11px] text-muted-foreground">{result.snapshot_id}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-x-3 gap-y-1">
+                {DOC_BASIC_FIELDS.map(([key, label]) => (
+                  <DocFieldState key={key} label={label} filled={Boolean(basic[key])} />
+                ))}
+              </div>
+              <div className="grid grid-cols-4 gap-x-3 gap-y-1">
+                {DOC_CONTENT_FIELDS.map(([key, label]) => (
+                  <DocFieldState key={key} label={label} filled={Boolean(content[key])} />
+                ))}
+              </div>
+              {extraction && (extraction.dropped_fields?.length || extraction.low_confidence_fields?.length) ? (
+                <div className="text-[11px] leading-relaxed text-muted-foreground">
+                  {extraction.dropped_fields?.length ? (
+                    <div>引用校验未通过（已丢弃）：{extraction.dropped_fields.join("、")}</div>
+                  ) : null}
+                  {extraction.low_confidence_fields?.length ? (
+                    <div>低置信未采纳（补齐后可重传）：{extraction.low_confidence_fields.join("、")}</div>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="text-[11px] text-muted-foreground">
+                重跑评价任务后，DOC-01/02 按本产物计分；doc_score &lt; 0.60 时报告受限。
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="dialog-footer">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            关闭
+          </button>
+          <button type="button" className="btn btn-primary" disabled={!file || parse.isPending} onClick={submit}>
+            {parse.isPending ? "解析中…" : "解析并登记"}
+          </button>
+        </div>
+        <button type="button" className="btn btn-ghost btn-icon-sm absolute top-2 right-2" onClick={onClose} aria-label="关闭">
+          ×
+        </button>
       </div>
     </div>
   );

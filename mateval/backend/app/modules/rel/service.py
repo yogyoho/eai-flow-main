@@ -621,7 +621,7 @@ async def delete_reference_value(session: AsyncSession, *, ctx: RequestContext, 
     return {"deleted": True, "id": ref_id}
 
 
-# ── 指标算子输入（REL-02~05） ───────────────────────────────────────────────
+# ── 指标算子输入（REL-02~06） ───────────────────────────────────────────────
 
 
 async def select_rule_pack(session: AsyncSession, *, dataset_id: str, domain: str | None) -> MevConfigProfile | None:
@@ -717,9 +717,9 @@ async def _load_reference_values(session: AsyncSession, domain: str | None) -> l
 
 
 async def load_rel_indicator_inputs(session: AsyncSession, dataset_id: str) -> dict[str, Any]:
-    """REL-02~05 算子的输入面：最近表格快照 + 规则包 + 单位归一 + 参考值。
+    """REL-02~06 算子的输入面：最近表格快照 + 规则包 + 单位归一 + 参考值。
 
-    读取一次、四个算子共用同一口径（各自调用一次；快照条数有上限，成本可接受）。
+    读取一次、五个算子共用同一口径（各自调用一次；快照条数有上限，成本可接受）。
     单位集合把规则、样本与参考值一并收集，避免 REL-02 在规则包没有 unit_norm 时
     拿不到归一表。
     """

@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     dispute_flow_mode: str = "builtin"  # builtin | workflow
     repro_allow_local: bool = False
     evidence_dir: str = "./data/evidence"
+    # P-01：新注册数据集是否强制六要素；测试/历史兼容可设 0。
+    require_six_elements: bool = Field(default=True, validation_alias="MATEVAL_REQUIRE_SIX_ELEMENTS")
 
     # ── 对象存储（一期本地卷；s3 为二期） ──
     object_store_type: str = "local"  # local | s3

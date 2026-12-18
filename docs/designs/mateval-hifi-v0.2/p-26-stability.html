@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结论稳定性分析 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-26" data-crumb="rpt-20261215-0042">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="activity" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">结论稳定性分析</h2>
+            <span class="pill pill-gray">P-26</span>
+            <span class="pill pill-warn">G2205</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">价值评估 <span class="mono">va-2026-12-0088</span> · 数据集 <span class="mono">urn:mat:ds:steel:0042</span> · 10 次重跑（同配置、同种子集）</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="已导出稳定性明细 CSV（10 次重跑，含 2 次异常）" data-toast-type="success"><svg data-icon="download"></svg>导出明细</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-rerun"><svg data-icon="refresh-cw"></svg>发起重跑</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.741</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">10 次重跑均值（价值分）</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="activity" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.021</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">标准差 · 变异系数 2.8%</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">80%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">等级一致率 · 临界阈值</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="triangle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">异常运行 · 已排除出均值</div></div></div>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span><b>稳定性判定：中等（临界）</b>：等级一致率 80%，恰等于阈值。若低于 80%，价值结论强制降级为「不确定」，画像页不得显示 A / B 等级。</span>
+        <span class="flex-1"></span>
+        <span class="badge badge-outline mono">rerun-set-2026-12-003</span>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 重跑得分分布 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="activity" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">重跑得分分布</span>
+              <span class="text-[11px] text-muted-foreground">灰带为 ±1σ，红色虚线为阈值 0.75（B 级下限）</span>
+              <span class="flex-1"></span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot" style="background-color:#4f46e5"></span>正常</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot" style="background-color:#dc2626"></span>异常</span>
+            </div>
+            <div class="p-4">
+              <svg viewBox="0 0 660 260" class="h-[260px] w-full" role="img" aria-label="10 次重跑的价值分分布，含 ±1σ 带与 0.75 阈值线">
+                <!-- ±1σ 带：0.720 ~ 0.762 -->
+                <rect x="64" y="87" width="551" height="63" class="fill-gray-400/15"></rect>
+                <text x="72" y="83" class="fill-muted-foreground text-[10px]">μ ± 1σ · 0.720 – 0.762</text>
+                <!-- 网格 -->
+                <line x1="64" y1="30" x2="615" y2="30" class="stroke-border"></line>
+                <line x1="64" y1="90" x2="615" y2="90" class="stroke-border"></line>
+                <line x1="64" y1="150" x2="615" y2="150" class="stroke-border"></line>
+                <line x1="64" y1="210" x2="615" y2="210" class="stroke-border"></line>
+                <line x1="64" y1="30" x2="64" y2="210" class="stroke-border"></line>
+                <text x="56" y="34" text-anchor="end" class="fill-muted-foreground text-[10px]">0.80</text>
+                <text x="56" y="94" text-anchor="end" class="fill-muted-foreground text-[10px]">0.76</text>
+                <text x="56" y="154" text-anchor="end" class="fill-muted-foreground text-[10px]">0.72</text>
+                <text x="56" y="214" text-anchor="end" class="fill-muted-foreground text-[10px]">0.68</text>
+                <!-- 均值线 -->
+                <line x1="64" y1="118.5" x2="615" y2="118.5" class="stroke-main-500" stroke-dasharray="2 4"></line>
+                <text x="608" y="136" text-anchor="end" class="fill-muted-foreground text-[10px]">均值 0.741</text>
+                <!-- 阈值 0.75 -->
+                <line x1="64" y1="105" x2="615" y2="105" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"></line>
+                <text x="608" y="101" text-anchor="end" fill="#dc2626" class="text-[10px]">B 级下限 0.75</text>
+                <!-- 数据点 -->
+                <circle cx="88" cy="120" r="5" fill="#4f46e5"></circle>
+                <circle cx="145" cy="108" r="5" fill="#4f46e5"></circle>
+                <circle cx="202" cy="132" r="5" fill="#4f46e5"></circle>
+                <circle cx="259" cy="96" r="5" fill="#4f46e5"></circle>
+                <circle cx="316" cy="115.5" r="5" fill="#4f46e5"></circle>
+                <circle cx="373" cy="84" r="5" fill="#4f46e5"></circle>
+                <circle cx="430" cy="126" r="5" fill="#4f46e5"></circle>
+                <circle cx="487" cy="199.5" r="5" fill="#dc2626"></circle>
+                <circle cx="544" cy="102" r="5" fill="#4f46e5"></circle>
+                <circle cx="601" cy="171" r="5" fill="#dc2626"></circle>
+                <!-- 异常标注 -->
+                <text x="487" y="190" text-anchor="middle" fill="#dc2626" class="text-[10px]">0.687</text>
+                <text x="601" y="162" text-anchor="middle" fill="#dc2626" class="text-[10px]">0.706</text>
+                <!-- x 轴 -->
+                <text x="88" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">01</text>
+                <text x="145" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">02</text>
+                <text x="202" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">03</text>
+                <text x="259" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">04</text>
+                <text x="316" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">05</text>
+                <text x="373" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">06</text>
+                <text x="430" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">07</text>
+                <text x="487" y="228" text-anchor="middle" fill="#dc2626" class="text-[10px]">08</text>
+                <text x="544" y="228" text-anchor="middle" class="fill-muted-foreground text-[10px]">09</text>
+                <text x="601" y="228" text-anchor="middle" fill="#dc2626" class="text-[10px]">10</text>
+                <text x="340" y="248" text-anchor="middle" class="fill-muted-foreground text-[10px]">重跑序号（正常 8 次参与均值与一致率计算）</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 重跑明细 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="history" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">重跑明细</span>
+              <span class="text-[11px] text-muted-foreground">异常运行保留在明细中供追溯，但不计入均值</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">异常 2 已排除</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="w-16 px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">序号</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">价值分</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">等级</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">耗时</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">01</td><td class="px-3 py-2 text-right tabular-nums">0.740</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 12s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">02</td><td class="px-3 py-2 text-right tabular-nums">0.748</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 08s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">03</td><td class="px-3 py-2 text-right tabular-nums">0.732</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 21s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">04</td><td class="px-3 py-2 text-right tabular-nums">0.756</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 02s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">05</td><td class="px-3 py-2 text-right tabular-nums">0.743</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 15s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">06</td><td class="px-3 py-2 text-right tabular-nums">0.764</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 04s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">07</td><td class="px-3 py-2 text-right tabular-nums">0.736</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 18s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="border-b border-border bg-error-50/40 transition-colors hover:bg-error-50"><td class="px-3 py-2 mono whitespace-nowrap">08</td><td class="px-3 py-2 text-right tabular-nums text-error-700">0.687</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">C</span></td><td class="px-3 py-2 text-right tabular-nums text-error-700">18m 40s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">超时</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">对照实验 1 次超时，样本未跑满</td></tr>
+                  <tr class="border-b border-border transition-colors hover:bg-gray-25"><td class="px-3 py-2 mono whitespace-nowrap">09</td><td class="px-3 py-2 text-right tabular-nums">0.752</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-main">B</span></td><td class="px-3 py-2 text-right tabular-nums text-muted-foreground">6m 10s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-ok">正常</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">—</td></tr>
+                  <tr class="bg-error-50/40 transition-colors hover:bg-error-50"><td class="px-3 py-2 mono whitespace-nowrap">10</td><td class="px-3 py-2 text-right tabular-nums text-error-700">0.706</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">C</span></td><td class="px-3 py-2 text-right tabular-nums text-error-700">7m 02s</td><td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">版本漂移</span></td><td class="px-3 py-2 text-[11px] text-muted-foreground">引用的质量报告在重跑期间被替代</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>异常运行不计入均值，但必须保留在明细中供追溯；一致率按全部 10 次计算。</span>
+              <span class="flex-1"></span>
+              <span class="mono">rerun-set-2026-12-003</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">等级一致率</span>
+              <span class="pill pill-warn ml-auto">80%</span>
+            </div>
+            <div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:80%"></div></div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground"><span>一致 8 次（B）</span><span>不一致 2 次（C）</span></div>
+            <dl class="desc-grid mt-3 grid-cols-[96px_minmax(0,1fr)] border-t border-border pt-3">
+              <dt>结论稳定性</dt><dd><span class="pill pill-warn">中等</span></dd>
+              <dt>允许显示等级</dt><dd>B（附稳定性说明）</dd>
+              <dt>交易场景</dt><dd><span class="pill pill-gray">需额外复核</span></dd>
+            </dl>
+            <div class="mt-3 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">一致率 &lt; 80% 时自动降级为「不确定」。</div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="triangle-alert" class="size-4 text-warn-700"></svg>
+              <span class="text-sm font-semibold">异常归因</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">2 次</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">run-08 超时</span>
+                  <span class="pill pill-err ml-auto">环境</span>
+                </div>
+                <div class="mt-1 text-[11px] leading-4 text-muted-foreground">对照实验 <span class="mono">same_size_ctrl</span> 臂在 18 分钟内未完成，判为环境抖动；不计入稳定性均值。</div>
+              </div>
+              <div class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">run-10 版本漂移</span>
+                  <span class="pill pill-err ml-auto">数据</span>
+                </div>
+                <div class="mt-1 text-[11px] leading-4 text-muted-foreground">重跑期间引用的质量报告从 v3 被替代为 v4，口径变化导致得分下降，已排除。</div>
+              </div>
+            </div>
+            <div class="border-t border-border bg-gray-25 px-4 py-2 text-[11px] leading-4 text-muted-foreground">异常原因需记录归因类别（环境 / 数据 / 配置），并可跳转对应运行详情复核。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">稳定性对结论的影响</span>
+              <span class="pill pill-warn ml-auto">部分可用</span>
+            </div>
+            <dl class="desc-grid grid-cols-[96px_minmax(0,1fr)]">
+              <dt>价值分</dt><dd class="tabular-nums">0.741</dd>
+              <dt>等级</dt><dd><span class="pill pill-main">B</span> · 置信 0.74</dd>
+              <dt>已验证口径</dt><dd><span class="pill pill-warn">部分可用</span></dd>
+              <dt>建议</dt><dd>补充 2 次重跑，将一致率提至 ≥ 90% 后再对外</dd>
+            </dl>
+            <button class="btn btn-outline btn-sm mt-3 w-full" data-open="dlg-rerun"><svg data-icon="refresh-cw"></svg>补充重跑</button>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span>重跑使用同配置与同种子集；任一运行引用版本发生变化即判为版本漂移，需重新锁定引用后再算。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 发起重跑 -->
+<div class="dialog" id="dlg-rerun" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-rerun-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-rerun-title">发起重跑</div>
+      <div class="dialog-description">同配置重跑，用于稳定性复核。结果追加到同一评估，不覆盖历史运行。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <div class="label text-[12px]">重跑次数</div>
+          <input class="input tabular-nums" value="3" aria-label="重跑次数" />
+        </div>
+        <div class="space-y-1">
+          <div class="label text-[12px]">随机种子</div>
+          <button class="select-trigger w-full"><span class="select-value text-[13px]">固定（同种子集）</span><svg data-icon="chevron-down"></svg></button>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <div class="label text-[12px]">备注</div>
+        <textarea class="input h-16 w-full resize-none py-1.5" placeholder="说明本次重跑目的（如提升一致率、排除环境抖动）"></textarea>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>重跑结果将追加到同一评估，均值与一致率重新计算；异常运行需填写归因类别。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="重跑任务已提交（3 次，固定种子集）" data-toast-type="success"><svg data-icon="play"></svg>开始重跑</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

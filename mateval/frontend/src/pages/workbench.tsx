@@ -56,14 +56,34 @@ function pickSeries(trend: { series?: { name?: string; data?: number[] }[] } | u
   return { values, names };
 }
 
-const SERIES_COLORS = ["#059669", "#dc2626"];
+const SERIES_COLORS = ["#4f46e5", "#059669"];
 const SERIES_LABELS = ["成功", "失败"];
 
-/** 序列颜色：按后端序列名（成功绿 / 失败红），否则按序号回退。 */
+/** 序列颜色：失败红、成功绿，其余按序号取原型固定色（靛蓝 / 绿）。 */
 function seriesColor(name: string | undefined, index: number): string {
   if (name && name.includes("失败")) return "#dc2626";
   if (name && name.includes("成功")) return "#059669";
   return SERIES_COLORS[index] ?? "#4f46e5";
+}
+
+/** 纵轴刻度步长：取 1/2/5×10ⁿ 中最小的不小于 raw 的值，保证刻度是整数或一位小数。 */
+function niceStep(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  const exp = Math.floor(Math.log10(raw));
+  const base = 10 ** exp;
+  const n = raw / base;
+  const mult = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+  return mult * base;
+}
+
+/** 横轴标签：30 天全量会互相压住，按步长抽稀并只保留 MM-DD。 */
+const MAX_X_LABELS = 8;
+
+function thinLabels(labels: string[]): Array<{ index: number; text: string }> {
+  const stride = Math.max(1, Math.ceil(labels.length / MAX_X_LABELS));
+  return labels
+    .map((label, index) => ({ index, text: label.length === 10 ? label.slice(5) : label }))
+    .filter((_, index) => index % stride === 0);
 }
 
 export function Workbench() {
@@ -95,7 +115,9 @@ export function Workbench() {
   const distTotal = distEntries.reduce((sum, [, v]) => sum + v, 0);
 
   const series = pickSeries(dash?.trend);
-  const trendMax = Math.max(1, ...series.values.flat()) * 1.1;
+  const trendPeak = Math.max(0, ...series.values.flat());
+  const trendTick = niceStep(trendPeak / 4);
+  const trendMax = trendTick * 4;
   const trendLabels = dash?.trend?.labels ?? [];
 
   const dashValue = (v: number | undefined): string => (failed || v === undefined ? "—" : fmtNum(v));
@@ -213,6 +235,20 @@ export function Workbench() {
               ) : (
                 <>
                   <svg viewBox="0 0 680 220" className="h-[220px] w-full" role="img" aria-label="趋势图">
+                    <g>
+                      {[0, 1, 2, 3, 4].map((tick) => {
+                        const y = 192 - (tick * 178) / 4;
+                        const value = trendTick * tick;
+                        return (
+                          <g key={tick}>
+                            <line x1="44" y1={y} x2="668" y2={y} className="stroke-border" />
+                            <text x="38" y={y + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+                              {Number.isInteger(value) ? String(value) : value.toFixed(1)}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </g>
                     {series.values.map((values, index) => (
                       <polyline
                         key={index}
@@ -224,13 +260,13 @@ export function Workbench() {
                     ))}
                     <g className="fill-muted-foreground text-[10px]">
                       {trendLabels.length > 0 ? (
-                        trendLabels.map((label, index) => {
+                        thinLabels(trendLabels).map(({ index, text }) => {
                           const spanX = 668 - 44;
                           const step = trendLabels.length > 1 ? spanX / (trendLabels.length - 1) : 0;
                           const x = 44 + step * index;
                           return (
-                            <text key={`${index}-${label}`} x={x.toFixed(1)} y={212} textAnchor="middle">
-                              {label}
+                            <text key={`${index}-${text}`} x={x.toFixed(1)} y={212} textAnchor="middle">
+                              {text}
                             </text>
                           );
                         })

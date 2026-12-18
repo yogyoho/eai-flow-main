@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前后对比视图 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-25" data-crumb="va-2026-12-0088">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="chart-column" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">前后对比视图</h2>
+            <span class="pill pill-gray">P-25</span>
+            <span class="pill pill-warn">G2202 / G2203</span>
+            <span class="pill pill-ok">四臂齐备</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">价值评估 / 实验组 <span class="mono">br-2026-12-0091</span> · <span class="mono">mpformer-base@3.1.0</span> · 重复 5 次 · 种子 <span class="mono">20261215</span></div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="实验报告 PDF 已开始下载" data-toast-type="success"><svg data-icon="download"></svg>下载实验报告</button>
+          <button class="btn btn-outline btn-sm" data-toast="原型：打开训练日志 run-9b77c4" data-toast-type="info"><svg data-icon="scroll-text"></svg>训练日志</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-contribute"><svg data-icon="coins"></svg>写入贡献记录</button>
+        </div>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="target" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">−0.009</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">MAE Δ（after − before）</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="trending-down" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">−0.005</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">MAE 净贡献</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="trending-up" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">+0.009</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">准确率净贡献</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="activity" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">−12%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">方差变化 · 稳定性改善</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">+23</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">新增空白格覆盖</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 指标对比 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">指标对比</span>
+              <span class="text-[11px] text-muted-foreground">Δ = after − before；净贡献 = after − same_size_ctrl</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">四臂齐备</span>
+              <span class="pill pill-gray">5 次重复</span>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="min-w-[120px] px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">指标</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">before</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">after</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">Δ</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">同规模对照</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">净贡献</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">95% CI</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">结论</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">MAE</div><div class="text-[11px] text-muted-foreground">越低越好</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.090</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.081</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">−0.009</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.086</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums font-medium text-success-700">−0.005</td>
+                    <td class="px-3 py-2 align-middle mono whitespace-nowrap">[−0.012, −0.006]</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">增益确认</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">准确率</div><div class="text-[11px] text-muted-foreground">越高越好</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.769</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.790</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">+0.021</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.781</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums font-medium text-success-700">+0.009</td>
+                    <td class="px-3 py-2 align-middle mono whitespace-nowrap">[+0.008, +0.034]</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">增益确认</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-warn-50/40">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">F1</div><div class="text-[11px] text-muted-foreground">越高越好</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.741</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.748</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">+0.007</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.744</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">+0.004</td>
+                    <td class="px-3 py-2 align-middle mono whitespace-nowrap text-warn-700">[−0.002, +0.019]</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">增益不确定</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">方差</div><div class="text-[11px] text-muted-foreground">越低越稳</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.041</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.036</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">−12%</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">0.040</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle mono whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">稳定性改善</span></td>
+                  </tr>
+                  <tr class="transition-colors hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">空白格覆盖</div><div class="text-[11px] text-muted-foreground">材料体系 × 性能组合</div></td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">37</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">60</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums text-success-700">+23</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums">37</td>
+                    <td class="px-3 py-2 text-right align-middle tabular-nums font-medium text-success-700">+23</td>
+                    <td class="px-3 py-2 align-middle mono whitespace-nowrap text-muted-foreground">—</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">新增覆盖</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-start gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] leading-4 text-muted-foreground">
+              <svg data-icon="info" class="mt-0.5 size-3.5 shrink-0"></svg>
+              <span>置信区间跨 0 的指标（F1）只能得出「增益不确定」，不得在价值画像中计为已验证贡献。</span>
+            </div>
+          </div>
+
+          <!-- 四臂对比 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-column" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">四臂对比</span>
+              <span class="text-[11px] text-muted-foreground">准确率与 F1 同轴对比；MAE 越小越优，单独在表中呈现</span>
+              <span class="flex-1"></span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot" style="background-color:#4f46e5"></span>before</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot" style="background-color:#059669"></span>after</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span class="legend-dot" style="background-color:#0284c7"></span>same_size_ctrl</span>
+            </div>
+            <div class="p-4">
+              <svg viewBox="0 0 640 240" class="h-[240px] w-full" role="img" aria-label="before / after / 同规模对照的准确率与 F1 柱状对比">
+                <line x1="56" y1="24" x2="620" y2="24" class="stroke-border"></line>
+                <line x1="56" y1="79.3" x2="620" y2="79.3" class="stroke-border"></line>
+                <line x1="56" y1="134.7" x2="620" y2="134.7" class="stroke-border"></line>
+                <line x1="56" y1="190" x2="620" y2="190" class="stroke-border"></line>
+                <line x1="56" y1="24" x2="56" y2="190" class="stroke-border"></line>
+                <text x="48" y="28" text-anchor="end" class="fill-muted-foreground text-[10px]">0.82</text>
+                <text x="48" y="83.3" text-anchor="end" class="fill-muted-foreground text-[10px]">0.78</text>
+                <text x="48" y="138.7" text-anchor="end" class="fill-muted-foreground text-[10px]">0.74</text>
+                <text x="48" y="194" text-anchor="end" class="fill-muted-foreground text-[10px]">0.70</text>
+                <rect x="136" y="94.6" width="28" height="95.4" rx="2" fill="#4f46e5"></rect>
+                <rect x="168" y="65.5" width="28" height="124.5" rx="2" fill="#059669"></rect>
+                <rect x="200" y="78" width="28" height="112" rx="2" fill="#0284c7"></rect>
+                <text x="182" y="58" text-anchor="middle" class="fill-muted-foreground text-[10px]">0.790</text>
+                <text x="182" y="206" text-anchor="middle" class="fill-muted-foreground text-[10px]">准确率</text>
+                <rect x="416" y="133.3" width="28" height="56.7" rx="2" fill="#4f46e5"></rect>
+                <rect x="448" y="123.6" width="28" height="66.4" rx="2" fill="#059669"></rect>
+                <rect x="480" y="129.1" width="28" height="60.9" rx="2" fill="#0284c7"></rect>
+                <text x="462" y="116" text-anchor="middle" class="fill-muted-foreground text-[10px]">0.748</text>
+                <text x="462" y="206" text-anchor="middle" class="fill-muted-foreground text-[10px]">F1</text>
+                <text x="320" y="230" text-anchor="middle" class="fill-muted-foreground text-[10px]">同规模对照与 after 样本量一致（5,000），差值即数据带来的净贡献</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">结论摘要</span>
+              <span class="pill pill-ok ml-auto">已验证价值</span>
+            </div>
+            <div class="text-[13px] leading-relaxed text-gray-800">加入目标数据集后 MAE 净降低 0.005、准确率净提升 0.009，95% CI 均不跨 0，可判定为<b>数据带来的真实增益</b>而非样本量红利。F1 提升不显著，稳定性方差下降 12%，空白格覆盖新增 23 个。</div>
+            <dl class="desc-grid mt-3 grid-cols-[88px_minmax(0,1fr)] border-t border-border pt-3">
+              <dt>净贡献口径</dt><dd class="mono">after − same_size_ctrl</dd>
+              <dt>可写入贡献</dt><dd>3 类（误差 / 稳定性 / 覆盖）</dd>
+              <dt>不可写入</dt><dd><span class="pill pill-warn">F1</span><span class="ml-1.5 text-[11px] text-muted-foreground">CI 跨 0，增益不确定</span></dd>
+            </dl>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">运行一致性</span>
+              <span class="pill pill-gray ml-auto">run-9b77c4</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>重复次数</dt><dd class="tabular-nums">5</dd>
+              <dt>随机种子</dt><dd class="mono">20261215（四臂一致）</dd>
+              <dt>预算消耗</dt><dd class="tabular-nums">47.2 / 48 GPU·h</dd>
+              <dt>失败重试</dt><dd class="tabular-nums">1 次（after 第 2 轮）</dd>
+            </dl>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:98%"></div></div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground"><span>预算使用率 98.3%</span><span>未超额</span></div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="coins" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">贡献写入范围</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="flex items-center gap-2 px-4 py-2 text-[13px]"><svg data-icon="circle-check" class="size-4 shrink-0 text-success-700"></svg><span class="min-w-0 flex-1">误差降低</span><span class="mono text-[11px] text-muted-foreground">[−0.012, −0.006]</span></div>
+              <div class="flex items-center gap-2 px-4 py-2 text-[13px]"><svg data-icon="circle-check" class="size-4 shrink-0 text-success-700"></svg><span class="min-w-0 flex-1">稳定性改善</span><span class="tabular-nums text-[11px] text-muted-foreground">−12% 方差</span></div>
+              <div class="flex items-center gap-2 px-4 py-2 text-[13px]"><svg data-icon="circle-check" class="size-4 shrink-0 text-success-700"></svg><span class="min-w-0 flex-1">新增覆盖</span><span class="tabular-nums text-[11px] text-muted-foreground">+23 空白格</span></div>
+              <div class="flex items-center gap-2 px-4 py-2 text-[13px]"><svg data-icon="circle-x" class="size-4 shrink-0 text-error-700"></svg><span class="min-w-0 flex-1">F1 提升</span><span class="text-[11px] text-muted-foreground">CI 跨 0 不写入</span></div>
+            </div>
+            <div class="border-t border-border px-4 py-2 text-[11px] leading-4 text-muted-foreground">贡献记录写入价值画像 <span class="mono">va-2026-12-0088</span>，只追加、不可修改。</div>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="triangle-alert" class="size-4"></svg>
+            <span>若任一臂缺失，写入贡献将返回 <span class="mono">42301</span>，需先补齐缺失臂；本次四臂齐备。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 写入贡献记录 -->
+<div class="dialog" id="dlg-contribute" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-contribute-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-contribute-title">写入贡献记录</div>
+      <div class="dialog-description">写入价值画像 va-2026-12-0088 · 实验组 br-2026-12-0091。记录只追加，不可修改。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <label class="flex items-center gap-2 rounded-lg border border-border bg-gray-25 px-3 py-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />误差降低</label>
+        <label class="flex items-center gap-2 rounded-lg border border-border bg-gray-25 px-3 py-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />稳定性改善</label>
+        <label class="flex items-center gap-2 rounded-lg border border-border bg-gray-25 px-3 py-2 text-[13px]"><input type="checkbox" class="checkbox size-3.5" checked />新增覆盖</label>
+      </div>
+      <div class="overflow-hidden rounded-lg border border-border">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-gray-25">
+              <th class="px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground">贡献项</th>
+              <th class="px-3 py-1.5 text-right text-[11px] font-medium text-muted-foreground">数值</th>
+              <th class="px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground">CI / 说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-border"><td class="px-3 py-1.5">误差降低</td><td class="px-3 py-1.5 text-right tabular-nums">−0.005 MAE</td><td class="px-3 py-1.5 mono text-[11px]">[−0.012, −0.006]</td></tr>
+            <tr class="border-b border-border"><td class="px-3 py-1.5">稳定性改善</td><td class="px-3 py-1.5 text-right tabular-nums">−12% 方差</td><td class="px-3 py-1.5 text-[11px] text-muted-foreground">5 次重复</td></tr>
+            <tr><td class="px-3 py-1.5">新增覆盖</td><td class="px-3 py-1.5 text-right tabular-nums">+23 空白格</td><td class="px-3 py-1.5 text-[11px] text-muted-foreground">材料 × 性能组合</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="alert-bar alert-bar-info !mb-0">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>F1 因 95% CI 跨 0 不写入贡献；贡献记录只追加，写入后由复核人核验。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="贡献记录已写入价值画像（3 项）" data-toast-type="success"><svg data-icon="check"></svg>写入</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

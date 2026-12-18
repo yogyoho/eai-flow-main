@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.core import RequestContext
 from app.common import audit, outbox
 from app.common.errors import MODULE_GEN, biz, not_found
+from app.models.aiops import MevGenSplit
 from app.models.eval import MevEvalTask
 from app.models.gen import MevGenAssay, MevGenAssaySample, MevGenDetectorMetrics
 from app.models.lineage import MevDataset
@@ -192,6 +193,7 @@ def _assay_dict(row: MevGenAssay) -> dict[str, Any]:
         "dataset_id": row.dataset_id,
         "dataset_fingerprint": row.dataset_fingerprint,
         "eval_task_id": row.eval_task_id,
+        "split_id": row.split_id,
         "modalities": row.modalities,
         "sample_size": row.sample_size,
         "sampling": row.sampling,
@@ -237,12 +239,33 @@ async def create_assay(session: AsyncSession, *, ctx: RequestContext, body: Assa
         raise not_found(MODULE_GEN, "数据集")
     if body.eval_task_id is not None and await session.get(MevEvalTask, body.eval_task_id) is None:
         raise not_found(MODULE_GEN, "评价任务")
+    if body.split_id is not None:
+        split = await session.get(MevGenSplit, body.split_id)
+        if split is None:
+            raise not_found(MODULE_GEN, "划分版本")
+        if split.status != "frozen":
+            raise biz(
+                MODULE_GEN,
+                422,
+                61,
+                "鉴定任务只能使用已冻结的划分",
+                [{"field": "split_id", "value": body.split_id}],
+            )
+        if int((split.check_result or {}).get("violation_count") or 0) > 0:
+            raise biz(
+                MODULE_GEN,
+                422,
+                62,
+                "划分存在跨集违规，禁止启动鉴定",
+                [{"field": "split_id", "value": body.split_id}],
+            )
 
     row = MevGenAssay(
         assay_id=f"mev.genassay.{uuid.uuid4()}",
         dataset_id=body.dataset_id,
         dataset_fingerprint=ds.current_fingerprint,
         eval_task_id=body.eval_task_id,
+        split_id=body.split_id,
         modalities=list(body.modalities),
         sample_size=body.sample_size,
         sampling=body.sampling,

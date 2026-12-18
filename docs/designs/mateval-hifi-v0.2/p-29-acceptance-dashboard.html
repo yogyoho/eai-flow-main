@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考核指标看板 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-29" data-crumb="2026 年度验收">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="target" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">考核指标看板</h2>
+            <span class="pill pill-gray">P-29</span>
+            <span class="pill pill-warn">G2210</span>
+            <span class="pill pill-err gap-1"><svg data-icon="triangle-alert" class="size-3"></svg>1 项未达标</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">运营与审计 / 统计周期 2026-01 ~ 2026-12 · 口径版本 <span class="mono">kpi-def@2026-11</span>（只读快照）· 数据截止 2026-12-14 24:00</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="select-trigger w-[120px]"><span class="select-value text-[13px]">2026 年度</span><svg data-icon="chevron-down"></svg></button>
+          <button class="btn btn-outline btn-sm" data-toast="已刷新指标，数据截止 2026-12-14 24:00" data-toast-type="info"><svg data-icon="refresh-cw"></svg>刷新</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-export"><svg data-icon="download"></svg>导出验收数据包</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors first:border-l-0 hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-open="dlg-kpi-def">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="database" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">92.4%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">数据可用率 · 目标 90%</div></div>
+          </button>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-open="dlg-kpi-def">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="gauge" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-warn-700">78.6%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">评价覆盖率 · 目标 85%</div></div>
+          </button>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-open="dlg-kpi-def">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="file-check-2" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">64.2%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">报告采纳率 · 目标 60%</div></div>
+          </button>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-open="dlg-kpi-def">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="scale" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.81</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">复核一致性 κ · 目标 0.75</div></div>
+          </button>
+          <button class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-main-500" data-open="dlg-kpi-def">
+            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="timer" class="size-3.5"></svg></span>
+            <div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18.4 h</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">平均评价时长 · 目标 ≤ 24 h</div></div>
+          </button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span><b>1 项指标未达标</b>：评价覆盖率 78.6%，低于年度目标 85%。验收数据包将附带未达标说明与整改计划，不允许隐藏缺口。</span>
+        <span class="ml-auto shrink-0"><button class="btn btn-ghost btn-sm h-6 px-1.5 text-[12px] text-warn-700" data-open="dlg-kpi-def">查看口径</button></span>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 验收指标 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="clipboard-check" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">验收指标</span>
+              <span class="text-[11px] text-muted-foreground">点击「口径」查看定义、排除项与样本；按租户 / 节点切换后口径与口径版本保持一致</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">4 / 5 达标</span>
+            </div>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="global" data-active="true">全局</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="tenant" data-active="false">按租户</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="node" data-active="false">按节点</button>
+            </div>
+            <div data-panel="global">
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">指标</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[240px]">口径摘要</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">目标</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">实际</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">达标</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">趋势（近 6 月）</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">数据可用率</div><div class="mono text-gray-500">availability_rate</div></td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="可检索且通过完整性校验的数据集 ÷ 在册数据集">可检索且通过完整性校验的数据集 ÷ 在册数据集</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">≥ 90%</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">92.4%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">达标</span></td>
+                    <td class="px-3 py-2 align-middle"><svg viewBox="0 0 120 32" class="h-8 w-[120px]" role="img" aria-label="数据可用率近 6 个月上升"><polyline class="stroke-main-600" stroke-width="2" fill="none" points="0,26 24,23 48,19 72,16 96,12 120,9"></polyline></svg></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-kpi-def">口径</button></td>
+                  </tr>
+                  <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-warn-50/60">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">评价覆盖率</div><div class="mono text-gray-500">coverage_rate</div></td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="已完成评价的重点数据集 ÷ 重点数据集清单">已完成评价的重点数据集 ÷ 重点数据集清单</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">≥ 85%</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums text-error-700">78.6%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-err">未达标</span></td>
+                    <td class="px-3 py-2 align-middle"><svg viewBox="0 0 120 32" class="h-8 w-[120px]" role="img" aria-label="评价覆盖率近 6 个月上升但未达目标"><polyline class="stroke-warn-700" stroke-width="2" fill="none" points="0,24 24,21 48,19 72,17 96,14 120,12"></polyline></svg></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-kpi-def">口径</button></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">报告采纳率</div><div class="mono text-gray-500">adoption_rate</div></td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="被业务系统或评审引用的报告 ÷ 已发布报告">被业务系统或评审引用的报告 ÷ 已发布报告</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">≥ 60%</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">64.2%</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">达标</span></td>
+                    <td class="px-3 py-2 align-middle"><svg viewBox="0 0 120 32" class="h-8 w-[120px]" role="img" aria-label="报告采纳率近 6 个月上升"><polyline class="stroke-main-600" stroke-width="2" fill="none" points="0,25 24,22 48,19 72,16 96,13 120,10"></polyline></svg></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-kpi-def">口径</button></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">复核一致性</div><div class="mono text-gray-500">review_kappa</div></td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="人工复核结论与系统判定的一致性（Cohen's κ）">人工复核结论与系统判定的一致性（Cohen's κ）</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">≥ 0.75</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">0.81</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">达标</span></td>
+                    <td class="px-3 py-2 align-middle"><svg viewBox="0 0 120 32" class="h-8 w-[120px]" role="img" aria-label="复核一致性近 6 个月上升"><polyline class="stroke-main-600" stroke-width="2" fill="none" points="0,22 24,20 48,18 72,16 96,13 120,11"></polyline></svg></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-kpi-def">口径</button></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><div class="font-medium">平均评价时长</div><div class="mono text-gray-500">avg_turnaround</div></td>
+                    <td class="px-3 py-2 align-middle"><span class="block max-w-[320px] truncate" title="任务创建至报告发布的中位时长">任务创建至报告发布的中位时长</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">≤ 24 h</td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">18.4 h</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">达标</span></td>
+                    <td class="px-3 py-2 align-middle"><svg viewBox="0 0 120 32" class="h-8 w-[120px]" role="img" aria-label="平均评价时长近 6 个月下降"><polyline class="stroke-main-600" stroke-width="2" fill="none" points="0,8 24,11 48,14 72,17 96,20 120,23"></polyline></svg></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap"><button class="btn btn-ghost btn-text" data-open="dlg-kpi-def">口径</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            </div>
+            <div data-panel="tenant" hidden>
+              <div class="flex items-start gap-2 border-b border-border bg-gray-25 px-4 py-2 text-[11px] leading-4 text-muted-foreground">
+                <svg data-icon="lock" class="mt-0.5 size-3.5 shrink-0"></svg>
+                <span>租户维度只统计该租户自有数据域内的数据集与报告；跨租户仅汇总聚合指标，不暴露其他租户明细。</span>
+              </div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">租户</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">数据域</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">生效报告</th>
+                      <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">评价覆盖率</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">口径版本</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">隔离策略</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">材料中心</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono">center · node01</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">钢铁</span> <span class="pill pill-gray">前沿材料</span></td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">498</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">356</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums text-error-700">79.4%</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">租户内可见 · 跨租户聚合</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">宝钢股份</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono">node01</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">钢铁</span></td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">512</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">371</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">72.5%</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">高值仅登记指纹</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">中铝研究院</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono">node02</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">有色金属</span></td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">241</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">165</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">68.5%</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">高值仅登记指纹</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap font-medium">西北有色院</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono">node03</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">前沿材料</span></td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">147</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">108</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums">73.5%</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">租户内可见 · 跨租户聚合</td>
+                    </tr>
+                    <tr class="transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap font-medium text-muted-foreground">中科院金属所</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono">node04</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">高温合金</span></td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">0</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">0</td>
+                      <td class="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">—</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap text-muted-foreground">筹建中 · 不可见</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div data-panel="node" hidden>
+              <div class="flex items-start gap-2 border-b border-border bg-gray-25 px-4 py-2 text-[11px] leading-4 text-muted-foreground">
+                <svg data-icon="server" class="mt-0.5 size-3.5 shrink-0"></svg>
+                <span>节点维度按接入节点查看口径执行快照；节点仅能读取所属租户与数据域内的明细，跨租户数据仅以聚合指标呈现（见 P-30 权限隔离）。</span>
+              </div>
+              <div class="eai-thin-scrollbar overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-gray-25">
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">节点</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">所属租户</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">数据域</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">接入状态</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">可见数据范围</th>
+                      <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">口径快照</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">center</span><span class="ml-2 text-[11px] text-muted-foreground">主平台</span></td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">材料中心</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">无机非金属 / 电子材料 / 生物医用材料</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                      <td class="px-3 py-2 align-middle text-muted-foreground">全租户聚合 + 本租户明细</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                    </tr>
+                    <tr class="border-b border-border bg-warn-50/40 transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node01</span><span class="ml-2 text-[11px] text-muted-foreground">华东材料节点</span></td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">宝钢股份</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">钢铁 / 纤维复合材料 / 粉体材料</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">心跳中断</span></td>
+                      <td class="px-3 py-2 align-middle text-muted-foreground">本租户数据域明细；跨租户仅聚合</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node02</span><span class="ml-2 text-[11px] text-muted-foreground">中南材料节点</span></td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">中铝研究院</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">有色金属 / 新能源材料</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                      <td class="px-3 py-2 align-middle text-muted-foreground">本租户数据域明细；跨租户仅聚合</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                    </tr>
+                    <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node03</span><span class="ml-2 text-[11px] text-muted-foreground">西部材料节点</span></td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">西北有色院</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">前沿材料 / 有色金属 / 稀土材料</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">接入</span></td>
+                      <td class="px-3 py-2 align-middle text-muted-foreground">本租户数据域明细；跨租户仅聚合</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                    </tr>
+                    <tr class="transition-colors hover:bg-gray-25">
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">node04</span><span class="ml-2 text-[11px] text-muted-foreground">东北材料节点</span></td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">中科院金属所</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap">高温合金 / 钛合金 / 核材料</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">筹建</span></td>
+                      <td class="px-3 py-2 align-middle text-muted-foreground">无数据（未接入）</td>
+                      <td class="px-3 py-2 align-middle whitespace-nowrap mono text-[11px]">kpi-def@2026-11</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <span>口径定义版本化，历史月份按当时口径计算，不随新版口径重算；当前页为已审批口径的只读快照，任何口径修改都需新建版本并重新审批。</span>
+              <span class="flex-1"></span>
+              <span class="mono">kpi-def@2026-11 · 只读快照 · 审核 2026-11-28</span>
+            </div>
+          </div>
+
+          <!-- 月度趋势 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="chart-line" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">月度趋势</span>
+              <span class="text-[11px] text-muted-foreground">2026 年度 · 12 个月 · 按月口径快照</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">覆盖率未达 85%</span>
+            </div>
+            <div class="flex flex-wrap items-center border-b border-border px-3">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3.5 text-[13px] font-semibold text-main-600" data-tab="chart" data-active="true">图表</button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-[13px] text-muted-foreground hover:text-foreground" data-tab="table" data-active="false">数据表</button>
+            </div>
+            <div class="p-3" data-panel="chart">
+              <svg viewBox="0 0 680 220" class="h-[220px] w-full" role="img" aria-label="数据可用率与评价覆盖率月度趋势，覆盖率目标线 85%">
+                <g>
+                  <line x1="52" y1="16" x2="660" y2="16" class="stroke-border"></line>
+                  <line x1="52" y1="59.5" x2="660" y2="59.5" class="stroke-border"></line>
+                  <line x1="52" y1="103" x2="660" y2="103" class="stroke-border"></line>
+                  <line x1="52" y1="146.5" x2="660" y2="146.5" class="stroke-border"></line>
+                  <line x1="52" y1="190" x2="660" y2="190" class="stroke-border"></line>
+                  <text x="46" y="20" text-anchor="end" class="fill-muted-foreground text-[10px]">100%</text>
+                  <text x="46" y="63.5" text-anchor="end" class="fill-muted-foreground text-[10px]">90%</text>
+                  <text x="46" y="107" text-anchor="end" class="fill-muted-foreground text-[10px]">80%</text>
+                  <text x="46" y="150.5" text-anchor="end" class="fill-muted-foreground text-[10px]">70%</text>
+                  <text x="46" y="194" text-anchor="end" class="fill-muted-foreground text-[10px]">60%</text>
+                </g>
+                <line x1="52" y1="81.3" x2="660" y2="81.3" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5 4"></line>
+                <text x="656" y="76" text-anchor="end" class="fill-error-700 text-[10px]">覆盖率目标 85%</text>
+                <polyline fill="none" stroke="#4f46e5" stroke-width="2" points="52,181.3 107.3,175.2 162.5,169.1 217.8,163.5 273.1,158.2 328.4,153.5 383.6,145.6 438.9,134.3 494.2,128.7 549.5,120.4 604.7,113.9 660,109.1"></polyline>
+                <polyline fill="none" stroke="#d97706" stroke-width="2" points="52,109.5 107.3,102.1 162.5,94.3 217.8,87.3 273.1,81.2 328.4,76 383.6,67.8 438.9,62.5 494.2,58.6 549.5,55.2 604.7,51.7 660,49.1"></polyline>
+                <circle cx="660" cy="109.1" r="3.5" fill="#4f46e5"></circle>
+                <circle cx="660" cy="49.1" r="3.5" fill="#d97706"></circle>
+                <g class="fill-muted-foreground text-[10px]">
+                  <text x="52" y="210" text-anchor="middle">01</text><text x="107.3" y="210" text-anchor="middle">02</text>
+                  <text x="162.5" y="210" text-anchor="middle">03</text><text x="217.8" y="210" text-anchor="middle">04</text>
+                  <text x="273.1" y="210" text-anchor="middle">05</text><text x="328.4" y="210" text-anchor="middle">06</text>
+                  <text x="383.6" y="210" text-anchor="middle">07</text><text x="438.9" y="210" text-anchor="middle">08</text>
+                  <text x="494.2" y="210" text-anchor="middle">09</text><text x="549.5" y="210" text-anchor="middle">10</text>
+                  <text x="604.7" y="210" text-anchor="middle">11</text><text x="660" y="210" text-anchor="middle">12</text>
+                </g>
+              </svg>
+              <div class="mt-2 flex flex-wrap items-center justify-center gap-3 text-[11px] text-muted-foreground">
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#4f46e5"></span>评价覆盖率</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#d97706"></span>数据可用率</span>
+                <span class="inline-flex items-center gap-1.5"><span class="legend-dot" style="background-color:#dc2626"></span>覆盖率目标 85%</span>
+              </div>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto" data-panel="table" hidden>
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">月份</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">数据可用率</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">评价覆盖率</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">报告采纳率</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">复核一致性 κ</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">平均时长</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-07</td><td class="px-3 py-2 text-right align-middle tabular-nums">88.1%</td><td class="px-3 py-2 text-right align-middle tabular-nums">70.2%</td><td class="px-3 py-2 text-right align-middle tabular-nums">55.4%</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.74</td><td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">22.6 h</td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-08</td><td class="px-3 py-2 text-right align-middle tabular-nums">89.3%</td><td class="px-3 py-2 text-right align-middle tabular-nums">72.8%</td><td class="px-3 py-2 text-right align-middle tabular-nums">57.9%</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.76</td><td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">21.8 h</td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-09</td><td class="px-3 py-2 text-right align-middle tabular-nums">90.2%</td><td class="px-3 py-2 text-right align-middle tabular-nums">74.1%</td><td class="px-3 py-2 text-right align-middle tabular-nums">59.6%</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.78</td><td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">20.9 h</td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-10</td><td class="px-3 py-2 text-right align-middle tabular-nums">91.0%</td><td class="px-3 py-2 text-right align-middle tabular-nums">76.0%</td><td class="px-3 py-2 text-right align-middle tabular-nums">61.3%</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.79</td><td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">19.7 h</td></tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25"><td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-11</td><td class="px-3 py-2 text-right align-middle tabular-nums">91.8%</td><td class="px-3 py-2 text-right align-middle tabular-nums">77.5%</td><td class="px-3 py-2 text-right align-middle tabular-nums">62.8%</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.80</td><td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">18.8 h</td></tr>
+                  <tr class="bg-warn-50/40"><td class="px-3 py-2 align-middle whitespace-nowrap mono">2026-12（至 14 日）</td><td class="px-3 py-2 text-right align-middle tabular-nums">92.4%</td><td class="px-3 py-2 text-right align-middle tabular-nums text-error-700">78.6%</td><td class="px-3 py-2 text-right align-middle tabular-nums">64.2%</td><td class="px-3 py-2 text-right align-middle tabular-nums">0.81</td><td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">18.4 h</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <svg data-icon="info" class="size-3.5 shrink-0"></svg>
+              <span>覆盖率持续上升但 12 月仍未达 85%，按当前增速预计 2027-02 达标；整改计划见右侧缺口卡。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <aside class="space-y-4">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-archive" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">验收数据包</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn">1 项缺口</span>
+            </div>
+            <div class="p-4">
+              <div class="space-y-2 text-[13px]">
+                <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>指标口径说明（5 项，含版本与审批记录）</span></div>
+                <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>月度明细数据（12 个月 × 5 指标）</span></div>
+                <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>抽样复核记录（n=1,842，附样本清单指纹）</span></div>
+                <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>原始数据快照（<span class="mono">snap-kpi-2026-12-14</span>）</span></div>
+                <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>未达标说明与整改计划（覆盖率）</span></div>
+              </div>
+              <dl class="desc-grid mt-3 grid-cols-[88px_minmax(0,1fr)] border-t border-border pt-3">
+                <dt>包体大小</dt><dd class="tabular-nums">86.4 MB</dd>
+                <dt>生成耗时</dt><dd class="tabular-nums">约 3 min</dd>
+                <dt>校验方式</dt><dd class="mono">sha256 + 清单签名</dd>
+              </dl>
+              <button class="btn btn-primary mt-3 w-full" data-open="dlg-export"><svg data-icon="download"></svg>导出数据包</button>
+              <div class="mt-2 text-[11px] text-muted-foreground">数据包附清单文件，接收方可逐项校验文件哈希与签名。</div>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="target" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">覆盖率缺口</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">−6.4 pt</span>
+            </div>
+            <div class="p-4">
+              <dl class="desc-grid grid-cols-[104px_minmax(0,1fr)]">
+                <dt>重点数据集总数</dt><dd class="tabular-nums">420</dd>
+                <dt>已完成评价</dt><dd class="tabular-nums">330</dd>
+                <dt>待评价</dt><dd class="tabular-nums text-error-700">90</dd>
+              </dl>
+              <div class="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:78.6%"></div></div>
+              <div class="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground"><span>78.6%</span><span>目标 85%</span></div>
+              <div class="mt-3 border-t border-border pt-3">
+                <div class="mb-1.5 text-[11px] text-muted-foreground">待评价构成</div>
+                <table class="w-full text-[12px]">
+                  <thead>
+                    <tr class="border-b border-border">
+                      <th class="py-1.5 text-left font-medium text-muted-foreground">原因</th>
+                      <th class="py-1.5 text-right font-medium text-muted-foreground">数量</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-border"><td class="py-1.5">数据未完成注册</td><td class="py-1.5 text-right tabular-nums">38</td></tr>
+                    <tr class="border-b border-border"><td class="py-1.5">等待责任人确认口径</td><td class="py-1.5 text-right tabular-nums">27</td></tr>
+                    <tr class="border-b border-border"><td class="py-1.5">缺少关键证据，暂缓</td><td class="py-1.5 text-right tabular-nums">19</td></tr>
+                    <tr><td class="py-1.5">新纳入清单（11 月）</td><td class="py-1.5 text-right tabular-nums">6</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="alert-bar alert-bar-info !mb-0 mt-3">
+                <svg data-icon="info" class="size-4"></svg>
+                <span>整改目标：2027-02 前覆盖率 ≥ 85%，每月新增完成 ≥ 45 个。</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px]">
+              <button class="btn btn-ghost btn-sm h-6 px-1.5 text-[11px] text-main-600" data-toast="原型：打开待评价清单（90 个重点数据集）" data-toast-type="info">查看待评价清单</button>
+              <span class="flex-1"></span>
+              <span class="text-muted-foreground">按月核对</span>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="scale" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">口径与责任</span>
+            </div>
+            <div class="p-4">
+              <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+                <dt>口径版本</dt><dd><span class="mono">kpi-def@2026-11</span><span class="pill pill-info ml-2">只读快照</span></dd>
+                <dt>审批人</dt><dd>赵宁 · 2026-11-28</dd>
+                <dt>数据来源</dt><dd>评价库 / 业务引用日志 / 复核记录</dd>
+                <dt>更新频率</dt><dd>T+1 每日 02:00</dd>
+                <dt>责任人</dt><dd>陈立（指标）· 王敏（数据）</dd>
+              </dl>
+              <div class="alert-bar alert-bar-warn !mb-0 mt-3">
+                <svg data-icon="lock" class="size-4"></svg>
+                <span>看板只读取已审批口径的只读快照 <span class="mono">kpi-def@2026-11</span>，页面不可编辑口径；口径变更须新建版本重新审批，并同时更新历史月份的口径标注，不得回改已归档数据包。</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：口径下钻 -->
+<div class="dialog" id="dlg-kpi-def" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-kpi-def-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-kpi-def-title">口径下钻 · 评价覆盖率</div>
+      <div class="dialog-description"><span class="mono">coverage_rate</span> · <span class="mono">kpi-def@2026-11</span> · 分子分母与排除项均随数据包归档</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <dl class="desc-grid">
+        <dt>指标编码</dt><dd class="mono">coverage_rate</dd>
+        <dt>目标</dt><dd>≥ 85%</dd>
+        <dt>当前值</dt><dd class="tabular-nums text-error-700">78.6%</dd>
+        <dt>分子</dt><dd>统计期内至少完成一次评价（报告状态 = 已发布）的重点数据集数</dd>
+        <dt>分母</dt><dd>重点数据集清单（<span class="mono">priority-list-2026</span>）中的数据集数</dd>
+        <dt>排除项</dt><dd>已下架、已合并、被标记为重复的数据集；排除需附审计记录</dd>
+        <dt>样本</dt><dd class="tabular-nums">330 / 420</dd>
+        <dt>责任人</dt><dd>陈立</dd>
+      </dl>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">口径定义（可复制）</div>
+        <div class="rounded-lg border border-border bg-gray-25 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap text-gray-800">count(distinct ds.id) filter (where r.status = 'published')
+÷ count(distinct ds.id) filter (where ds.in priority_list('2026'))
+exclude ds.state in ('offline', 'merged', 'duplicate')</div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">排除清单（本月）</div>
+        <div class="eai-thin-scrollbar overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-gray-25">
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">数据集</th>
+                <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">原因</th>
+                <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">审计号</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap mono">urn:mat:ds:node01:steel:0118</td><td class="px-3 py-2 text-[12px] text-muted-foreground">已合并至 0042</td><td class="px-3 py-2 text-right whitespace-nowrap mono">AUD-8812</td></tr>
+              <tr class="border-b border-border last:border-0"><td class="px-3 py-2 whitespace-nowrap mono">urn:mat:ds:center:alloy:0031</td><td class="px-3 py-2 text-[12px] text-muted-foreground">已下架</td><td class="px-3 py-2 text-right whitespace-nowrap mono">AUD-8830</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>排除项由数据责任人申请、运营审批；未经审批的排除不计入统计。</span>
+      </div>
+      <div>
+        <div class="mb-2 text-[11px] text-muted-foreground">口径变更记录</div>
+        <ol class="relative ml-3 border-l border-border">
+          <li class="relative ml-5 pb-4 last:pb-0"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span><div class="text-[13px]"><span class="font-semibold">2026-11 口径修订</span><span class="ml-2 text-muted-foreground">新增「已合并」排除项 · 赵宁审批</span></div></li>
+          <li class="relative ml-5"><span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span><div class="text-[13px]"><span class="font-semibold">2026-06 首次定义</span><span class="ml-2 text-muted-foreground">kpi-def@2026-06 · 赵宁审批</span></div></li>
+        </ol>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-copy="count(distinct ds.id) filter (where r.status = 'published') ÷ count(distinct ds.id) filter (where ds.in priority_list('2026')) exclude ds.state in ('offline','merged','duplicate')"><svg data-icon="copy"></svg>复制口径</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 弹窗：导出验收数据包 -->
+<div class="dialog" id="dlg-export" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-export-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-export-title">导出验收数据包</div>
+      <div class="dialog-description">数据截止 2026-12-14 24:00 · 含未达标说明与整改计划，缺口不可删除。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-2 text-[13px]">
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>指标口径说明 + 审批记录</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>月度明细 CSV + 图表 SVG</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>抽样复核记录与样本指纹清单</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>未达标说明与整改计划（覆盖率）</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="lock" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>原始数据快照（只读，含校验和）</span></div>
+      </div>
+      <div class="border-t border-border pt-3">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-1.5"><div class="label text-[13px]">接收方</div><input class="input" placeholder="如：课题验收专家组" /></div>
+          <div class="space-y-1.5"><div class="label text-[13px]">用途</div><button class="select-trigger w-full"><span class="select-value text-[13px]">年度验收</span><svg data-icon="chevron-down"></svg></button></div>
+        </div>
+        <div class="mt-3 space-y-1.5"><div class="label text-[13px]">备注</div><textarea class="input h-20 w-full resize-none py-1.5" placeholder="说明本次导出范围与特殊说明"></textarea></div>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>数据包含未达标指标，不得在导出后修改或删除缺口说明；接收方可按清单校验哈希。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="数据包生成中（约 3 分钟，完成后通知下载）" data-toast-type="success"><svg data-icon="download"></svg>生成并下载</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

@@ -178,6 +178,8 @@ export interface EvalTaskDetail {
     data_class?: string;
     weight_profile_id?: string;
     weight_profile_version?: string;
+    sampling_plan_id?: string | null;
+    sampling_plan_version?: string | null;
     dict_ver?: string;
     requested_by?: string;
     priority?: string;
@@ -228,7 +230,13 @@ export function useEvalTask(id: string | undefined) {
 export function useCreateEvalTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { dataset_id: string; scope: string[]; trigger: "manual" }) =>
+    mutationFn: (body: {
+      dataset_id: string;
+      scope: string[];
+      trigger: "manual";
+      sampling_plan_id?: string;
+      sampling_plan_version?: string;
+    }) =>
       apiPost<{ task_id?: string; id?: string }>(`${API_BASE}/eval/tasks`, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["eval-tasks"] });
@@ -252,11 +260,40 @@ export interface ReportItem {
   weighted_coverage?: number;
   grade?: string;
   limited?: boolean;
+  key_downgrade?: boolean;
+  doc_score?: number | null;
+  doc_threshold?: number | null;
+  sampling_plan_id?: string | null;
+  sampling_plan_version?: string | null;
+  sampling_run_id?: string | null;
+  sample_size?: number | null;
+  sampling_coverage?: {
+    snapshot_id?: string | null;
+    strata_summary?: Array<{ key?: string; population?: number; selected?: number }>;
+    key_item_results?: Array<{
+      item?: string | null;
+      field?: string | null;
+      required?: boolean;
+      checked?: number;
+      passed?: number;
+      passed_rate?: number | null;
+    }>;
+  } | null;
   status?: string;
   gate_hits?: Array<{ gate?: string; name?: string; [key: string]: unknown }>;
   signed_by_name?: string;
   published_at?: string;
   created_at?: string;
+  // PATCH P0：双层判定与条款/特征贡献（历史报告可为 null）
+  file_integrity?: string | null;
+  integrity_verdict?: string | null;
+  authenticity_verdict?: string | null;
+  evidence_sufficiency?: string | null;
+  content_consistency?: string | null;
+  applicability?: Record<string, unknown> | null;
+  clause_refs?: string[] | null;
+  feature_contribution?: Record<string, number> | null;
+  llm_report_uri?: string | null;
 }
 
 export interface ReportExplanation {
@@ -370,6 +407,118 @@ export function useEvalReport(id: string | undefined) {
     queryKey: ["eval-report", id],
     enabled: Boolean(id),
     queryFn: () => apiGet<ReportDetail>(`${API_BASE}/eval/reports/${id}`),
+  });
+}
+
+export interface RecordResultItem {
+  record_result_id: string;
+  record_key: string;
+  field_path: string;
+  exception_type?: "abnormal" | "key_missing" | "insufficient" | null;
+  verdict: "pass" | "abnormal" | "key_missing" | "insufficient";
+  rule_id?: string | null;
+  rule_version?: string | null;
+  score?: number | null;
+  observed?: Record<string, unknown> | null;
+  expected?: Record<string, unknown> | null;
+  include_in_denominator: boolean;
+  key_downgrade: boolean;
+  evidence_uri?: string | null;
+  evidence_fingerprint?: string | null;
+  source?: string;
+  computed_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface RecordResultCounts {
+  total_records: number;
+  denominator_records: number;
+  numerator_records: number;
+  pass_rate?: number | null;
+  abnormal_records: number;
+  key_missing_records: number;
+  insufficient_records: number;
+}
+
+export interface RecordResultsData {
+  task_id: string;
+  dataset_id: string;
+  indicator_id: string;
+  indicator_version?: string | null;
+  counts: RecordResultCounts;
+  key_downgrade: boolean;
+  items: RecordResultItem[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+export function useRecordResults(
+  taskId: string | undefined,
+  indicatorId: string | undefined,
+  query: { page: number; pageSize: number; exceptionType?: string; recordKey?: string; ruleId?: string },
+) {
+  return useQuery({
+    queryKey: ["record-results", taskId, indicatorId, query],
+    enabled: Boolean(taskId && indicatorId),
+    queryFn: () =>
+      apiGet<RecordResultsData>(`${API_BASE}/eval/tasks/${encodeURIComponent(taskId!)}/records`, {
+        indicator_id: indicatorId,
+        exception_type: query.exceptionType,
+        record_key: query.recordKey,
+        rule_id: query.ruleId,
+        page: query.page,
+        page_size: query.pageSize,
+      }),
+  });
+}
+
+export interface RecordResultDetail {
+  task_id: string;
+  indicator_id: string;
+  record_key: string;
+  record_pass: boolean;
+  excluded_from_denominator: boolean;
+  items: RecordResultItem[];
+}
+
+export function useRecordResult(
+  taskId: string | undefined,
+  indicatorId: string | undefined,
+  recordKey: string | undefined,
+) {
+  return useQuery({
+    queryKey: ["record-result", taskId, indicatorId, recordKey],
+    enabled: Boolean(taskId && indicatorId && recordKey),
+    queryFn: () =>
+      apiGet<RecordResultDetail>(
+        `${API_BASE}/eval/tasks/${encodeURIComponent(taskId!)}/records/${encodeURIComponent(recordKey!)}`,
+        { indicator_id: indicatorId },
+      ),
+  });
+}
+
+export interface ReportVerdictsBody {  file_integrity?: "pass" | "fail" | "na";
+  integrity_verdict?: "pass" | "fail" | "na";
+  authenticity_verdict?: "pass" | "fail" | "na";
+  evidence_sufficiency?: "full" | "partial" | "lacking" | "na";
+  content_consistency?: "consistent" | "partial" | "inconsistent" | "na";
+  applicability?: Record<string, unknown>;
+  clause_refs?: string[];
+  feature_contribution?: Record<string, number>;
+  llm_report_uri?: string;
+}
+
+/** PATCH P0：写报告双层判定；未发布报告，完整性不为 pass 时服务端强制真实性 na。 */
+export function useUpdateReportVerdicts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reportId, body }: { reportId: string; body: ReportVerdictsBody }) =>
+      apiPost<ReportItem>(`${API_BASE}/eval/reports/${encodeURIComponent(reportId)}/verdicts`, body),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["eval-report", variables.reportId] });
+      void queryClient.invalidateQueries({ queryKey: ["eval-reports"] });
+    },
   });
 }
 

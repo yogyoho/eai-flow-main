@@ -26,6 +26,7 @@ import { API_BASE, apiDownload } from "@/lib/api";
 import { fmtConf, fmtDateTime, fmtNum, fmtPercent, genReviewInfo, genVerdictInfo } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 import { useSnapshots } from "@/queries/data";
+import { useSplits } from "@/queries/aiops";
 import { useDatasets } from "@/queries/datasets";
 import {
   useCreateGenAssay,
@@ -324,8 +325,10 @@ const CREATE_MODALITIES: Array<{ value: "numeric" | "text" | "image" | "mixed"; 
 /** 发起鉴定：按数据集抽样，检测器配置缺省取 mat.detector.general。 */
 function CreateAssayDialog({ onClose }: { onClose: () => void }) {
   const datasets = useDatasets({ page: 1, pageSize: 200 });
+  const splits = useSplits({ corpusId: "corpus-sem-2026Q4", page: 1, pageSize: 100 });
   const create = useCreateGenAssay();
   const [datasetId, setDatasetId] = useState("");
+  const [splitId, setSplitId] = useState("");
   const [modalities, setModalities] = useState<Array<"numeric" | "text" | "image" | "mixed">>(["numeric"]);
   const [sampleSize, setSampleSize] = useState("60");
   const [sampling, setSampling] = useState<"stratified" | "random" | "full">("stratified");
@@ -346,6 +349,7 @@ function CreateAssayDialog({ onClose }: { onClose: () => void }) {
         sample_size: Math.round(size),
         sampling,
         detector_profile_id: profileId.trim() || null,
+        split_id: splitId || null,
       },
       {
         onSuccess: (data) => {
@@ -442,6 +446,22 @@ function CreateAssayDialog({ onClose }: { onClose: () => void }) {
               value={profileId}
               onChange={(e) => setProfileId(e.target.value)}
             />
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">已冻结划分（推荐）</div>
+            <Select
+              ariaLabel="已冻结划分"
+              value={splitId}
+              onChange={setSplitId}
+              options={[
+                { value: "", label: "不绑定划分（历史兼容）" },
+                ...((splits.data?.items ?? [])
+                  .filter((item) => item.status === "frozen")
+                  .map((item) => ({ value: item.split_id, label: `${item.split_id} · v${item.version}` }))),
+              ]}
+              width="w-full"
+            />
+            <div className="text-[11px] text-muted-foreground">绑定后服务端校验划分已冻结且无跨集违规；未冻结/有违规会被拒绝。</div>
           </div>
         </div>
         <div className="dialog-footer">

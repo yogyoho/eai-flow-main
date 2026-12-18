@@ -43,6 +43,18 @@ async def create_assessment(
     return ok(data, "评估完成")
 
 
+@router.post("/weights/preview")
+async def preview_value_weights(
+    body: schemas.WeightPreviewIn,
+    ctx: RequestContext = Depends(require("mateval:config")),
+    session: AsyncSession = Depends(get_db),
+):
+    """P-23 权重影响预演：按新权重重算历史评估，返回等级变化比例（不落库）。"""
+    return ok(
+        await service.preview_weights(session, weights=body.weights, thresholds=body.thresholds, scenario=body.scenario)
+    )
+
+
 @router.get("/assessments")
 async def list_assessments(
     request: Request,

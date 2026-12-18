@@ -93,6 +93,15 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   });
 }
 
+/** POST multipart（路径以 API_BASE 开头）：自动带 CSRF；Content-Type 由浏览器按 FormData 设定。 */
+export async function apiPostForm<T>(path: string, form: FormData): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "X-CSRF-Token": readCookie("csrf_token") },
+    body: form,
+  });
+}
+
 /** PUT（路径以 API_BASE 开头）：自动带 CSRF。 */
 export async function apiPut<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, {

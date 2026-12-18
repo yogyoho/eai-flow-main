@@ -305,6 +305,17 @@ export function OpsNodeDetail() {
                 { label: "联系邮箱", value: node.contact_email || "—" },
                 { label: "注册时间", value: fmtDateTime(node.registered_at) },
                 { label: "令牌指纹", value: <span className="mono break-all">{node.token_fingerprint || "—"}</span> },
+                { label: "租户", value: node.tenant_id || "—" },
+                { label: "数据域", value: (node.data_domain_refs ?? []).join(" / ") || "—" },
+                {
+                  label: "隔离规则",
+                  value: node.access_reviewed_at ? (
+                    <span className="mono break-all">{node.isolation_rules ? JSON.stringify(node.isolation_rules) : "—"}</span>
+                  ) : (
+                    <Pill tone="warn">待复核（仅展示）</Pill>
+                  ),
+                },
+                { label: "复核时间", value: node.access_reviewed_at ? fmtDateTime(node.access_reviewed_at) : "—" },
               ].map((item) => (
                 <div key={item.label} className="grid grid-cols-[74px_minmax(0,1fr)] gap-2">
                   <dt className="text-muted-foreground">{item.label}</dt>

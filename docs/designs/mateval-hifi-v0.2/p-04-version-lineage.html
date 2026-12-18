@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>版本谱系 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-04" data-crumb="urn:mat:ds:steel:0042">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="../mateval-hifi/dataset-detail.html" aria-label="返回数据集详情"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="layers" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">版本谱系视图</h2>
+            <span class="pill pill-gray">P-04</span>
+            <span class="pill pill-warn">G1106</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">溯源认证 / <span class="mono">urn:mat:ds:steel:0042</span> · S14 高强钢拉伸性能数据集 · 共 5 个版本 · 生效版本 v5</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="原型：导出谱系 CSV（含父子关系与指纹）" data-toast-type="success"><svg data-icon="download"></svg>导出谱系</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-new-version"><svg data-icon="plus"></svg>登记新版本</button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-warn">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span><b>版本不可删除、不可跳跃</b>：中间版本只能通过「弃用」标记，不允许物理删除；父子链断链时报告页将提示补录血缘。</span>
+        <span class="ml-auto shrink-0"><span class="pill pill-warn">父链完整度 4/4</span></span>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">5</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">版本总数</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="shield-check" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">v5</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">当前生效版本</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="git-branch" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4 / 4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">父链完整度</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="database" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">18,422</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">生效版本样本条数</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="history" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2026-08-02</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">首版登记日期</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 版本树 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-branch" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">版本树</span>
+              <span class="text-[11px] text-muted-foreground">按登记时间倒序 · 箭头方向为父版本</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">5 个版本</span>
+            </div>
+            <div class="p-4">
+              <ol class="relative ml-3 border-l border-border">
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill pill-main">v5</span>
+                    <span class="text-[13px] font-semibold">生效版本</span>
+                    <span class="pill pill-ok">生效</span>
+                    <span class="pill pill-gray"><svg data-icon="lock" class="size-3"></svg>锁定</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[11px] tabular-nums text-muted-foreground">2026-12-15 10:10</span>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：查看 v5 版本详情" data-toast-type="info">查看</button>
+                    <a class="btn btn-ghost btn-text" href="p-05-report-detail.html">生效报告</a>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    <span class="mono">sha256:9f2c…e17a</span>
+                    <span class="tabular-nums">18,422 条</span>
+                    <span class="mono">outlier_trim@1.2</span>
+                    <span>父版本 v4</span>
+                  </div>
+                </li>
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill pill-gray">v4</span>
+                    <span class="text-[13px] font-semibold">已替代版本</span>
+                    <span class="pill pill-gray">superseded</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[11px] tabular-nums text-muted-foreground">2026-11-28 16:22</span>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：v4 已选为对比基准" data-toast-type="info">对比</button>
+                    <a class="btn btn-ghost btn-text" href="../mateval-hifi/eval-report-detail.html">历史报告</a>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    <span class="mono">sha256:71ab…0c53</span>
+                    <span class="tabular-nums">18,010 条</span>
+                    <span class="mono">outlier_trim@1.1</span>
+                    <span>父版本 v3</span>
+                  </div>
+                </li>
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill pill-gray">v3</span>
+                    <span class="text-[13px] font-semibold">已替代版本</span>
+                    <span class="pill pill-gray">superseded</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[11px] tabular-nums text-muted-foreground">2026-10-30 09:05</span>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：v3 已选为对比基准" data-toast-type="info">对比</button>
+                    <a class="btn btn-ghost btn-text" href="../mateval-hifi/eval-report-detail.html">历史报告</a>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    <span class="mono">sha256:3d80…bb41</span>
+                    <span class="tabular-nums">17,240 条</span>
+                    <span class="mono">outlier_trim@1.1</span>
+                    <span>父版本 v2</span>
+                  </div>
+                </li>
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill pill-gray">v2</span>
+                    <span class="text-[13px] font-semibold">已替代版本</span>
+                    <span class="pill pill-gray">superseded</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[11px] tabular-nums text-muted-foreground">2026-09-18 14:31</span>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：v2 已选为对比基准" data-toast-type="info">对比</button>
+                    <a class="btn btn-ghost btn-text" href="../mateval-hifi/eval-report-detail.html">历史报告</a>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    <span class="mono">sha256:c4f1…7d2e</span>
+                    <span class="tabular-nums">15,600 条</span>
+                    <span class="mono">outlier_trim@1.0</span>
+                    <span>父版本 v1</span>
+                  </div>
+                </li>
+                <li class="relative ml-5">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-gray-300"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill pill-gray">v1</span>
+                    <span class="text-[13px] font-semibold">首版</span>
+                    <span class="pill pill-gray">initial</span>
+                    <span class="flex-1"></span>
+                    <span class="text-[11px] tabular-nums text-muted-foreground">2026-08-02 11:00</span>
+                    <button class="btn btn-ghost btn-text" data-toast="原型：v1 已选为对比基准" data-toast-type="info">对比</button>
+                    <a class="btn btn-ghost btn-text" href="../mateval-hifi/eval-report-detail.html">历史报告</a>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    <span class="mono">sha256:8a02…41f7</span>
+                    <span class="tabular-nums">12,400 条</span>
+                    <span class="mono">outlier_trim@1.0</span>
+                    <span>父版本 —（首版）</span>
+                  </div>
+                </li>
+              </ol>
+
+              <div class="mt-4 space-y-2 border-t border-border pt-4 text-[13px]">
+                <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>v1→v2→v3→v4→v5 父链完整，最大跨度 1</span></div>
+                <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>每个版本均绑定处理算法版本与样本快照指纹</span></div>
+                <div class="flex items-start gap-2"><svg data-icon="info" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>断链示例：若 v3 的 parent_version 为空，此处将显示「补录父版本」入口</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 版本对比 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="git-compare-arrows" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">版本对比</span>
+              <span class="text-[11px] text-muted-foreground">基准与对照可选任意历史版本</span>
+              <span class="flex-1"></span>
+              <button class="select-trigger h-7 w-[84px] gap-1 text-[13px]"><span class="select-value">v5</span><svg data-icon="chevron-down" class="size-3.5"></svg></button>
+              <svg data-icon="arrow-left-right" class="size-3.5 text-gray-400"></svg>
+              <button class="select-trigger h-7 w-[84px] gap-1 text-[13px]"><span class="select-value">v4</span><svg data-icon="chevron-down" class="size-3.5"></svg></button>
+              <button class="btn btn-outline btn-sm" data-toast="原型：已重新计算差异" data-toast-type="success">对比</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">对比项</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">v5（生效）</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">v4</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[180px]">差异</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">数据集指纹</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">9f2c…e17a</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">71ab…0c53</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">已变更</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">样本条数</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">18,422</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">18,010</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">+412</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">处理算法</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">outlier_trim@1.2</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">outlier_trim@1.1</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">版本升级</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">指标卡版本</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">ic-2026-11</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">ic-2026-11</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">一致</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">条款依据版本</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">TC609-5-2025-04</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">TC609-5-2025-04</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">一致</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">字段数</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">37</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums">35</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-info">+2（noise_db, heat_treat）</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap">存证批次</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">anc-2026-12-0041</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">anc-2026-11-0209</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-warn">重新锚定</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-start gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <svg data-icon="info" class="mt-0.5 size-3.5 shrink-0"></svg>
+              <span>指纹变更必须走新版本，历史报告仍锁定其登记时的 <span class="mono">version_no</span>。</span>
+            </div>
+          </div>
+
+          <!-- 全量版本 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="table-properties" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">全量版本</span>
+              <span class="text-[11px] text-muted-foreground">按登记时间倒序 · 共 5 个版本</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-sm" data-toast="原型：已导出全量版本清单" data-toast-type="success"><svg data-icon="download"></svg>导出</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">版本</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"><button class="inline-flex items-center gap-1 hover:text-foreground">样本<svg data-icon="arrow-up-down" class="size-3.5 text-gray-400"></svg></button></th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">指纹</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">登记时间</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">状态</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">报告</th>
+                    <th class="sticky right-0 z-20 bg-gray-25 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)]">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-main">v5</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">18,422</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">sha256:9f2c…e17a</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-12-15</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-ok">生效</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><a class="mono text-main-600 hover:underline" href="p-05-report-detail.html">rpt-…0042</a></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                      <div class="flex items-center justify-end gap-0.5">
+                        <button class="btn btn-ghost btn-text" data-toast="原型：查看 v5 版本详情" data-toast-type="info">查看</button>
+                        <button class="btn btn-ghost btn-text" data-toast="原型：v5 为当前生效版本，仅可与历史版本对比" data-toast-type="info">对比</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">v4</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">18,010</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">sha256:71ab…0c53</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-11-28</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已替代</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><a class="mono text-main-600 hover:underline" href="../mateval-hifi/eval-report-detail.html">rpt-…0917</a></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                      <div class="flex items-center justify-end gap-0.5">
+                        <button class="btn btn-ghost btn-text" data-toast="原型：查看 v4 版本详情" data-toast-type="info">查看</button>
+                        <button class="btn btn-ghost btn-text" data-toast="原型：v4 已与当前版本对比" data-toast-type="info">对比</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">v3</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">17,240</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">sha256:3d80…bb41</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-10-30</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已替代</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><a class="mono text-main-600 hover:underline" href="../mateval-hifi/eval-report-detail.html">rpt-…0788</a></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                      <div class="flex items-center justify-end gap-0.5">
+                        <button class="btn btn-ghost btn-text" data-toast="原型：查看 v3 版本详情" data-toast-type="info">查看</button>
+                        <button class="btn btn-ghost btn-text" data-toast="原型：v3 已与当前版本对比" data-toast-type="info">对比</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">v2</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">15,600</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">sha256:c4f1…7d2e</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-09-18</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">已替代</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><a class="mono text-main-600 hover:underline" href="../mateval-hifi/eval-report-detail.html">rpt-…0644</a></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                      <div class="flex items-center justify-end gap-0.5">
+                        <button class="btn btn-ghost btn-text" data-toast="原型：查看 v2 版本详情" data-toast-type="info">查看</button>
+                        <button class="btn btn-ghost btn-text" data-toast="原型：v2 已与当前版本对比" data-toast-type="info">对比</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="group border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">v1</span></td>
+                    <td class="px-3 py-2 text-right align-middle whitespace-nowrap tabular-nums">12,400</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="mono">sha256:8a02…41f7</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap tabular-nums text-muted-foreground">2026-08-02</td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><span class="pill pill-gray">首版</span></td>
+                    <td class="px-3 py-2 align-middle whitespace-nowrap"><a class="mono text-main-600 hover:underline" href="../mateval-hifi/eval-report-detail.html">rpt-…0512</a></td>
+                    <td class="sticky right-0 z-10 bg-card px-3 py-2 whitespace-nowrap shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.25)] transition-colors group-hover:bg-gray-25">
+                      <div class="flex items-center justify-end gap-0.5">
+                        <button class="btn btn-ghost btn-text" data-toast="原型：查看 v1 版本详情" data-toast-type="info">查看</button>
+                        <button class="btn btn-ghost btn-text" data-toast="原型：v1 已与当前版本对比" data-toast-type="info">对比</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>共 5 个版本 · 生效 1 · 已替代 3 · 首版 1</span>
+              <span class="flex-1"></span>
+              <span>历史版本只读，复算按登记时的字典与权重版本执行</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">指纹核对</span>
+              <span class="pill pill-ok ml-auto">一致</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>登记指纹</dt><dd class="mono break-all">sha256:9f2c…e17a</dd>
+              <dt>重算指纹</dt><dd class="mono break-all">sha256:9f2c…e17a</dd>
+              <dt>算法</dt><dd class="mono">sha256</dd>
+              <dt>核对时间</dt><dd class="mono">2026-12-15 10:12</dd>
+            </dl>
+            <button class="btn btn-outline btn-sm mt-3" data-toast="原型：已触发全量重算（异步）" data-toast-type="info"><svg data-icon="refresh-cw"></svg>重新核对</button>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">绑定关系</span>
+              <span class="pill pill-gray ml-auto">v5</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>生效报告</dt><dd><a class="mono text-main-600 hover:underline" href="p-05-report-detail.html">rpt-20261215-0042</a></dd>
+              <dt>历史报告</dt><dd>4 份（v1–v4）</dd>
+              <dt>复现快照</dt><dd><a class="mono text-main-600 hover:underline" href="p-16-repro-elements.html">snap-0042-v5</a></dd>
+              <dt>价值评估</dt><dd><a class="mono text-main-600 hover:underline" href="p-22-value-profile.html">va-2026-12-0088</a></dd>
+              <dt>存证批次</dt><dd class="mono">anc-2026-12-0041</dd>
+            </dl>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="shield-check" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">版本约束</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="ban" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 text-[12px] leading-relaxed text-muted-foreground">中间版本只能「弃用」，不允许物理删除</div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="git-branch" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 text-[12px] leading-relaxed text-muted-foreground">父链断链时报告页提示补录血缘，不阻断评价</div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="fingerprint-pattern" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 text-[12px] leading-relaxed text-muted-foreground">指纹变更必须登记新版本，不支持原地覆盖</div></div>
+              <div class="flex items-start gap-2.5 px-4 py-2.5"><svg data-icon="lock" class="mt-0.5 size-4 shrink-0 text-gray-500"></svg><div class="min-w-0 text-[12px] leading-relaxed text-muted-foreground">历史报告锁定其登记时的 <span class="mono">version_no</span></div></div>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span>登记新版本后 v5 自动转为「已替代」，其生效报告继续保持只读可追溯，不会重新计算。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：登记新版本 -->
+<div class="dialog" id="dlg-new-version" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-new-version-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-new-version-title">登记新版本</div>
+      <div class="dialog-description">将从 v5 派生 v6，原版本保持可追溯；指纹重复会被拒绝。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">父版本</div><input class="input mono" value="v5" readonly /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">新版本号</div><input class="input mono" value="v6" readonly /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">处理算法版本</div><input class="input mono" value="outlier_trim@1.2" /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">样本条数</div><input class="input tabular-nums" value="18422" /></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">新指纹<span class="text-error-700">*</span></div>
+        <input class="input mono" placeholder="sha256:…" />
+        <div class="text-[11px] text-muted-foreground">指纹算法沿用 <span class="mono">sha256</span>，与数据集当前登记算法一致。</div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="label text-[13px]">变更说明<span class="text-error-700">*</span></div>
+        <textarea class="input h-24 w-full resize-none py-1.5" placeholder="说明本次版本变更的处理步骤、新增字段与影响范围"></textarea>
+      </div>
+      <div class="alert-bar alert-bar-warn !mb-0">
+        <svg data-icon="triangle-alert" class="size-4"></svg>
+        <span>登记后 v5 自动转为「已替代」，其生效报告继续保持只读可追溯，不会重新计算。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="原型：v6 已登记，等待存证锚定" data-toast-type="success">登记版本</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

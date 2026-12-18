@@ -315,7 +315,7 @@ class TestAssayIntegration:
 
         from app.modules.engine.operators import REGISTRY
 
-        fn = REGISTRY["GEN-02"]
+        fn = REGISTRY["gen-synthesis-transparency"]
 
         async def _run():
             # 独立 engine：不与 TestClient 事件循环共享连接池（aiosqlite 连接绑定循环）
@@ -323,7 +323,7 @@ class TestAssayIntegration:
             maker = async_sessionmaker(engine, expire_on_commit=False)
             try:
                 async with maker() as session:
-                    card = type("C", (), {"indicator_id": "GEN-02"})()
+                    card = type("C", (), {"indicator_id": "GEN-02", "operator_id": "gen-synthesis-transparency"})()
                     return await fn(session, {"dataset_id": dataset_id}, card, {})
             finally:
                 await engine.dispose()

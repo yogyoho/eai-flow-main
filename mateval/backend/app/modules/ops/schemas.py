@@ -58,7 +58,7 @@ class ReviewDecisionIn(BaseModel):
 
 
 class NodeCreate(BaseModel):
-    """节点注册：返回初始节点令牌明文一次，库内只存哈希。"""
+    """节点注册：返回初始节点令牌明文一次，库内只存哈希；租户与数据域接入登记时确定。"""
 
     node_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
@@ -68,6 +68,18 @@ class NodeCreate(BaseModel):
     contact_name: str | None = None
     contact_email: str | None = None
     agent_base_url: str | None = None
+    tenant_id: str | None = None
+    data_domain_refs: list[str] = Field(default_factory=list)
+    isolation_rules: dict[str, Any] = Field(default_factory=dict)
+
+
+class NodeIsolationIn(BaseModel):
+    """P-30 节点隔离规则：只展示与审计，不改变现有行级安全执行。"""
+
+    tenant_id: str | None = None
+    data_domain_refs: list[str] = Field(default_factory=list)
+    isolation_rules: dict[str, Any] = Field(default_factory=dict)
+    review: bool = False
 
 
 class ReevalPolicyIn(BaseModel):

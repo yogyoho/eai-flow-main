@@ -23,6 +23,7 @@ MODULE_REP = "REP"
 MODULE_AIU = "AIU"
 MODULE_VAL = "VAL"
 MODULE_OPS = "OPS"
+MODULE_DOC = "DOC"
 
 
 def err(module: str, status: int, seq: int) -> str:

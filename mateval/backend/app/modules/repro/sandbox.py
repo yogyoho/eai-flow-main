@@ -268,6 +268,14 @@ async def _execute_runner(
     result = body.get("result")
     if not isinstance(result, dict):
         return {"success": False, "failure_reason": "沙箱未产出合法 result.json"}
+    # REP-01 声明-实际强校验：执行器回执带实际运行的镜像 digest 与环境指纹
+    # （env_fingerprint = sha256(pip freeze --all)），透传给回传体。
+    actual_image = str(body.get("image_digest") or body.get("image") or "").strip()
+    if actual_image:
+        result["actual_image_ref"] = actual_image
+    actual_env = str(body.get("env_fingerprint") or "").strip()
+    if actual_env:
+        result["actual_env_fingerprint"] = actual_env
     return result
 
 

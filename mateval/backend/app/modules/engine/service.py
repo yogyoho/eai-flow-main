@@ -27,13 +27,22 @@ from app.common.errors import MODULE_EVL, biz, not_found
 from app.common.hashing import canonical_json
 from app.common.objectstore import get_object_store
 from app.db.engine import set_scope
-from app.models.eval import MevEvalReport, MevEvalTask, MevEvalTaskStage, MevIndicatorResult
+from app.models.eval import (
+    MevEvalReport,
+    MevEvalTask,
+    MevEvalTaskStage,
+    MevIndicatorResult,
+    MevRecordResult,
+    MevReportLlmSection,
+)
 from app.models.lineage import MevDataset, MevLineageEdge, MevNodeRegistry
-from app.models.meta import MevConfigProfile, MevDictRelease, MevIndicatorCard
+from app.models.meta import MevConfigProfile, MevDictRelease, MevIndicatorCard, MevSamplingPlan
 from app.models.ops import MevDispute, MevNotification
 from app.modules.engine.schemas import (
     EvalTaskCreate,
     RecomputeCreate,
+    RecordResultBatchIn,
+    ReportVerdictsIn,
     report_to_dict,
     result_to_dict,
     stage_to_dict,
@@ -169,6 +178,8 @@ async def _insert_task(
     weight_profile_id: str,
     weight_profile_version: str,
     dict_ver: str,
+    sampling_plan_id: str | None = None,
+    sampling_plan_version: str | None = None,
     priority: str = "normal",
     callback_url: str | None = None,
     idempotency_key: str | None = None,
@@ -188,6 +199,8 @@ async def _insert_task(
         weight_profile_id=weight_profile_id,
         weight_profile_version=weight_profile_version,
         dict_ver=dict_ver,
+        sampling_plan_id=sampling_plan_id,
+        sampling_plan_version=sampling_plan_version,
         priority=priority,
         status="pending",
         stage=None,
@@ -322,6 +335,37 @@ async def create_task(
         if release is None:
             raise biz(MODULE_EVL, 422, 2, "缺少已发布的指标字典版本", [{"field": "dict_ver", "value": None}])
 
+    sampling_plan_id = body.get("sampling_plan_id")
+    sampling_plan_version = body.get("sampling_plan_version")
+    if bool(sampling_plan_id) != bool(sampling_plan_version):
+        raise biz(
+            MODULE_EVL,
+            422,
+            32,
+            "抽样方案标识与版本必须同时提供",
+            [{"field": "sampling_plan_id", "value": sampling_plan_id}],
+        )
+    if sampling_plan_id and sampling_plan_version:
+        sampling_plan = await session.get(
+            MevSamplingPlan, {"plan_id": sampling_plan_id, "version": sampling_plan_version}
+        )
+        if sampling_plan is None or sampling_plan.status != "published":
+            raise biz(
+                MODULE_EVL,
+                422,
+                32,
+                "抽样方案不存在或未发布，不能绑定任务",
+                [{"field": "sampling_plan_id", "value": sampling_plan_id}],
+            )
+        if sampling_plan.dataset_id and sampling_plan.dataset_id != dataset.dataset_id:
+            raise biz(
+                MODULE_EVL,
+                422,
+                32,
+                "抽样方案绑定的数据集与评价任务不一致",
+                [{"field": "sampling_plan_id", "value": sampling_plan_id}],
+            )
+
     task = await _insert_task(
         session,
         dataset=dataset,
@@ -330,6 +374,8 @@ async def create_task(
         weight_profile_id=weight_profile.profile_id,
         weight_profile_version=weight_profile.version,
         dict_ver=release.dict_ver,
+        sampling_plan_id=sampling_plan_id,
+        sampling_plan_version=sampling_plan_version,
         priority=priority,
         callback_url=body.get("callback_url"),
         idempotency_key=idem_key,
@@ -537,6 +583,266 @@ async def get_task(ctx: RequestContext, request: Any, session: AsyncSession, tas
     }
 
 
+def _record_result_dict(row: MevRecordResult) -> dict:
+    return {
+        "record_result_id": row.record_result_id,
+        "record_key": row.record_key,
+        "field_path": row.field_path or "",
+        "exception_type": None if row.verdict == "pass" else row.verdict,
+        "verdict": row.verdict,
+        "rule_id": row.rule_id,
+        "rule_version": row.rule_version,
+        "score": _num(row.score),
+        "observed": row.observed,
+        "expected": row.expected,
+        "include_in_denominator": bool(row.include_in_denominator),
+        "key_downgrade": bool(row.key_downgrade),
+        "evidence_uri": row.evidence_uri,
+        "evidence_fingerprint": row.evidence_fingerprint,
+        "source": row.source,
+        "computed_at": _iso(row.computed_at),
+        "created_at": _iso(row.created_at),
+    }
+
+
+async def _distinct_record_count(session: AsyncSession, *conds: Any) -> int:
+    value = (
+        await session.execute(select(func.count(func.distinct(MevRecordResult.record_key))).where(*conds))
+    ).scalar_one()
+    return int(value or 0)
+
+
+async def record_result_summary(
+    ctx: RequestContext, request: Any, session: AsyncSession, task_id: str, indicator_id: str
+) -> dict:
+    task = await _get_scoped_task(ctx, request, session, task_id)
+    base = (MevRecordResult.task_id == task_id, MevRecordResult.indicator_id == indicator_id)
+    total = await _distinct_record_count(session, *base)
+    insufficient = await _distinct_record_count(session, *base, MevRecordResult.verdict == "insufficient")
+    abnormal = await _distinct_record_count(session, *base, MevRecordResult.verdict == "abnormal")
+    key_missing = await _distinct_record_count(session, *base, MevRecordResult.verdict == "key_missing")
+    pass_keys = (
+        select(MevRecordResult.record_key)
+        .where(*base)
+        .group_by(MevRecordResult.record_key)
+        .having(func.sum(case((MevRecordResult.verdict != "pass", 1), else_=0)) == 0)
+    )
+    numerator = int((await session.execute(select(func.count()).select_from(pass_keys.subquery()))).scalar_one() or 0)
+    denominator = total - insufficient
+    version = (
+        await session.execute(
+            select(MevRecordResult.indicator_version).where(*base).order_by(MevRecordResult.computed_at.desc()).limit(1)
+        )
+    ).scalar_one_or_none()
+    return {
+        "task_id": task_id,
+        "dataset_id": task.dataset_id,
+        "indicator_id": indicator_id,
+        "indicator_version": version,
+        "counts": {
+            "total_records": total,
+            "denominator_records": denominator,
+            "numerator_records": numerator,
+            "pass_rate": round(numerator / denominator, 6) if denominator > 0 else None,
+            "abnormal_records": abnormal,
+            "key_missing_records": key_missing,
+            "insufficient_records": insufficient,
+        },
+        "key_downgrade": key_missing > 0,
+    }
+
+
+async def list_record_results(
+    ctx: RequestContext,
+    request: Any,
+    session: AsyncSession,
+    task_id: str,
+    *,
+    indicator_id: str,
+    exception_type: str | None = None,
+    record_key: str | None = None,
+    rule_id: str | None = None,
+    page: int = 1,
+    page_size: int = 50,
+) -> dict:
+    data = await record_result_summary(ctx, request, session, task_id, indicator_id)
+    conds: list[Any] = [
+        MevRecordResult.task_id == task_id,
+        MevRecordResult.indicator_id == indicator_id,
+    ]
+    if exception_type:
+        conds.append(MevRecordResult.verdict == exception_type)
+    else:
+        conds.append(MevRecordResult.verdict != "pass")
+    if record_key:
+        conds.append(MevRecordResult.record_key == record_key)
+    if rule_id:
+        conds.append(MevRecordResult.rule_id == rule_id)
+    total = int(
+        (await session.execute(select(func.count()).select_from(MevRecordResult).where(*conds))).scalar_one() or 0
+    )
+    page = max(1, page)
+    page_size = min(max(1, page_size), 500)
+    rows = (
+        (
+            await session.execute(
+                select(MevRecordResult)
+                .where(*conds)
+                .order_by(
+                    MevRecordResult.record_key.asc(),
+                    MevRecordResult.field_path.asc(),
+                    MevRecordResult.computed_at.desc(),
+                )
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    data.update(
+        {
+            "items": [_record_result_dict(r) for r in rows],
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+        }
+    )
+    return data
+
+
+async def get_record_result(
+    ctx: RequestContext, request: Any, session: AsyncSession, task_id: str, indicator_id: str, record_key: str
+) -> dict:
+    await _get_scoped_task(ctx, request, session, task_id)
+    rows = (
+        (
+            await session.execute(
+                select(MevRecordResult)
+                .where(
+                    MevRecordResult.task_id == task_id,
+                    MevRecordResult.indicator_id == indicator_id,
+                    MevRecordResult.record_key == record_key,
+                )
+                .order_by(MevRecordResult.field_path.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not rows:
+        raise not_found(MODULE_EVL, "记录级结果")
+    return {
+        "task_id": task_id,
+        "indicator_id": indicator_id,
+        "record_key": record_key,
+        "record_pass": all(row.verdict == "pass" for row in rows),
+        "excluded_from_denominator": any(row.verdict == "insufficient" for row in rows),
+        "items": [_record_result_dict(r) for r in rows],
+    }
+
+
+async def ingest_record_results(
+    ctx: RequestContext,
+    request: Any,
+    session: AsyncSession,
+    task_id: str,
+    payload: RecordResultBatchIn,
+    idem: tuple[str, str] | None = None,
+) -> dict:
+    task = await _get_scoped_task(ctx, request, session, task_id)
+    keys = {item.record_key for item in payload.records}
+    existing = {
+        (record_key, field_path)
+        for record_key, field_path in (
+            await session.execute(
+                select(MevRecordResult.record_key, MevRecordResult.field_path).where(
+                    MevRecordResult.task_id == task_id,
+                    MevRecordResult.indicator_id == payload.indicator_id,
+                    MevRecordResult.record_key.in_(keys),
+                )
+            )
+        ).all()
+    }
+    duplicates = [
+        {"record_key": item.record_key, "field_path": item.field_path}
+        for item in payload.records
+        if (item.record_key, item.field_path) in existing
+    ]
+    if duplicates:
+        raise biz(
+            MODULE_EVL,
+            409,
+            2,
+            "记录级结果已存在；纠错请新建评价任务",
+            duplicates[:20],
+        )
+
+    now = datetime.now(UTC)
+    rows = [
+        MevRecordResult(
+            record_result_id=f"rr-{_uuid.uuid4()}",
+            task_id=task_id,
+            dataset_id=task.dataset_id,
+            indicator_id=payload.indicator_id,
+            indicator_version=payload.indicator_version,
+            record_key=item.record_key,
+            field_path=item.field_path,
+            observed=item.observed,
+            expected=item.expected,
+            score=item.score,
+            verdict=item.verdict,
+            rule_id=item.rule_id,
+            rule_version=item.rule_version,
+            evidence_uri=item.evidence_uri,
+            evidence_fingerprint=item.evidence_fingerprint,
+            include_in_denominator=item.verdict != "insufficient",
+            key_downgrade=item.verdict == "key_missing",
+            source=payload.source,
+            computed_at=now,
+            created_at=now,
+        )
+        for item in payload.records
+    ]
+    session.add_all(rows)
+    await session.flush()
+    result = {
+        "task_id": task_id,
+        "indicator_id": payload.indicator_id,
+        "inserted": len(rows),
+        "record_keys": sorted(keys),
+    }
+    await audit.record(
+        session,
+        action="eval.records.ingest",
+        target_type="eval_task",
+        target_id=task_id,
+        detail={
+            "indicator_id": payload.indicator_id,
+            "inserted": len(rows),
+            "verdicts": {
+                verdict: sum(1 for item in payload.records if item.verdict == verdict)
+                for verdict in ("pass", "abnormal", "key_missing", "insufficient")
+            },
+        },
+    )
+    await outbox.enqueue(
+        session,
+        event_type="eval.records.ingested",
+        aggregate_type="eval_task",
+        aggregate_id=task_id,
+        payload={
+            "task_id": task_id,
+            "indicator_id": payload.indicator_id,
+            "inserted": len(rows),
+        },
+    )
+    if idem:
+        await idempotency.save(session, idem_key=idem[0], req_hash=idem[1], status_code=201, response=result)
+    await session.commit()
+    return result
+
+
 async def cancel_task(ctx: RequestContext, session: AsyncSession, task_id: str) -> dict:
     task = await session.get(MevEvalTask, task_id)
     if task is None:
@@ -627,6 +933,61 @@ async def _get_scoped_report(ctx: RequestContext, request: Any, session: AsyncSe
     if report is None:
         raise not_found(MODULE_EVL, "评价报告")
     return report
+
+
+async def update_report_verdicts(
+    ctx: RequestContext,
+    request: Any,
+    session: AsyncSession,
+    report_id: str,
+    payload: ReportVerdictsIn,
+) -> dict:
+    """PATCH P0：写报告双层判定与条款/特征字段（仅未发布报告；只写新增列）。
+
+    硬约束：完整性判定不为 pass 时真实性强制为 na；显式传其它值按 422 拒绝，
+    不静默改写调用方输入。历史报告这些列为 NULL，读取仍正常。
+    """
+    report = await _get_scoped_report(ctx, request, session, report_id)
+    if report.status in ("published", "superseded"):
+        raise biz(
+            MODULE_EVL,
+            409,
+            2,
+            "已发布或已替代报告不可修改判定字段（纠错走新版本）",
+            [{"field": "status", "value": report.status}],
+        )
+
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise biz(MODULE_EVL, 422, 1, "至少提供一个判定字段", [{"field": "body"}])
+
+    integrity = updates.get("integrity_verdict", report.integrity_verdict)
+    if integrity is not None and integrity != "pass":
+        if "authenticity_verdict" in updates and updates["authenticity_verdict"] != "na":
+            raise biz(
+                MODULE_EVL,
+                422,
+                6,
+                "完整性判定不通过时真实性必须为 na",
+                [
+                    {"field": "integrity_verdict", "value": integrity},
+                    {"field": "authenticity_verdict", "value": updates["authenticity_verdict"]},
+                ],
+            )
+        updates["authenticity_verdict"] = "na"
+
+    for field, value in updates.items():
+        setattr(report, field, value)
+    await session.flush()
+    await audit.record(
+        session,
+        action="eval.report.verdicts",
+        target_type="eval_report",
+        target_id=report_id,
+        detail={k: v for k, v in updates.items()},
+    )
+    await session.commit()
+    return report_to_dict(report)
 
 
 async def list_reports(
@@ -785,6 +1146,7 @@ async def get_report(ctx: RequestContext, request: Any, session: AsyncSession, r
             "total_score": _num(r.total_score),
             "trigger_type": triggers.get(r.task_id),
             "limited": bool(r.limited),
+            "key_downgrade": bool(r.key_downgrade),
             "note": r.review_override_note,
             "published_at": _iso(r.published_at),
             "created_at": _iso(r.created_at),
@@ -936,6 +1298,52 @@ async def publish_report(ctx: RequestContext, session: AsyncSession, report_id: 
         raise biz(MODULE_EVL, 422, 5, "报告命中门控，禁止发布", [{"field": "gate_hits", "value": report.gate_hits}])
     if not report.evidence_complete:
         raise biz(MODULE_EVL, 422, 4, "证据链不完整，禁止发布")
+    if (
+        report.integrity_verdict is not None
+        and report.integrity_verdict != "pass"
+        and report.authenticity_verdict != "na"
+    ):
+        raise biz(
+            MODULE_EVL,
+            422,
+            6,
+            "完整性判定未通过时真实性必须为 na，禁止发布",
+            [
+                {"field": "integrity_verdict", "value": report.integrity_verdict},
+                {"field": "authenticity_verdict", "value": report.authenticity_verdict},
+            ],
+        )
+    if report.llm_report_uri and not report.explanation_confirmed_by:
+        raise biz(
+            MODULE_EVL,
+            422,
+            6,
+            "AI 生成报告须先人工确认解释内容，禁止发布",
+            [{"field": "llm_report_uri"}],
+        )
+    sections = (
+        (
+            await session.execute(
+                select(MevReportLlmSection)
+                .where(MevReportLlmSection.report_id == report_id)
+                .order_by(MevReportLlmSection.section_no.asc(), MevReportLlmSection.version_no.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    latest_sections: dict[int, MevReportLlmSection] = {}
+    for section in sections:
+        latest_sections.setdefault(int(section.section_no), section)
+    unanchored = [no for no, section in latest_sections.items() if not section.has_anchor]
+    if unanchored:
+        raise biz(
+            MODULE_EVL,
+            422,
+            71,
+            "LLM 报告存在无锚点段落，禁止发布",
+            [{"field": "llm_sections", "value": sorted(unanchored)}],
+        )
     open_dispute = (
         await session.execute(
             select(func.count())
@@ -1123,6 +1531,8 @@ async def recompute(
         weight_profile_id=old_task.weight_profile_id,
         weight_profile_version=old_task.weight_profile_version,
         dict_ver=old_task.dict_ver,
+        sampling_plan_id=old_task.sampling_plan_id,
+        sampling_plan_version=old_task.sampling_plan_version,
         priority=old_task.priority,
         requested_by=_uuid_or_none(ctx.user_id),
         carried_from_task_id=old_task.task_id,
@@ -1320,6 +1730,8 @@ async def sample_recompute(ctx: RequestContext, session: AsyncSession, ratio: fl
             weight_profile_id=old_task.weight_profile_id,
             weight_profile_version=old_task.weight_profile_version,
             dict_ver=old_task.dict_ver,
+            sampling_plan_id=old_task.sampling_plan_id,
+            sampling_plan_version=old_task.sampling_plan_version,
             priority="low",
             requested_by=_uuid_or_none(ctx.user_id),
             carried_from_task_id=old_task.task_id,
@@ -1609,6 +2021,8 @@ async def retry_task(ctx: RequestContext, request: Any, session: AsyncSession, t
         priority=task.priority,
         weight_profile_id=task.weight_profile_id,
         weight_profile_version=task.weight_profile_version,
+        sampling_plan_id=task.sampling_plan_id,
+        sampling_plan_version=task.sampling_plan_version,
     )
     return await create_task(ctx, request, session, payload, None)
 

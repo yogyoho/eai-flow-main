@@ -14,6 +14,7 @@ export interface GenAssayItem {
   dataset_id?: string;
   dataset_fingerprint?: string;
   eval_task_id?: string | null;
+  split_id?: string | null;
   modalities?: string[];
   sample_size?: number;
   sampling?: string;
@@ -99,6 +100,7 @@ export function useCreateGenAssay() {
       detector_profile_id?: string | null;
       detector_profile_version?: string | null;
       eval_task_id?: string | null;
+      split_id?: string | null;
     }) => apiPost<GenAssayItem>(`${API_BASE}/gen/assays`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["gen-assays"] });
@@ -370,6 +372,55 @@ export function useRuleSets() {
 
 // ── 复现评测 ───────────────────────────────────────────────────────────────
 
+export interface ReproSnapshotItem {
+  snapshot_id: string;
+  dataset_id: string;
+  dataset_fingerprint?: string;
+  template_ref?: string;
+  elements?: Record<string, { present?: boolean; uri?: string | null; fingerprint?: string | null; note?: string | null; value?: string | null }>;
+  completeness?: number | null;
+  missing_elements?: string[];
+  image_ref?: string | null;
+  script_uri?: string | null;
+  random_seed?: string | null;
+  env_uri?: string | null;
+  bundle_uri?: string | null;
+  bundle_fingerprint?: string;
+  created_at?: string | null;
+}
+
+export interface ReproSnapshotBody {
+  dataset_id: string;
+  template_ref: "general@1.0" | "vasp@2.1" | "qe@1.4";
+  elements: Record<string, { present: boolean; uri?: string | null; fingerprint?: string | null; note?: string | null; value?: string | null }>;
+  image_ref?: string | null;
+  script_uri?: string | null;
+  random_seed?: string | null;
+  env_uri?: string | null;
+}
+
+export function useReproSnapshots(query: { page: number; pageSize: number; datasetId?: string }) {
+  return useQuery({
+    queryKey: ["repro-snapshots", query],
+    queryFn: () =>
+      apiGet<PageData<ReproSnapshotItem>>(`${API_BASE}/repro/snapshots`, {
+        page: query.page,
+        page_size: query.pageSize,
+        dataset_id: query.datasetId,
+      }),
+  });
+}
+
+export function useCreateReproSnapshot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReproSnapshotBody) => apiPost<ReproSnapshotItem>(`${API_BASE}/repro/snapshots`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["repro-snapshots"] });
+    },
+  });
+}
+
 export interface ReproTaskItem {
   task_id: string;
   snapshot_id?: string;
@@ -485,6 +536,16 @@ export interface ValueAssessmentItem {
   assess_id: string;
   dataset_id?: string;
   quality_report_id?: string;
+  benchmark_id?: string | null;
+  value_basis?: "expected" | "verified" | string;
+  benchmark_contributions?: Array<{
+    metric?: string;
+    net_contribution?: number | null;
+    ci_low?: number | null;
+    ci_high?: number | null;
+    conclusion?: string;
+    verified?: boolean;
+  }>;
   quality_score?: number;
   quality_grade?: string;
   scenario?: string;
@@ -595,7 +656,7 @@ export function useValueAssessment(id: string | undefined) {
 export function useCreateValueAssessment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { dataset_id: string; quality_report_id: string; scenario: "training" | "trading" | "regulation"; window_months?: number }) =>
+    mutationFn: (body: { dataset_id: string; quality_report_id: string; scenario: "training" | "trading" | "regulation"; window_months?: number; benchmark_id?: string | null }) =>
       apiPost<ValueAssessmentItem>(`${API_BASE}/value/assessments`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["value-assessments"] });

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据集注册 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-01" data-crumb="六要素填报">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="database" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">数据集注册与六要素填报</h2>
+            <span class="pill pill-gray">P-01</span>
+            <span class="pill pill-warn">G1105</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">溯源认证 / 注册即产出统一标识与指纹；六要素任一为空禁止提交</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="草稿已保存到本地（原型未提交服务端）" data-toast-type="success"><svg data-icon="save"></svg>保存草稿</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-submit"><svg data-icon="circle-check"></svg>校验并提交</button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-info">
+        <svg data-icon="info" class="size-4"></svg>
+        <span>当前密级为 <b>internal</b>。选择 <b>high_value</b> 时页面强制显示「评价在域内执行、评价结果出域」提示，样本整包不对第三方开放。</span>
+        <span class="ml-auto shrink-0"><button class="badge badge-outline mono" data-copy="urn:mat:ds:steel:0042">urn:mat:ds:steel:0042</button></span>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">5 / 6</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">六要素已填</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">校验未通过</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="award" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">B</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">预计等级</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.72</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">预计置信度</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100 text-gray-500"><svg data-icon="lock" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">v1</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">注册后冻结版本</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- ① 基本信息 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="file-text" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">① 基本信息</span>
+              <span class="text-[11px] text-muted-foreground">标识按 urn:mat:ds:&lt;节点&gt;:&lt;领域&gt;:&lt;序号&gt; 签发</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">草稿</span>
+            </div>
+            <div class="p-4">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="space-y-1.5 md:col-span-2">
+                  <div class="label text-[13px]">数据集名称<span class="text-error-700">*</span></div>
+                  <input class="input" value="S14 高强钢拉伸性能数据集" />
+                  <div class="text-[11px] text-muted-foreground">名称在同一节点内唯一，注册后不可修改，仅可登记新版本。</div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">领域<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">steel</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">密级<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">internal</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">模板<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">tpl-strength@2.1</span><svg data-icon="chevron-down"></svg></button>
+                  <div class="text-[11px] text-muted-foreground">模板决定必填字段与检查规则集版本。</div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">节点</div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">node-steel-01（北京材料院）</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② 六要素 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="layers" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">② 六要素（分步填报）</span>
+              <span class="text-[11px] text-muted-foreground">来源主体 / 样品或计算对象 / 仪器与软件 / 生成条件 / 原始记录 / 处理版本</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-warn"><svg data-icon="triangle-alert" class="size-3"></svg>1 项缺失</span>
+            </div>
+            <div class="p-4">
+              <ol class="relative ml-3 border-l border-border">
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+                  <div class="text-[13px]"><span class="font-semibold">1 来源主体</span><span class="pill pill-ok ml-2">已填</span></div>
+                  <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div class="space-y-1"><div class="label text-[12px]">机构名称</div><input class="input" value="北京材料科学研究院" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">统一社会信用代码</div><input class="input mono" value="12100000400001234X" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">联系人 / 联系方式</div><input class="input" value="李岩 · 010-6230xxxx" /></div>
+                  </div>
+                </li>
+
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+                  <div class="text-[13px]"><span class="font-semibold">2 样品或计算对象</span><span class="pill pill-ok ml-2">已填</span></div>
+                  <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div class="space-y-1"><div class="label text-[12px]">样品编号</div><input class="input mono" value="sampleS14-batchB03" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">材料牌号 / 体系</div><input class="input" value="Q690D 高强钢" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">批次 / 炉号</div><input class="input mono" value="B03-2026-11" /></div>
+                  </div>
+                </li>
+
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-error-500 ring-4 ring-error-50"></span>
+                  <div class="text-[13px]"><span class="font-semibold">3 仪器与软件</span><span class="pill pill-err ml-2">缺失</span><span class="ml-2 text-[11px] text-muted-foreground">校验面板：缺少「仪器与软件」要素</span></div>
+                  <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div class="space-y-1"><div class="label text-[12px]">仪器型号</div><input class="input" placeholder="如 WAW-1000 万能试验机" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">软件名称与版本</div><input class="input" placeholder="如 Bluehill@3.2" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">校准证书号</div><input class="input mono" placeholder="CAL-2026-xxxx" /></div>
+                  </div>
+                  <div class="mt-2 text-[11px] text-error-700">要素 3 为空时提交将被拒绝（VAL-0601），请补录仪器与软件信息或上传校准凭证。</div>
+                </li>
+
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+                  <div class="text-[13px]"><span class="font-semibold">4 生成条件</span><span class="pill pill-ok ml-2">已填</span></div>
+                  <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div class="space-y-1"><div class="label text-[12px]">温度 (℃)</div><input class="input" value="23 ± 2" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">应变速率 (s⁻¹)</div><input class="input" value="0.00025" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">参数快照</div><input class="input mono" value="snapshot-9f2c41" /></div>
+                  </div>
+                  <div class="mt-2 text-[11px] text-muted-foreground">参数快照将写入 <span class="mono">lineage.dataset.generation_conditions</span>，作为复现要素比对基线。</div>
+                </li>
+
+                <li class="relative ml-5 pb-5 last:pb-0">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-warn-700 ring-4 ring-warn-50"></span>
+                  <div class="text-[13px]"><span class="font-semibold">5 原始记录</span><span class="pill pill-warn ml-2">未上传凭证</span><span class="ml-2 text-[11px] text-muted-foreground">预计 TRU-09 记为 partial</span></div>
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <button class="btn btn-outline btn-sm" data-toast="原型：选择文件后上传实验记录扫描件 / OUTCAR 摘录" data-toast-type="info"><svg data-icon="upload"></svg>上传原始记录</button>
+                    <button class="btn btn-ghost btn-sm" data-open="dlg-evidence"><svg data-icon="eye"></svg>预览已有凭证</button>
+                    <span class="text-[11px] text-muted-foreground">支持 PDF / 图片 / 文本，单文件 ≤ 50 MB</span>
+                  </div>
+                </li>
+
+                <li class="relative ml-5">
+                  <span class="absolute top-1 -left-[27px] size-2.5 rounded-full bg-main-600 ring-4 ring-main-50"></span>
+                  <div class="text-[13px]"><span class="font-semibold">6 处理版本</span><span class="pill pill-info ml-2">自动带出</span></div>
+                  <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div class="space-y-1"><div class="label text-[12px]">处理版本号</div><input class="input mono" value="v1" readonly /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">处理算法</div><input class="input" value="outlier_trim@1.2" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">父版本</div><input class="input mono" value="—（首版）" readonly /></div>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- ③ 指纹 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="fingerprint-pattern" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">③ 指纹</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">待校验</span>
+            </div>
+            <div class="p-4">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">指纹算法<span class="text-error-700">*</span></div>
+                  <button class="select-trigger w-full"><span class="select-value text-[13px]">sha256</span><svg data-icon="chevron-down"></svg></button>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="label text-[13px]">数据集指纹<span class="text-error-700">*</span></div>
+                  <input class="input mono" value="sha256:9f2c41b7d8e0a3f6c58b1d24e7a90f3c6b8d2e1a49c7f05b3d6e8a1c2f4b7e17a" />
+                  <div class="text-[11px] text-error-700">指纹前缀与所选算法不一致时不允许提交，请重新计算后粘贴。</div>
+                </div>
+              </div>
+              <div class="mt-4 flex items-start gap-2 rounded-lg border border-border bg-gray-25 p-3 text-[12px] text-muted-foreground">
+                <svg data-icon="lock" class="mt-0.5 size-4 shrink-0"></svg>
+                <span>指纹为数据集内容的 SHA-256，注册后写入存证链。指纹变更必须通过「登记新版本」完成，不支持原地覆盖。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">校验面板（实时）</span>
+              <span class="pill pill-err ml-auto">2 项未通过</span>
+            </div>
+            <div class="space-y-2.5 text-[13px]">
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>名称 / 领域 / 模板 已填</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>来源主体、样品对象、生成条件、处理版本 已齐备</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-x" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span><b>缺少「仪器与软件」要素</b><span class="mt-0.5 block text-[11px] text-muted-foreground">VAL-0601 · 六要素完整性</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-x" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span><b>指纹算法与指纹前缀不一致</b><span class="mt-0.5 block text-[11px] text-muted-foreground">VAL-0612 · 期望 sha256:</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warn-700"></svg><span>原始记录凭证未上传，TRU-09 预计 partial<span class="mt-0.5 block text-[11px] text-muted-foreground">不阻断注册，但影响可信度基础分</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="info" class="mt-0.5 size-4 shrink-0 text-info-700"></svg><span>同一指纹重复注册将被拒绝（409），请先检索是否存在同名数据集。</span></div>
+            </div>
+            <div class="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
+              <span>规则版本 <span class="mono">val-rules@2026-11</span></span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-toast="原型：打开校验规则说明" data-toast-type="info">查看规则</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">预计评价得分</span>
+              <span class="ml-auto text-[11px] text-muted-foreground">提交前预演</span>
+            </div>
+            <div class="space-y-3">
+              <div class="grid grid-cols-[88px_1fr_44px] items-center gap-3 text-[13px]"><span>TRU 可追溯</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:78%"></div></div><span class="text-right tabular-nums">0.78</span></div>
+              <div class="grid grid-cols-[88px_1fr_44px] items-center gap-3 text-[13px]"><span>DOC 文档</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warn-700" style="width:64%"></div></div><span class="text-right tabular-nums">0.64</span></div>
+              <div class="grid grid-cols-[88px_1fr_44px] items-center gap-3 text-[13px]"><span>REL 可靠性</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success-500" style="width:71%"></div></div><span class="text-right tabular-nums">0.71</span></div>
+            </div>
+            <div class="mt-3 flex items-center justify-between border-t border-border pt-3 text-[11px] text-muted-foreground"><span>预计等级</span><span><span class="pill pill-main mr-1">B</span>置信度 0.72</span></div>
+            <div class="mt-2 text-[11px] text-muted-foreground">预演结果仅用于提示证据缺口，不作为正式结论。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">证据预览</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-open="dlg-evidence">展开</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="min-w-0 flex-1"><div class="text-[13px] font-medium">org_qualification-8812</div><div class="mono text-gray-500">credential · 机构资质</div></div>
+              <span class="pill pill-ok">有效</span>
+            </div>
+            <dl class="desc-grid mt-3 grid-cols-[88px_minmax(0,1fr)]">
+              <dt>签发机构</dt><dd>国家新材料数据存证中心</dd>
+              <dt>有效期</dt><dd class="mono">2025-03-01 ~ 2027-03-01</dd>
+              <dt>最近验签</dt><dd>2026-12-15 10:12 · <span class="pill pill-ok">通过</span></dd>
+            </dl>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="shield-check" class="size-4"></svg>
+            <span><b>提交后不可直接修改</b><br />注册成功即写存证链并冻结版本 v1；如需更正请登记新版本或发起争议。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 提交校验 -->
+<div class="dialog" id="dlg-submit" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-submit-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-submit-title">提交校验结果</div>
+      <div class="dialog-description">校验未通过，暂不能注册。补齐后重新提交即可。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-2 text-[13px]">
+        <div class="flex items-start gap-2"><svg data-icon="circle-x" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span>缺少「仪器与软件」要素（第 3 步）</span></div>
+        <div class="flex items-start gap-2"><svg data-icon="circle-x" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span>指纹前缀与算法不一致：期望 <span class="mono">sha256:</span></span></div>
+      </div>
+      <div class="border-t border-border pt-3">
+        <div class="flex items-center justify-between text-[12px]"><span class="text-muted-foreground">traceId</span><span class="mono">tr-7c41e09b2a</span></div>
+        <div class="mt-2 flex items-center justify-between text-[12px]"><span class="text-muted-foreground">校验时间</span><span class="mono">2026-12-15 10:18:42</span></div>
+      </div>
+      <div class="flex items-start gap-2 rounded-lg border border-border bg-gray-25 p-3 text-[12px] text-muted-foreground">
+        <svg data-icon="download" class="mt-0.5 size-4 shrink-0"></svg>
+        <span>可下载未通过项清单 <span class="mono">validation-report.json</span>，补齐后重新提交。</span>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>返回修改</button>
+      <button class="btn btn-outline" data-toast="原型：开始下载校验清单 validation-report.json" data-toast-type="success"><svg data-icon="download"></svg>下载清单</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<!-- 证据预览 -->
+<div class="dialog" id="dlg-evidence" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-evidence-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-evidence-title">证据原文预览</div>
+      <div class="dialog-description">org_qualification-8812 · 机构资质凭证</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="alert-bar alert-bar-ok !mb-0"><svg data-icon="badge-check" class="size-4"></svg><span>验签通过 · 2026-12-15 10:12 · 签名主体 国家新材料数据存证中心</span></div>
+      <div class="rounded-lg border border-border p-4">
+        <div class="mb-3 text-[13px] font-semibold">凭证摘要</div>
+        <dl class="desc-grid">
+          <dt>凭证编号</dt><dd class="mono">org_qualification-8812</dd>
+          <dt>持证机构</dt><dd>北京材料科学研究院</dd>
+          <dt>资质范围</dt><dd>金属材料力学性能检测（CMA）</dd>
+          <dt>签发日期</dt><dd class="mono">2025-03-01</dd>
+          <dt>有效期至</dt><dd class="mono">2027-03-01</dd>
+          <dt>文件指纹</dt><dd class="mono">sha256:2b8f…9d41</dd>
+          <dt>存证状态</dt><dd><span class="pill pill-ok">已锚定</span><span class="ml-2 mono">anc-2026-12-0041</span></dd>
+        </dl>
+      </div>
+      <div class="rounded-lg border border-border p-4">
+        <div class="mb-3 flex items-center gap-2"><span class="text-[13px] font-semibold">原文预览</span><span class="pill pill-gray ml-auto">示例扫描件</span></div>
+        <div class="rounded-lg border border-dashed border-gray-300 bg-gray-25 p-8 text-center">
+          <svg data-icon="file-text" class="mx-auto size-8 text-gray-400"></svg>
+          <div class="mt-2 text-[13px] text-muted-foreground">检验检测机构资质认定证书（扫描件）</div>
+          <div class="mt-1 text-[11px] text-gray-500">高值数据出域限制：仅展示摘要与缩略图，原文需在域内查看</div>
+        </div>
+        <div class="mt-2 text-[11px] text-muted-foreground">如预览粒度需调整为打码或仅摘要，请与合规确认。</div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>关闭</button>
+      <button class="btn btn-primary" data-close data-toast="已加入本次注册的证据清单" data-toast-type="success"><svg data-icon="check"></svg>采用该凭证</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

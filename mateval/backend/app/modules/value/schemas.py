@@ -18,6 +18,15 @@ class AssessmentCreate(BaseModel):
     quality_report_id: str
     scenario: Scenario
     window_months: int = Field(default=12, ge=1, le=60)
+    benchmark_id: str | None = Field(default=None, description="P-24 对照实验；提供后价值结论标记为已验证/预期")
+
+
+class WeightPreviewIn(BaseModel):
+    """P-23 权重影响预演：返回等级变化比例，不落库。"""
+
+    weights: dict[str, float]
+    thresholds: dict[str, float] | None = None
+    scenario: Scenario | None = None
 
 
 class UsageEventIn(BaseModel):

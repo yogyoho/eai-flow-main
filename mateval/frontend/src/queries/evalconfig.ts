@@ -31,6 +31,10 @@ export interface IndicatorCardItem {
   default_weight?: number;
   base_indicator_id?: string | null;
   base_version?: string | null;
+  is_key?: boolean;
+  evaluation_level?: "record" | "dataset";
+  sampling_mode?: "full" | "sample";
+  applicability?: Record<string, unknown> | null;
   audit_level?: string;
   status?: string;
   published_at?: string | null;
@@ -101,6 +105,10 @@ export function useCreateIndicator() {
       default_weight?: number;
       audit_level?: string;
       na_rule?: string;
+      is_key?: boolean;
+      evaluation_level?: "record" | "dataset";
+      sampling_mode?: "full" | "sample";
+      applicability?: Record<string, unknown> | null;
     }) => apiPost<IndicatorCardItem>(`${API_BASE}/indicators`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["indicators"] });

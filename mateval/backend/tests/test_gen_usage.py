@@ -1,5 +1,7 @@
-"""GEN-03 用途受控声明完备度：契约口径与算子接线（详细设计 §7.4）。
+"""用途受控声明完备度（旧字典 GEN-03 卡，算子 gen-usage-compliance）：契约口径与接线。
 
+2026.12.3 口径下 GEN-03 换为「生成声明一致性」（gen-declaration-consistency），
+用途受控卡仅存于旧字典 2026.12.1/2026.12.2，算子保留供历史复算（分发按 operator_id）。
 必需项是「允许用途 / 禁用场景 / 隔离存储要求」三项，声明随数据快照 metadata 上报并绑定
 指纹。要求触发缺省为高值数据（`data_class=high_value`），快照只能加严不能放行；
 不要求、无快照都判 N/A，高值数据有快照但没声明是真实 0 分（不是"未知"）。
@@ -168,9 +170,8 @@ def _run_operator(dataset_id: str, fingerprint: str, dataset_ctx: dict | None = 
                 "dict_ver": "test",
                 "dataset": dataset_ctx or {},
             }
-            return await operators.run_operator(
-                session, ctx, SimpleNamespace(indicator_id="GEN-03", version="1.0.0"), {}
-            )
+            card = SimpleNamespace(indicator_id="GEN-03", version="1.1.0", operator_id="gen-usage-compliance")
+            return await operators.run_operator(session, ctx, card, {})
 
     return asyncio.run(_run())
 

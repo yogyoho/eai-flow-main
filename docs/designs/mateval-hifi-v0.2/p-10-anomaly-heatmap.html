@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>异常区域热图 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-10" data-crumb="区域联动">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <button class="btn btn-ghost btn-icon-sm" data-go="../mateval-hifi/gen-assay-detail.html" aria-label="返回鉴定结果"><svg data-icon="arrow-left"></svg></button>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="scan-line" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">异常区域热图</h2>
+            <span class="pill pill-gray">P-10</span>
+            <span class="pill pill-warn">G1203</span>
+            <span class="pill pill-warn">疑似 AI 生成</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">AI 合成鉴定 / 图像样本 <span class="mono">img-TEM-000219</span> · 样本级融合分 <b class="tabular-nums">0.913</b> · 检测器 fusion@2.1</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="证据包打包中：原图、掩膜、区域 JSON、检测器输出" data-toast-type="info"><svg data-icon="box"></svg>下载证据包</button>
+          <button class="btn btn-primary btn-sm" data-open="dlg-review"><svg data-icon="clipboard-check"></svg>标注为人工复核结论</button>
+        </div>
+      </div>
+
+      <!-- 统计条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="gauge" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">0.913</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">样本级融合分 · 阈值 0.50</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="scan-search" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">7</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">被检区域</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-alert" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">高置信 · 中置信 3</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="percent" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">6.8%</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">高置信区域面积占比</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">2 / 4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">检测器超阈 · 1 项不可评</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <!-- 定位可视化 -->
+        <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card" data-tabs>
+          <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+            <svg data-icon="scan-line" class="size-4 text-main-600"></svg>
+            <span class="text-sm font-semibold">定位可视化</span>
+            <span class="text-[11px] text-muted-foreground">热图叠加与区域列表双向联动</span>
+            <span class="flex-1"></span>
+            <div class="flex flex-wrap items-center">
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-main-600 px-3 text-[13px] font-semibold text-main-600" data-tab="heat" data-active="true">热图叠加<span class="rounded-full bg-main-50 px-1.5 text-[10.5px] leading-4 tabular-nums">7</span></button>
+              <button class="-mb-px inline-flex h-8 items-center gap-1.5 border-b-2 border-transparent px-3 text-[13px] text-muted-foreground hover:text-foreground" data-tab="regions" data-active="false">区域明细<span class="rounded-full bg-gray-100 px-1.5 text-[10.5px] leading-4 tabular-nums text-gray-500">7</span></button>
+            </div>
+          </div>
+
+          <!-- 热图叠加 -->
+          <div data-panel="heat">
+            <div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5">
+              <span class="text-[13px] text-muted-foreground">热区透明度</span>
+              <input type="range" min="0" max="100" value="50" data-range="heat" class="h-1 w-[130px] cursor-pointer accent-main-600" aria-label="热区透明度" />
+              <span class="mono text-[12px] text-muted-foreground" data-range-out="heat">50%</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">被检区域 7</span>
+              <span class="pill pill-err">高置信 2</span>
+              <span class="pill pill-warn">中置信 3</span>
+              <span class="pill pill-gray">低置信 2</span>
+            </div>
+
+            <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+              <div class="min-w-0">
+                <div class="relative aspect-[2048/1680] overflow-hidden rounded-md border border-border bg-gray-25">
+                  <svg viewBox="0 0 2048 1680" class="h-full w-full" aria-label="img-TEM-000219 异常区域热图">
+                    <!-- 原图占位（无外部资源）：灰度显微视野示意 -->
+                    <rect width="2048" height="1680" class="fill-gray-100"></rect>
+                    <ellipse cx="1024" cy="840" rx="820" ry="660" class="fill-gray-150"></ellipse>
+                    <ellipse cx="760" cy="620" rx="430" ry="300" class="fill-gray-200" opacity="0.9"></ellipse>
+                    <ellipse cx="1330" cy="980" rx="520" ry="360" class="fill-gray-200" opacity="0.75"></ellipse>
+                    <path d="M240 1240 C520 980 760 1320 1020 1120 C1280 920 1520 1160 1810 980" fill="none" class="stroke-gray-300" stroke-width="26" opacity="0.7"></path>
+                    <path d="M300 520 C560 700 780 420 1040 620 C1300 820 1560 560 1800 720" fill="none" class="stroke-gray-300" stroke-width="14" opacity="0.6"></path>
+                    <rect x="1600" y="1520" width="280" height="14" class="fill-gray-400" opacity="0.8"></rect>
+                    <text x="1600" y="1505" class="fill-gray-500 text-[38px]">500 nm</text>
+                    <!-- 热图层：SVG rect 网格，透明度由滑块控制 -->
+                    <g data-range-layer="heat" opacity="0.5">
+                      <rect x="1024" y="0" width="171" height="168" class="fill-main-300" opacity="0.25"/>
+                      <rect x="1195" y="0" width="171" height="168" class="fill-main-300" opacity="0.24"/>
+                      <rect x="1536" y="0" width="171" height="168" class="fill-main-300" opacity="0.25"/>
+                      <rect x="1024" y="168" width="171" height="168" class="fill-success-500" opacity="0.38"/>
+                      <rect x="1195" y="168" width="171" height="168" class="fill-success-500" opacity="0.43"/>
+                      <rect x="1365" y="168" width="171" height="168" class="fill-success-500" opacity="0.47"/>
+                      <rect x="1536" y="168" width="171" height="168" class="fill-main-300" opacity="0.32"/>
+                      <rect x="1707" y="168" width="171" height="168" class="fill-main-300" opacity="0.27"/>
+                      <rect x="171" y="336" width="171" height="168" class="fill-main-300" opacity="0.27"/>
+                      <rect x="341" y="336" width="171" height="168" class="fill-success-500" opacity="0.35"/>
+                      <rect x="512" y="336" width="171" height="168" class="fill-main-300" opacity="0.28"/>
+                      <rect x="683" y="336" width="171" height="168" class="fill-main-300" opacity="0.26"/>
+                      <rect x="853" y="336" width="171" height="168" class="fill-main-300" opacity="0.32"/>
+                      <rect x="1024" y="336" width="171" height="168" class="fill-warn-700" opacity="0.60"/>
+                      <rect x="1195" y="336" width="171" height="168" class="fill-error-500" opacity="0.85"/>
+                      <rect x="1365" y="336" width="171" height="168" class="fill-error-500" opacity="0.78"/>
+                      <rect x="1536" y="336" width="171" height="168" class="fill-warn-700" opacity="0.56"/>
+                      <rect x="1707" y="336" width="171" height="168" class="fill-main-300" opacity="0.32"/>
+                      <rect x="341" y="504" width="171" height="168" class="fill-success-500" opacity="0.39"/>
+                      <rect x="512" y="504" width="171" height="168" class="fill-success-500" opacity="0.33"/>
+                      <rect x="683" y="504" width="171" height="168" class="fill-main-300" opacity="0.28"/>
+                      <rect x="853" y="504" width="171" height="168" class="fill-success-500" opacity="0.37"/>
+                      <rect x="1024" y="504" width="171" height="168" class="fill-warn-700" opacity="0.65"/>
+                      <rect x="1195" y="504" width="171" height="168" class="fill-error-500" opacity="0.92"/>
+                      <rect x="1365" y="504" width="171" height="168" class="fill-error-500" opacity="0.92"/>
+                      <rect x="1536" y="504" width="171" height="168" class="fill-warn-700" opacity="0.60"/>
+                      <rect x="1707" y="504" width="171" height="168" class="fill-main-300" opacity="0.31"/>
+                      <rect x="512" y="672" width="171" height="168" class="fill-main-300" opacity="0.33"/>
+                      <rect x="683" y="672" width="171" height="168" class="fill-success-500" opacity="0.46"/>
+                      <rect x="853" y="672" width="171" height="168" class="fill-success-500" opacity="0.46"/>
+                      <rect x="1024" y="672" width="171" height="168" class="fill-warn-700" opacity="0.48"/>
+                      <rect x="1195" y="672" width="171" height="168" class="fill-warn-700" opacity="0.59"/>
+                      <rect x="1365" y="672" width="171" height="168" class="fill-warn-700" opacity="0.58"/>
+                      <rect x="1536" y="672" width="171" height="168" class="fill-success-500" opacity="0.41"/>
+                      <rect x="1707" y="672" width="171" height="168" class="fill-main-300" opacity="0.27"/>
+                      <rect x="341" y="840" width="171" height="168" class="fill-main-300" opacity="0.28"/>
+                      <rect x="512" y="840" width="171" height="168" class="fill-warn-700" opacity="0.50"/>
+                      <rect x="683" y="840" width="171" height="168" class="fill-error-500" opacity="0.76"/>
+                      <rect x="853" y="840" width="171" height="168" class="fill-warn-700" opacity="0.62"/>
+                      <rect x="1024" y="840" width="171" height="168" class="fill-success-500" opacity="0.36"/>
+                      <rect x="1195" y="840" width="171" height="168" class="fill-success-500" opacity="0.35"/>
+                      <rect x="1365" y="840" width="171" height="168" class="fill-success-500" opacity="0.43"/>
+                      <rect x="1536" y="840" width="171" height="168" class="fill-main-300" opacity="0.31"/>
+                      <rect x="1707" y="840" width="171" height="168" class="fill-main-300" opacity="0.24"/>
+                      <rect x="341" y="1008" width="171" height="168" class="fill-main-300" opacity="0.24"/>
+                      <rect x="512" y="1008" width="171" height="168" class="fill-success-500" opacity="0.40"/>
+                      <rect x="683" y="1008" width="171" height="168" class="fill-warn-700" opacity="0.56"/>
+                      <rect x="853" y="1008" width="171" height="168" class="fill-success-500" opacity="0.44"/>
+                      <rect x="1024" y="1008" width="171" height="168" class="fill-main-300" opacity="0.27"/>
+                      <rect x="1195" y="1008" width="171" height="168" class="fill-success-500" opacity="0.40"/>
+                      <rect x="1365" y="1008" width="171" height="168" class="fill-warn-700" opacity="0.61"/>
+                      <rect x="1536" y="1008" width="171" height="168" class="fill-main-300" opacity="0.28"/>
+                      <rect x="0" y="1176" width="171" height="168" class="fill-main-300" opacity="0.27"/>
+                      <rect x="171" y="1176" width="171" height="168" class="fill-success-500" opacity="0.37"/>
+                      <rect x="341" y="1176" width="171" height="168" class="fill-success-500" opacity="0.37"/>
+                      <rect x="683" y="1176" width="171" height="168" class="fill-main-300" opacity="0.28"/>
+                      <rect x="1365" y="1176" width="171" height="168" class="fill-main-300" opacity="0.26"/>
+                      <rect x="1536" y="1176" width="171" height="168" class="fill-main-300" opacity="0.24"/>
+                      <rect x="171" y="1344" width="171" height="168" class="fill-main-300" opacity="0.29"/>
+                    </g>
+                  </svg>
+
+                  <!-- 区域覆盖框：与右侧列表联动 -->
+                  <div data-region-box="rg-0007" data-active="true" class="absolute border border-error-500/70 ring-2 ring-main-500 bg-main-500/10" style="left:56%;top:24%;width:18%;height:22%">
+                    <span class="absolute -top-5 left-0 rounded bg-card/95 px-1 text-[10.5px] leading-4 mono text-gray-800">rg-0007 · 0.96</span>
+                  </div>
+                  <div data-region-box="rg-0005" data-active="false" class="absolute border border-error-500/70" style="left:28%;top:48%;width:22%;height:18%">
+                    <span class="absolute -top-5 left-0 rounded bg-card/95 px-1 text-[10.5px] leading-4 mono text-gray-800">rg-0005 · 0.88</span>
+                  </div>
+                  <div data-region-box="rg-0002" data-active="false" class="absolute border border-warn-700/70" style="left:62%;top:58%;width:14%;height:12%"></div>
+                  <div data-region-box="rg-0004" data-active="false" class="absolute border border-warn-700/70" style="left:44%;top:66%;width:16%;height:14%"></div>
+                  <div data-region-box="rg-0006" data-active="false" class="absolute border border-warn-700/70" style="left:74%;top:36%;width:10%;height:12%"></div>
+                  <div data-region-box="rg-0003" data-active="false" class="absolute border border-gray-400" style="left:18%;top:24%;width:12%;height:14%"></div>
+                  <div data-region-box="rg-0001" data-active="false" class="absolute border border-gray-400" style="left:8%;top:72%;width:14%;height:12%"></div>
+                </div>
+
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  <span>低</span>
+                  <div class="flex h-2 w-[160px] overflow-hidden rounded-full">
+                    <div class="h-full flex-1 bg-main-300"></div>
+                    <div class="h-full flex-1 bg-success-500"></div>
+                    <div class="h-full flex-1 bg-warn-700"></div>
+                    <div class="h-full flex-1 bg-error-500"></div>
+                  </div>
+                  <span>高</span>
+                  <span class="ml-auto mono">原图与掩膜均为 2048 × 1680</span>
+                </div>
+              </div>
+
+              <div class="min-w-0">
+                <div class="mb-2 flex items-center gap-2">
+                  <span class="text-[13px] font-semibold">区域列表</span>
+                  <span class="ml-auto text-[11px] text-muted-foreground">点击行联动定位</span>
+                </div>
+                <div class="eai-thin-scrollbar max-h-[330px] space-y-1 overflow-y-auto pr-0.5">
+                  <button class="flex w-full items-center gap-2 rounded-md border border-main-500 bg-main-50 px-2.5 py-1.5 text-left text-main-700" data-region="rg-0007">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0007</span>
+                    <span class="pill pill-gray shrink-0">patch</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">纹理过均匀</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-error-700">0.96</span>
+                  </button>
+                  <button class="flex w-full items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-left text-gray-800 hover:bg-gray-25" data-region="rg-0005">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0005</span>
+                    <span class="pill pill-gray shrink-0">patch</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">频谱异常</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-error-700">0.88</span>
+                  </button>
+                  <button class="flex w-full items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-left text-gray-800 hover:bg-gray-25" data-region="rg-0002">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0002</span>
+                    <span class="pill pill-gray shrink-0">bbox</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">复制粘贴痕迹</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-warn-700">0.71</span>
+                  </button>
+                  <button class="flex w-full items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-left text-gray-800 hover:bg-gray-25" data-region="rg-0004">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0004</span>
+                    <span class="pill pill-gray shrink-0">patch</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">边缘锐化异常</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-warn-700">0.64</span>
+                  </button>
+                  <button class="flex w-full items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-left text-gray-800 hover:bg-gray-25" data-region="rg-0006">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0006</span>
+                    <span class="pill pill-gray shrink-0">mask</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">噪声分布偏差</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-warn-700">0.58</span>
+                  </button>
+                  <button class="flex w-full items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-left text-gray-800 hover:bg-gray-25" data-region="rg-0003">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0003</span>
+                    <span class="pill pill-gray shrink-0">patch</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">局部对比度异常</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-muted-foreground">0.44</span>
+                  </button>
+                  <button class="flex w-full items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-left text-gray-800 hover:bg-gray-25" data-region="rg-0001">
+                    <span class="mono w-[58px] shrink-0 text-[11px]">rg-0001</span>
+                    <span class="pill pill-gray shrink-0">bbox</span>
+                    <span class="min-w-0 flex-1 truncate text-[12px]">背景重复纹理</span>
+                    <span class="w-[34px] shrink-0 text-right text-[12px] font-semibold tabular-nums text-muted-foreground">0.39</span>
+                  </button>
+                </div>
+                <div class="mt-3 border-t border-border pt-3">
+                  <button class="btn btn-outline btn-sm w-full" data-toast="已复制 rg-0007 的区域坐标：x 1147, y 403, w 369, h 370" data-toast-type="success"><svg data-icon="copy"></svg>复制选中区域坐标</button>
+                  <div class="mt-2 text-[11px] leading-relaxed text-muted-foreground">区域得分 ≥ 0.80 记为高置信，0.50–0.80 为中置信；单区域得分不改变样本级融合分。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 pb-4">
+              <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>mask 类型区域通过 <span class="mono">mask_uri</span> 或 <span class="mono">coords.rle</span> 解码渲染；坐标越界时前端告警并回传后端，不静默裁剪。</span></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <span class="mono">原图 2048×1680 · 掩膜 2048×1680 · 区域 7 条 · 检测器 fusion@2.1</span>
+              <span class="flex-1"></span>
+              <span>样本指纹 <span class="mono">4c1e…8a09</span></span>
+            </div>
+          </div>
+
+          <!-- 区域明细 -->
+          <div data-panel="regions" hidden>
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <span class="text-[13px] font-semibold">区域明细</span>
+              <span class="text-[12px] text-muted-foreground">7 条 · 坐标为原图像素（左上原点）</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-outline btn-sm" data-toast="区域 JSON 已导出（regions-img-TEM-000219.json）" data-toast-type="success"><svg data-icon="download"></svg>导出区域 JSON</button>
+            </div>
+            <div class="eai-thin-scrollbar overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="border-b border-border bg-gray-25">
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">区域</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">类型</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">得分</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-muted-foreground">面积占比</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">坐标 x / y / w / h</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground min-w-[180px]">说明</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">置信</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0007</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">patch</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">0.96</td>
+                    <td class="px-3 py-2 text-right tabular-nums">3.2%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">1147 / 403 / 369 / 370</td>
+                    <td class="px-3 py-2 text-muted-foreground">纹理过均匀，周期性明显</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">高</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0005</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">patch</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-error-700">0.88</td>
+                    <td class="px-3 py-2 text-right tabular-nums">2.6%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">573 / 806 / 451 / 302</td>
+                    <td class="px-3 py-2 text-muted-foreground">频谱峰值与生成模型特征一致</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-err">高</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0002</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">bbox</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">0.71</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.9%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">1270 / 974 / 287 / 202</td>
+                    <td class="px-3 py-2 text-muted-foreground">复制粘贴痕迹</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">中</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0004</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">patch</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">0.64</td>
+                    <td class="px-3 py-2 text-right tabular-nums">1.4%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">901 / 1109 / 328 / 235</td>
+                    <td class="px-3 py-2 text-muted-foreground">边缘锐化异常</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">中</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0006</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">mask</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-warn-700">0.58</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.7%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">1516 / 605 / 205 / 202</td>
+                    <td class="px-3 py-2 text-muted-foreground">噪声分布偏差，掩膜由 RLE 解码</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-warn">中</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0003</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">patch</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.44</td>
+                    <td class="px-3 py-2 text-right tabular-nums">0.9%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">369 / 403 / 246 / 235</td>
+                    <td class="px-3 py-2 text-muted-foreground">局部对比度异常</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">低</span></td>
+                  </tr>
+                  <tr class="border-b border-border transition-colors last:border-0 hover:bg-gray-25">
+                    <td class="px-3 py-2 whitespace-nowrap mono">rg-0001</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">bbox</span></td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">0.39</td>
+                    <td class="px-3 py-2 text-right tabular-nums">1.1%</td>
+                    <td class="px-3 py-2 whitespace-nowrap mono">164 / 1210 / 287 / 202</td>
+                    <td class="px-3 py-2 text-muted-foreground">背景重复纹理</td>
+                    <td class="px-3 py-2 whitespace-nowrap"><span class="pill pill-gray">低</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-xs text-muted-foreground">
+              <span>区域得分中位数 0.64 · 高置信区域 2 条 · 掩膜区域 1 条</span>
+              <span class="flex-1"></span>
+              <span class="mono">fusion@2.1 · 阈值 0.50</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">检测器得分</span>
+              <span class="pill pill-err ml-auto">2 项超阈</span>
+            </div>
+            <table class="w-full text-[12px]">
+              <thead>
+                <tr class="border-b border-border">
+                  <th class="py-1.5 text-left font-medium text-muted-foreground">检测器</th>
+                  <th class="py-1.5 text-left font-medium text-muted-foreground">域</th>
+                  <th class="py-1.5 text-right font-medium text-muted-foreground">得分</th>
+                  <th class="py-1.5 text-right font-medium text-muted-foreground">阈值</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-border last:border-0">
+                  <td class="py-1.5 whitespace-nowrap mono">det-spatial@2.1</td>
+                  <td class="py-1.5 whitespace-nowrap">空间域</td>
+                  <td class="py-1.5 text-right tabular-nums font-semibold text-error-700">0.94</td>
+                  <td class="py-1.5 text-right tabular-nums">0.50</td>
+                </tr>
+                <tr class="border-b border-border last:border-0">
+                  <td class="py-1.5 whitespace-nowrap mono">det-freq@1.7</td>
+                  <td class="py-1.5 whitespace-nowrap">频域</td>
+                  <td class="py-1.5 text-right tabular-nums font-semibold text-error-700">0.88</td>
+                  <td class="py-1.5 text-right tabular-nums">0.50</td>
+                </tr>
+                <tr class="border-b border-border last:border-0">
+                  <td class="py-1.5 whitespace-nowrap mono">det-noise@1.2</td>
+                  <td class="py-1.5 whitespace-nowrap">噪声</td>
+                  <td class="py-1.5 text-right tabular-nums">0.47</td>
+                  <td class="py-1.5 text-right tabular-nums">0.50</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 whitespace-nowrap mono">det-spectra@0.9</td>
+                  <td class="py-1.5 whitespace-nowrap">谱学</td>
+                  <td class="py-1.5 text-right tabular-nums text-muted-foreground">N/A</td>
+                  <td class="py-1.5 text-right tabular-nums text-muted-foreground">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="mt-2 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">det-spectra 不适用于 TEM 图像模态，按规则记为不可评，不按 0 分计入融合。</div>
+          </div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <span class="text-[13px] font-semibold">样本元数据</span>
+              <span class="pill pill-ok ml-auto">open</span>
+            </div>
+            <dl class="desc-grid grid-cols-[88px_minmax(0,1fr)]">
+              <dt>样本</dt><dd class="mono break-all">img-TEM-000219</dd>
+              <dt>模态</dt><dd>图像 / TEM</dd>
+              <dt>尺寸</dt><dd class="mono">2048 × 1680</dd>
+              <dt>来源</dt><dd>实验室采集 · 来源 A</dd>
+              <dt>批次</dt><dd class="mono">2026Q4</dd>
+              <dt>融合权重</dt><dd class="mono">fusion@2.1</dd>
+            </dl>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0"><svg data-icon="triangle-alert" class="size-4"></svg><span><b>人工结论不覆盖模型输出</b><br />复核结论追加写入复核队列，保留模型原始得分与区域明细，便于后续争议追溯。</span></div>
+
+          <div class="rounded-lg border border-border bg-card p-4">
+            <div class="mb-3 text-[13px] font-semibold">区域统计</div>
+            <div class="space-y-1.5 text-[13px]">
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">patch 类</span><span class="tabular-nums">4</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">bbox 类</span><span class="tabular-nums">2</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">mask 类</span><span class="tabular-nums">1</span></div>
+            </div>
+            <div class="mt-3 space-y-1.5 border-t border-border pt-3 text-[13px]">
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">高置信区域面积占比</span><span class="tabular-nums">6.8%</span></div>
+              <div class="flex items-center justify-between"><span class="text-muted-foreground">区域得分中位数</span><span class="tabular-nums">0.64</span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 弹窗：人工复核结论 -->
+<div class="dialog" id="dlg-review" data-layer hidden>
+  <div class="dialog-overlay"></div>
+  <div class="dialog-content sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dlg-review-title">
+    <div class="dialog-header">
+      <div class="dialog-title" id="dlg-review-title">标注人工复核结论</div>
+      <div class="dialog-description">img-TEM-000219 · 结论追加写入复核队列，不覆写模型输出与区域得分。</div>
+    </div>
+    <div class="dialog-body eai-thin-scrollbar eai-dialog-body">
+      <div class="space-y-1.5"><div class="label text-[13px]">复核结论<span class="text-error-700">*</span></div><button class="select-trigger w-full"><span class="select-value text-[13px]">确认疑似 AI 生成</span><svg data-icon="chevron-down"></svg></button></div>
+      <div class="space-y-1.5"><div class="label text-[13px]">复核意见<span class="text-error-700">*</span></div><textarea class="input h-28 w-full resize-none py-1.5">rg-0007 区域纹理周期性明显，频域峰值与生成模型特征一致；rg-0005 频谱异常支持该判断。</textarea></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5"><div class="label text-[13px]">复核人</div><input class="input" value="陈立" readonly /></div>
+        <div class="space-y-1.5"><div class="label text-[13px]">复核时间</div><input class="input mono" value="2026-12-15 11:02" readonly /></div>
+      </div>
+      <div class="alert-bar alert-bar-info !mb-0"><svg data-icon="info" class="size-4"></svg><span>提交后写入 <span class="mono">ops.review_queue</span>，与模型结论并列展示，不修改区域得分。</span></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>取消</button>
+      <button class="btn btn-primary" data-close data-toast="人工复核结论已提交（队列项 rq-2026-12-0071）" data-toast-type="success">提交结论</button>
+    </div>
+    <button class="btn btn-ghost btn-icon-sm absolute top-2 right-2" data-close aria-label="关闭"><svg data-icon="x"></svg></button>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

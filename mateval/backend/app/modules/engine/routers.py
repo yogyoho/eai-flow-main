@@ -7,18 +7,42 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.core import RequestContext
 from app.auth.deps import require, require_read
-from app.common.responses import accepted, ok, paged
+from app.common import idempotency
+from app.common.idempotency import request_hash
+from app.common.responses import accepted, created, ok, paged
 from app.db.engine import get_db
 from app.modules.engine import service
-from app.modules.engine.schemas import EvalTaskCreate, RecomputeCreate, SampleRecomputeCreate, TaskBatchCreate
+from app.modules.engine.schemas import (
+    EvalTaskCreate,
+    RecomputeCreate,
+    RecordResultBatchIn,
+    ReportVerdictsIn,
+    SampleRecomputeCreate,
+    TaskBatchCreate,
+)
 
 router = APIRouter(prefix="/api/v1/eval", tags=["eval"])
+
+
+def _idem(request: Request, body: Any, scope: str) -> tuple[str, str] | None:
+    key = request.headers.get("idempotency-key")
+    if not key:
+        return None
+    payload = body if isinstance(body, (dict, list)) else body.model_dump(mode="json")
+    return f"{scope}:{key}", request_hash(payload)
+
+
+async def _idem_hit(session: AsyncSession, idem: tuple[str, str] | None):
+    if idem is None:
+        return None
+    return await idempotency.check(session, idem[0], idem[1])
 
 
 @router.post("/tasks")
@@ -207,6 +231,63 @@ async def list_results(
     return paged(items, total, page, page_size)
 
 
+@router.post("/tasks/{task_id}/records")
+async def ingest_record_results(
+    task_id: str,
+    payload: RecordResultBatchIn,
+    request: Request,
+    ctx: RequestContext = Depends(require("mateval:evaluate")),
+    session: AsyncSession = Depends(get_db),
+):
+    """P-17 写入记录级结果；A/B 口径字段由服务端派生。"""
+    idem = _idem(request, payload, "eval:records")
+    hit = await _idem_hit(session, idem)
+    if hit is not None:
+        return created(hit["data"])
+    return created(await service.ingest_record_results(ctx, request, session, task_id, payload, idem))
+
+
+@router.get("/tasks/{task_id}/records")
+async def list_record_results(
+    task_id: str,
+    request: Request,
+    indicator_id: str,
+    exception_type: str | None = None,
+    record_key: str | None = None,
+    rule_id: str | None = None,
+    page: int = 1,
+    page_size: int = 50,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await service.list_record_results(
+            ctx,
+            request,
+            session,
+            task_id,
+            indicator_id=indicator_id,
+            exception_type=exception_type,
+            record_key=record_key,
+            rule_id=rule_id,
+            page=page,
+            page_size=page_size,
+        )
+    )
+
+
+@router.get("/tasks/{task_id}/records/{record_key}")
+async def get_record_result(
+    task_id: str,
+    record_key: str,
+    request: Request,
+    indicator_id: str,
+    ctx: RequestContext = Depends(require_read),
+    session: AsyncSession = Depends(get_db),
+):
+    return ok(await service.get_record_result(ctx, request, session, task_id, indicator_id, record_key))
+
+
 @router.get("/reports")
 async def list_reports(
     request: Request,
@@ -292,6 +373,18 @@ async def get_report(
     session: AsyncSession = Depends(get_db),
 ):
     return ok(await service.get_report(ctx, request, session, report_id))
+
+
+@router.post("/reports/{report_id}/verdicts")
+async def update_report_verdicts(
+    report_id: str,
+    payload: ReportVerdictsIn,
+    request: Request,
+    ctx: RequestContext = Depends(require("mateval:review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """PATCH P0：写报告双层判定与条款/特征贡献字段（未发布报告；完整性不通过强制真实性 na）。"""
+    return ok(await service.update_report_verdicts(ctx, request, session, report_id, payload))
 
 
 @router.get("/reports/{report_id}/file")

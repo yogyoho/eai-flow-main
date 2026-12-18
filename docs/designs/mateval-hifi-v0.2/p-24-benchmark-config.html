@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新建对照实验组 · MatEval 可信评价</title>
+<link rel="stylesheet" href="assets/mev.css">
+<script>try{if(localStorage.getItem('meval_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body data-page="/p-24" data-crumb="对照实验配置">
+<div class="flex h-screen overflow-hidden">
+  <aside id="shell-sidebar"></aside>
+  <main class="eai-thin-scrollbar min-w-0 flex-1 overflow-y-auto bg-background">
+    <header id="shell-header" class="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur"></header>
+
+    <div class="p-5">
+      <!-- 页头 -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-main-100 text-main-600"><svg data-icon="flask-conical" class="size-5"></svg></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate text-base font-semibold leading-tight">新建对照实验组</h2>
+            <span class="pill pill-gray">P-24</span>
+            <span class="pill pill-warn">G2202</span>
+          </div>
+          <div class="truncate text-xs text-muted-foreground">价值评估 / <span class="mono">urn:mat:ds:node03:frontier:000007</span> · 四要素强制约束，四臂同模型、同预算、同种子</div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <button class="btn btn-outline btn-sm" data-toast="一致性预检已重新运行：仍 1 项未通过（独立测试集未冻结）" data-toast-type="warning"><svg data-icon="shield-check"></svg>一致性校验</button>
+          <button class="btn btn-primary btn-sm" disabled title="独立测试集未冻结，暂不可提交"><svg data-icon="play"></svg>提交实验</button>
+        </div>
+      </div>
+
+      <div class="alert-bar alert-bar-err">
+        <svg data-icon="octagon-x" class="size-4"></svg>
+        <span><b>禁止提交</b>：独立测试集 <span class="mono">split-strength-2026Q4-test</span> 尚未冻结（泄漏校验未通过），请先在 P-08 完成整组迁回并冻结。</span>
+        <span class="flex-1"></span>
+        <button class="btn btn-outline btn-sm shrink-0" data-go="p-08-split-config.html">去冻结划分</button>
+      </div>
+
+      <!-- 关键指标条 -->
+      <div class="mb-4 overflow-hidden rounded-lg border border-border bg-card">
+        <div class="grid auto-cols-fr grid-flow-col border-border [&:not(:first-child)]:border-t">
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5 first:border-l-0"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-warn-50 text-warn-700"><svg data-icon="layers" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">3 / 4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">四要素已满足</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-success-50 text-success-700"><svg data-icon="flask-conical" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">4 / 4</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">实验臂已选</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-main-50 text-main-600"><svg data-icon="cpu" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">12</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">单臂 GPU·h</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-error-50 text-error-700"><svg data-icon="circle-x" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] text-gray-800">未通过</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">一致性预检</div></div></div>
+          <div class="flex items-center gap-2.5 border-l border-border px-3.5 py-2.5"><span class="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-info-50 text-info-700"><svg data-icon="repeat" class="size-3.5"></svg></span><div class="min-w-0"><div class="text-lg font-bold leading-[1.15] tabular-nums text-gray-800">5</div><div class="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">重复次数</div></div></div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+          <!-- 四要素 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="scale" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">四要素（强制约束）</span>
+              <span class="text-[11px] text-muted-foreground">参考模型 / 独立测试集 / 训练流程 / 预算</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err"><svg data-icon="circle-x" class="size-3"></svg>1 项未满足</span>
+            </div>
+            <div class="divide-y divide-border">
+              <div class="grid gap-3 px-4 py-3 md:grid-cols-[232px_minmax(0,1fr)]">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-gray-500">①</span>
+                    <span class="text-[13px] font-semibold">参考模型</span>
+                    <span class="pill pill-info">四臂同模型</span>
+                  </div>
+                  <div class="mt-1 text-[11px] leading-4 text-muted-foreground">选择后所有实验臂锁定同一模型版本，不可逐臂调整。</div>
+                </div>
+                <div>
+                  <button class="select-trigger w-full"><span class="select-value mono text-[13px]">mpformer-base@3.1.0</span><svg data-icon="chevron-down"></svg></button>
+                  <div class="mt-1.5 text-[11px] text-muted-foreground">模型须已在 P-27 注册且校准达标（ECE ≤ 0.08）。</div>
+                </div>
+              </div>
+
+              <div class="grid gap-3 px-4 py-3 md:grid-cols-[232px_minmax(0,1fr)]">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-gray-500">②</span>
+                    <span class="text-[13px] font-semibold">独立测试集</span>
+                    <span class="pill pill-err">未冻结</span>
+                  </div>
+                  <div class="mt-1 text-[11px] leading-4 text-muted-foreground">仅可选 <span class="mono">split_type=test</span> 且已冻结的划分版本。</div>
+                </div>
+                <div>
+                  <button class="select-trigger w-full border-error-500 text-error-700"><span class="select-value mono text-[13px]">split-strength-2026Q4-test（未冻结）</span><svg data-icon="chevron-down"></svg></button>
+                  <div class="mt-1.5 text-[11px] text-error-700">当前选择未冻结：冻结是提交前置条件，防止测试集被后续样本污染。</div>
+                </div>
+              </div>
+
+              <div class="grid gap-3 px-4 py-3 md:grid-cols-[232px_minmax(0,1fr)]">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-gray-500">③</span>
+                    <span class="text-[13px] font-semibold">训练流程</span>
+                    <span class="pill pill-gray">禁止 latest</span>
+                  </div>
+                  <div class="mt-1 text-[11px] leading-4 text-muted-foreground">必须锁定具体版本号，禁止使用 latest 标签。</div>
+                </div>
+                <div>
+                  <button class="select-trigger w-full"><span class="select-value mono text-[13px]">trainpipe-strength@2.4</span><svg data-icon="chevron-down"></svg></button>
+                  <div class="mt-1.5 text-[11px] text-muted-foreground">流程版本变更将导致四臂不可比，需新建实验组。</div>
+                </div>
+              </div>
+
+              <div class="grid gap-3 px-4 py-3 md:grid-cols-[232px_minmax(0,1fr)]">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-gray-500">④</span>
+                    <span class="text-[13px] font-semibold">预算</span>
+                    <span class="pill pill-info">四臂同预算</span>
+                  </div>
+                  <div class="mt-1 text-[11px] leading-4 text-muted-foreground">预算平均分配至四个实验臂，不允许单臂超额。</div>
+                </div>
+                <div>
+                  <div class="grid grid-cols-3 gap-2.5">
+                    <div class="space-y-1"><div class="label text-[12px]">GPU·h</div><input class="input tabular-nums" value="48" aria-label="总 GPU 小时" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">时长 (h)</div><input class="input tabular-nums" value="6" aria-label="总时长" /></div>
+                    <div class="space-y-1"><div class="label text-[12px]">费用上限 (元)</div><input class="input tabular-nums" value="1800" aria-label="费用上限" /></div>
+                  </div>
+                  <div class="mt-1.5 text-[11px] text-muted-foreground">单臂 12 GPU·h / 1.5 h / 450 元；任一臂超额将阻断提交。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 实验臂 -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="flask-conical" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">实验臂</span>
+              <span class="text-[11px] text-muted-foreground">勾选后自动生成，参数一致性由服务端校验</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-ok">4 / 4 已选</span>
+            </div>
+            <div class="p-4">
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <label class="flex items-start gap-2">
+                    <input type="checkbox" class="checkbox mt-0.5 size-3.5" checked />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[13px] font-semibold"><span class="mono">before</span> · 基线（不含目标数据集）</span>
+                      <span class="mt-0.5 block text-[11px] leading-4 text-muted-foreground">使用同规模通用语料，不加目标数据集。</span>
+                    </span>
+                  </label>
+                </div>
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <label class="flex items-start gap-2">
+                    <input type="checkbox" class="checkbox mt-0.5 size-3.5" checked />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[13px] font-semibold"><span class="mono">after</span> · 加入目标数据集</span>
+                      <span class="mt-0.5 block text-[11px] leading-4 text-muted-foreground">训练集加入 5,000 条目标数据集样本。</span>
+                    </span>
+                  </label>
+                </div>
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <label class="flex items-start gap-2">
+                    <input type="checkbox" class="checkbox mt-0.5 size-3.5" checked />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[13px] font-semibold"><span class="mono">same_size_ctrl</span> · 同样本量对照</span>
+                      <span class="mt-0.5 block text-[11px] leading-4 text-muted-foreground">剥离「样本量红利」，是净贡献计算的基准臂。</span>
+                    </span>
+                  </label>
+                  <div class="mt-2 flex items-center gap-2 pl-6">
+                    <span class="text-[11px] text-muted-foreground">样本数（自动 = after）</span>
+                    <input class="input h-7 w-[88px] mono tabular-nums" value="5000" readonly aria-label="同样本量对照样本数" />
+                  </div>
+                </div>
+                <div class="rounded-lg border border-border bg-gray-25 p-3">
+                  <label class="flex items-start gap-2">
+                    <input type="checkbox" class="checkbox mt-0.5 size-3.5" checked />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[13px] font-semibold"><span class="mono">quality_ctrl</span> · 质量改进前后</span>
+                      <span class="mt-0.5 block text-[11px] leading-4 text-muted-foreground">同量低质量数据，用于区分「量」与「质」的贡献。</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <div class="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-3">
+                <div class="space-y-1">
+                  <div class="label text-[12px]">随机种子（四臂一致）</div>
+                  <input class="input mono" value="20261215" aria-label="随机种子" />
+                </div>
+                <div class="space-y-1">
+                  <div class="label text-[12px]">重复次数</div>
+                  <input class="input tabular-nums" value="5" aria-label="重复次数" />
+                  <div class="text-[11px] text-muted-foreground">≥ 3 次方可得出已验证结论。</div>
+                </div>
+                <div class="space-y-1">
+                  <div class="label text-[12px]">评测指标</div>
+                  <input class="input" value="MAE / 准确率 / F1 / 方差 / 空白格覆盖" aria-label="评测指标" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏 -->
+        <aside class="space-y-4">
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="clipboard-check" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">一致性预检</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-err">未通过</span>
+            </div>
+            <div class="space-y-2.5 p-4 text-[13px]">
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>四臂使用同一参考模型 <span class="mono">mpformer-base@3.1.0</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>四臂训练流程版本一致 <span class="mono">trainpipe-strength@2.4</span></span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span>四臂预算均分：12 GPU·h / 1.5 h / 450 元</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-check" class="mt-0.5 size-4 shrink-0 text-success-700"></svg><span><span class="mono">same_size_ctrl</span> 样本数与 <span class="mono">after</span> 一致（5,000）</span></div>
+              <div class="flex items-start gap-2"><svg data-icon="circle-x" class="mt-0.5 size-4 shrink-0 text-error-700"></svg><span><b>测试集未冻结</b><span class="mt-0.5 block text-[11px] text-muted-foreground">split-strength-2026Q4-test · 需 P-08 冻结证明号</span></span></div>
+            </div>
+            <div class="flex items-center gap-2 border-t border-border bg-gray-25 px-4 py-2 text-[11px] text-muted-foreground">
+              <span class="mono">precheck-2026-12-15-041</span>
+              <span class="flex-1"></span>
+              <button class="btn btn-ghost btn-text" data-toast="已重新运行预检：仍 1 项未通过" data-toast-type="warning">重新校验</button>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <div class="flex items-center gap-2 border-b border-border px-4 py-2">
+              <svg data-icon="cpu" class="size-4 text-main-600"></svg>
+              <span class="text-sm font-semibold">预算分配</span>
+              <span class="flex-1"></span>
+              <span class="pill pill-gray">四臂等额</span>
+            </div>
+            <div class="space-y-2.5 p-4">
+              <div class="grid grid-cols-[104px_1fr_40px] items-center gap-3 text-[13px]"><span class="mono truncate">before</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:25%"></div></div><span class="text-right tabular-nums">12 h</span></div>
+              <div class="grid grid-cols-[104px_1fr_40px] items-center gap-3 text-[13px]"><span class="mono truncate">after</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:25%"></div></div><span class="text-right tabular-nums">12 h</span></div>
+              <div class="grid grid-cols-[104px_1fr_40px] items-center gap-3 text-[13px]"><span class="mono truncate">same_size_ctrl</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:25%"></div></div><span class="text-right tabular-nums">12 h</span></div>
+              <div class="grid grid-cols-[104px_1fr_40px] items-center gap-3 text-[13px]"><span class="mono truncate">quality_ctrl</span><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-main-500" style="width:25%"></div></div><span class="text-right tabular-nums">12 h</span></div>
+              <div class="flex items-center justify-between border-t border-border pt-3 text-[12px]"><span class="text-muted-foreground">总计</span><span class="tabular-nums">48 GPU·h / 1,800 元</span></div>
+              <div class="flex items-center justify-between text-[12px]"><span class="text-muted-foreground">状态</span><span class="pill pill-gray">未提交</span></div>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-bar-info !mb-0">
+            <svg data-icon="info" class="size-4"></svg>
+            <span>重复次数 &lt; 3 时，结果面板只显示「预期价值」灰条，不进入已验证口径。</span>
+          </div>
+
+          <div class="alert-bar alert-bar-warn !mb-0">
+            <svg data-icon="triangle-alert" class="size-4"></svg>
+            <span><b>四臂缺一不可</b><br />缺臂时写入贡献记录返回 <span class="mono">42301</span>，并提示缺失臂的直接创建入口。</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/mev.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/interact.js"></script>
+</body>
+</html>

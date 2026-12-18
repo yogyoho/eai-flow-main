@@ -30,6 +30,7 @@ os.environ["MATEVAL_CSRF_ENFORCE"] = "0"
 os.environ["MATEVAL_DATA_DIR"] = str(_BACKEND_DIR / ".pytest" / "data")
 os.environ["MATEVAL_TEMPORAL_ENABLED"] = "0"
 os.environ["MATEVAL_DOCS_ENABLED"] = "1"
+os.environ["MATEVAL_REQUIRE_SIX_ELEMENTS"] = "0"
 
 sys.path.insert(0, str(_BACKEND_DIR))
 

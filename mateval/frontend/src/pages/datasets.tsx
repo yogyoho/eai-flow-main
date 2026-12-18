@@ -6,7 +6,6 @@
  */
 import { Database, Download, LayoutGrid, List, Plus, Search } from "lucide-react";
 import { useState } from "react";
-import type { ChangeEvent } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -20,10 +19,10 @@ import { StatCard, StatRow } from "@/components/eui/stat";
 import type { PillTone } from "@/lib/format";
 import { API_BASE, apiDownload } from "@/lib/api";
 import { EvaluateDialog } from "@/components/mev/evaluate-dialog";
+import { DatasetRegisterWizard } from "@/components/dataset/DatasetRegisterWizard";
 import type { DatasetItem } from "@/queries/datasets";
-import { useDatasetStats, useDatasets, useRegisterDataset } from "@/queries/datasets";
+import { useDatasetStats, useDatasets } from "@/queries/datasets";
 import { useDictItems } from "@/queries/dict";
-import { useNodes } from "@/queries/ops";
 import { dataClassInfo, domainLabel, fmtConf, fmtDateTime, fmtNum } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 
@@ -409,190 +408,7 @@ export function Datasets() {
         dataset={evaluateTarget}
         candidates={rows}
       />
-      {registerOpen && <RegisterDatasetDialog onClose={() => setRegisterOpen(false)} />}
-    </div>
-  );
-}
-
-/** 注册数据集弹窗（POST /trace/datasets；标识由系统签发，指纹重复会被拒绝）。 */
-function RegisterDatasetDialog({ onClose }: { onClose: () => void }) {
-  const mutation = useRegisterDataset();
-  const nodes = useNodes({ page: 1, pageSize: 100 });
-  const domainDict = useDictItems("domain");
-  const classDict = useDictItems("data_class");
-  const [form, setForm] = useState({
-    node_id: "",
-    domain: "",
-    title: "",
-    template_ref: "",
-    data_class: "internal",
-    fingerprint: "",
-    license: "",
-    record_count: "",
-    change_note: "",
-  });
-  const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setForm((prev) => ({ ...prev, [key]: e.target.value }));
-
-  const nodeOptions = [
-    { value: "", label: "选择节点" },
-    ...(nodes.data?.items ?? []).map((n) => ({ value: n.node_id, label: n.name ?? n.node_id })),
-  ];
-  const domainOptions = [
-    { value: "", label: "选择领域" },
-    ...(domainDict.data?.items ?? []).map((i) => ({ value: i.item_code, label: i.item_label })),
-  ];
-  const classOptions = [
-    ...(classDict.data?.items ?? []).map((i) => ({ value: i.item_code, label: i.item_label })),
-    ...(classDict.data?.items?.length ? [] : [
-      { value: "public", label: "公开" },
-      { value: "internal", label: "内部" },
-      { value: "high_value", label: "高值" },
-    ]),
-  ];
-
-  const submit = () => {
-    if (!form.node_id) return toast.error("请选择节点");
-    if (!form.domain) return toast.error("请选择领域");
-    if (!/^sha256:[0-9a-f]{64}$/.test(form.fingerprint.trim())) {
-      return toast.error("指纹需为 sha256: 加 64 位小写十六进制");
-    }
-    mutation.mutate(
-      {
-        node_id: form.node_id,
-        domain: form.domain,
-        title: form.title.trim() || null,
-        template_ref: form.template_ref.trim() || null,
-        data_class: form.data_class as "public" | "internal" | "high_value",
-        fingerprint: form.fingerprint.trim(),
-        license: form.license.trim() || null,
-        record_count: form.record_count.trim() ? Number(form.record_count) : null,
-        change_note: form.change_note.trim() || null,
-      },
-      {
-        onSuccess: () => {
-          toast.success("数据集已注册，标识已签发");
-          onClose();
-        },
-        onError: (error) => toast.error(error instanceof Error ? error.message : "注册失败"),
-      },
-    );
-  };
-
-  return (
-    <div className="dialog">
-      <div className="dialog-overlay" onClick={onClose} />
-      <div className="dialog-content sm:max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="dlg-register-title">
-        <div className="dialog-header">
-          <div className="dialog-title" id="dlg-register-title">
-            注册数据集
-          </div>
-          <div className="dialog-description">
-            标识由系统按 urn:mat:ds:&lt;节点&gt;:&lt;领域&gt;:&lt;序号&gt; 签发；指纹重复会被拒绝。
-          </div>
-        </div>
-        <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">节点</div>
-              <Select
-                ariaLabel="节点"
-                value={form.node_id}
-                onChange={(v) => setForm((prev) => ({ ...prev, node_id: v }))}
-                options={nodeOptions}
-                width="w-full"
-                placeholder="选择节点"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">领域</div>
-              <Select
-                ariaLabel="领域"
-                value={form.domain}
-                onChange={(v) => setForm((prev) => ({ ...prev, domain: v }))}
-                options={domainOptions}
-                width="w-full"
-                placeholder="选择领域"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <div className="label text-[13px]">名称</div>
-            <input className="input" placeholder="数据集名称" value={form.title} onChange={set("title")} />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">模板标识（课题 2）</div>
-              <input
-                className="input mono"
-                placeholder="mat.steel.tpl.mechanical@1.2.0"
-                value={form.template_ref}
-                onChange={set("template_ref")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">数据分级</div>
-              <Select
-                ariaLabel="数据分级"
-                value={form.data_class}
-                onChange={(v) => setForm((prev) => ({ ...prev, data_class: v }))}
-                options={classOptions}
-                width="w-full"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <div className="label text-[13px]">数据指纹</div>
-            <input
-              className="input mono"
-              placeholder="sha256:…"
-              value={form.fingerprint}
-              onChange={set("fingerprint")}
-            />
-            <div className="text-[11px] text-muted-foreground">
-              高值数据只登记指纹与元数据，不接收明细文件；指纹须为 sha256: 加 64 位十六进制。
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">记录数</div>
-              <input
-                className="input tabular-nums"
-                inputMode="numeric"
-                placeholder="可选"
-                value={form.record_count}
-                onChange={set("record_count")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">许可</div>
-              <input
-                className="input"
-                placeholder="如 CC BY 4.0 / 内部授权 / 受限"
-                value={form.license}
-                onChange={set("license")}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <div className="label text-[13px]">变更说明</div>
-            <textarea
-              className="textarea h-16 w-full text-[13px]"
-              placeholder="来源、采集批次或处理说明"
-              value={form.change_note}
-              onChange={set("change_note")}
-            />
-          </div>
-        </div>
-        <div className="dialog-footer">
-          <button type="button" className="btn btn-outline" onClick={onClose}>
-            取消
-          </button>
-          <button type="button" className="btn btn-primary" disabled={mutation.isPending} onClick={submit}>
-            {mutation.isPending ? "注册中…" : "确定"}
-          </button>
-        </div>
-      </div>
+      {registerOpen && <DatasetRegisterWizard onClose={() => setRegisterOpen(false)} />}
     </div>
   );
 }

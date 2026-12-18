@@ -46,6 +46,8 @@ class TaskReportIn(BaseModel):
     failure_taxonomy: list[str] = Field(default_factory=list)
     result_uri: str | None = None
     result_fingerprint: str | None = None
+    actual_image_ref: str | None = Field(default=None, max_length=300)
+    actual_env_fingerprint: str | None = Field(default=None, max_length=200)
     failure_reason: str | None = None
 
 

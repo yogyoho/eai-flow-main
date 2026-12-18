@@ -12,7 +12,19 @@ FINGERPRINT_PATTERN = r"^sha256:[0-9a-f]{64}$"
 
 Fingerprint = Annotated[str, StringConstraints(pattern=FINGERPRINT_PATTERN)]
 
-EVENT_TYPES = ("collect", "parse", "transform", "annotate", "evaluate", "authorize", "publish")
+EVENT_TYPES = (
+    "collect",
+    "extract",
+    "clean",
+    "crop",
+    "denoise",
+    "parse",
+    "transform",
+    "annotate",
+    "evaluate",
+    "authorize",
+    "publish",
+)
 EVENT_SOURCES = ("pipeline", "agent", "manual")
 DATA_CLASSES = ("public", "internal", "high_value")
 DATASET_STATUSES = ("active", "frozen", "retired")
@@ -29,15 +41,23 @@ class DatasetRegisterIn(BaseModel):
     domain: str = Field(min_length=1)
     title: str | None = None
     template_ref: str | None = None
+    mapping_ref: str | None = None
     data_class: Literal["public", "internal", "high_value"] = "internal"
     license: str | None = None
     fingerprint: Fingerprint
+    hash_algo: Literal["sha256", "sha3_256", "sm3"] | None = None
     record_count: int | None = Field(default=None, ge=0)
     size_bytes: int | None = Field(default=None, ge=0)
     snapshot_uri: str | None = None
     change_note: str | None = None
     external_ref: str | None = None
     source_system: str | None = None
+    source_subject: str | None = None
+    sample_object: str | None = None
+    instrument_software: str | None = None
+    generation_conditions: str | None = None
+    raw_record_ref: str | None = None
+    processing_version: str | None = None
 
 
 class DatasetVersionIn(BaseModel):
@@ -46,6 +66,12 @@ class DatasetVersionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     fingerprint: str = Fingerprint
+    hash_algo: Literal["sha256", "sha3_256", "sm3"] | None = None
+    parent_version_no: int | None = Field(default=None, ge=1)
+    change_summary: str | None = Field(default=None, min_length=10)
+    change_type: Literal["append", "correct", "reprocess", "retract"] | None = None
+    dispute_id: str | None = None
+    proof_id: str | None = None
     record_count: int | None = Field(default=None, ge=0)
     size_bytes: int | None = Field(default=None, ge=0)
     snapshot_uri: str | None = None
@@ -59,7 +85,20 @@ class LineageEventIn(BaseModel):
 
     edge_id: str = Field(min_length=1)
     dataset_id: str = Field(min_length=1)
-    event_type: Literal["collect", "parse", "transform", "annotate", "evaluate", "authorize", "publish"]
+    event_type: Literal[
+        "collect",
+        "extract",
+        "clean",
+        "crop",
+        "denoise",
+        "parse",
+        "transform",
+        "annotate",
+        "evaluate",
+        "authorize",
+        "publish",
+    ]
+    sub_type: str | None = None
     from_ref: str = Field(min_length=1)
     to_ref: str = Field(min_length=1)
     operator: str = Field(min_length=1)

@@ -1,5 +1,7 @@
-"""AIU-02 结构化率：口径、证据优先级与算子接线（详细设计 §7.6）。
+"""结构化率：口径、证据优先级与算子接线（详细设计 §7.6）。
 
+结构化率是旧字典（2026.11.1～2026.12.2）的 AIU 卡片算子（aiu-structure-rate），
+2026.12.3 收敛后不再有对应卡，实现保留供历史复算；分发按 operator_id。
 结构化率的分母只取非结构化来源（text/image/mixed）；tabular 本就是结构化数据。
 证据先看快照 `metadata.structured_records`，未声明时用同指纹的表格快照推导。
 判不了就 N/A：没有非结构化来源、或没有任何解析/映射产物时不给 0/1 分。
@@ -199,7 +201,7 @@ def _insert_snapshot(
     return snapshot_id
 
 
-def _run_operator(dataset_id: str, fingerprint: str, indicator: str):
+def _run_operator(dataset_id: str, fingerprint: str, indicator: str, operator_id: str):
     from app.db.engine import new_session
     from app.modules.engine import operators
 
@@ -211,9 +213,8 @@ def _run_operator(dataset_id: str, fingerprint: str, indicator: str):
                 "dict_ver": "test",
                 "dataset": {},
             }
-            return await operators.run_operator(
-                session, ctx, SimpleNamespace(indicator_id=indicator, version="1.0.0"), {}
-            )
+            card = SimpleNamespace(indicator_id=indicator, version="1.0.0", operator_id=operator_id)
+            return await operators.run_operator(session, ctx, card, {})
 
     return asyncio.run(_run())
 
@@ -228,7 +229,7 @@ def test_operator_aiu02_scores_declared_snapshot(client):
         metadata={"structured_records": 8},
     )
 
-    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-02")
+    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-02", "aiu-structure-rate")
 
     assert result.score == pytest.approx(0.8)
     assert result.na_flag is False
@@ -239,7 +240,7 @@ def test_operator_aiu02_without_unstructured_source_is_not_evaluable(client):
     ds = _dataset(client)
     _upload(client, ds["dataset_id"], "tabular", [{"strength": 900.0 + i} for i in range(5)])
 
-    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-02")
+    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-02", "aiu-structure-rate")
 
     assert result.score is None
     assert result.na_flag is True
@@ -263,7 +264,7 @@ def test_operator_aiu02_ignores_snapshots_of_other_fingerprints(client):
         {"structured_records": 0},
     )
 
-    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-02")
+    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-02", "aiu-structure-rate")
 
     assert result.score == pytest.approx(0.9)
     assert result.raw_value["detail"]["total_records"] == 10
@@ -286,7 +287,7 @@ def test_operator_aiu06_accepts_normalized_summary_keys(client):
         },
     )
 
-    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-06")
+    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-06", "aiu-modality-alignment")
 
     assert result.score == pytest.approx(0.72)
     assert result.raw_value["pair_rate"] == pytest.approx(0.9)
@@ -294,7 +295,7 @@ def test_operator_aiu06_accepts_normalized_summary_keys(client):
 
 
 def test_operator_aiu01_reads_wrapped_summary(client):
-    """模板校验产物经归一化落 {"summary": {...}}，AIU-01 仍能取到通过率。"""
+    """模板校验产物经归一化落 {"summary": {...}}，模板符合度算子仍能取到通过率。"""
     ds = _dataset(client)
     _post(
         client,
@@ -310,7 +311,7 @@ def test_operator_aiu01_reads_wrapped_summary(client):
         },
     )
 
-    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-01")
+    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-01", "aiu-template-conformance")
 
     assert result.score == pytest.approx(0.95)
     assert result.na_flag is False
@@ -333,7 +334,7 @@ def test_operator_aiu01_zero_pass_rate_is_scored_not_na(client):
         },
     )
 
-    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-01")
+    result = _run_operator(ds["dataset_id"], ds["current_fingerprint"], "AIU-01", "aiu-template-conformance")
 
     assert result.score == pytest.approx(0.0)
     assert result.na_flag is False

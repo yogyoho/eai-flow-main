@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-Dim = Literal["TRU", "GEN", "REL", "REP", "AIU"]
+Dim = Literal["TRU", "GEN", "REL", "REP", "AIU", "DOC"]
 # ck_card_audit 只允许 none/sampled/mandatory；DDL 的 DEFAULT 'standard' 不在其 CHECK 内
 # （模型/迁移任务需修正），接口侧仅开放合法值。
 AuditLevel = Literal["none", "sampled", "mandatory"]
@@ -39,6 +39,10 @@ class IndicatorCardIn(BaseModel):
     default_weight: Decimal = Field(default=Decimal("0.1000"), gt=0, le=1)
     base_indicator_id: str | None = None
     base_version: str | None = None
+    is_key: bool = False
+    evaluation_level: Literal["record", "dataset"] = "dataset"
+    sampling_mode: Literal["full", "sample"] = "full"
+    applicability: dict[str, Any] | None = None
     audit_level: AuditLevel = "none"  # DDL 的 'standard' 不在 ck_card_audit 域内，接口不开放
 
 
