@@ -25,23 +25,24 @@ authenticity = na   守卫口径：integrity 非 pass 时强制 na
 - 修复潜伏 bug：报告详情的 G1..G5 状态推导对 dict 型命中项 `set()` 会 500
   （命中项现在是 `{"gate": "G1", ...}` 形态，dict 与历史裸字符串都认）。
 
-## 2. SM2 接入方案（③b-1，待批准）
+## 2. SM2 接入方案（③b-1，**已落地** 2026-12-18）
 
-**现状**：`signing.py` 仅 Ed25519（`cryptography` 库不支持 SM2）；`mev_proof_chain`
-与锚定模型的 `signature_alg` 字段已声明 `Ed25519 / SM2` 双算法。
+**现状**：`signing.py` 支持 Ed25519 / SM2 双算法（gmssl 3.2.2，纯 Python，已入依赖锁定）。
 
-**方案**：
+**方案**（已按此落地）：
 
-1. **依赖**：`uv add gmssl`（纯 Python SM2 实现，阿里镜像可得；锁定版本）。
-   决策点：若要求国密硬件/密码机，则改接平台统一密码服务——需平台侧确认。
-2. **密钥**：`MATEVAL_SIGNING_ALG`（缺省 `ed25519`，可配 `sm2`）+
-   `MATEVAL_SIGNING_SM2_KEY`（SM2 私钥 hex，128 位 = 32 字节 d + 64 位公钥或纯 d）；
-   公钥侧 `MATEVAL_CREDENTIAL_SM2_PUBKEY`（04||X||Y hex）供凭证验签。
-3. **代码**：`signing.py` 扩展 `sign(message) -> (alg, hex)`：按配置选算法；
-   `verify_signature` 按 `signature_alg` 分派（`sm2` 用 gmssl 验签，未知算法仍返回
-   None）；锚定/凭证验签调用点不变。
-4. **测试**：SM2 签名/验签往返（含篡改失败）、双算法并存（Ed25519 历史锚定仍可验）、
-   锚定落库 `signature_alg="sm2"`。
+1. **依赖**：`gmssl==3.2.2`（纯 Python SM2；连带 pycryptodomex）。
+2. **配置**：`MATEVAL_SIGNING_ALG`（缺省 `ed25519`，可配 `sm2`）+
+   `MATEVAL_SIGNING_SM2_PRIVATE_KEY`（64 hex d）+ `MATEVAL_SIGNING_SM2_PUBLIC_KEY`
+   （128 hex x||y）；凭证验签公钥 `MATEVAL_CREDENTIAL_SM2_PUBKEY`（Ed25519 优先、
+   不中再试 SM2 的过渡期双算法口径）。
+3. **代码**：`signing.py` `sign()` 按配置分派（`("sm2", r||s 128 hex)`）；
+   `verify_signature` 按 `signature_alg` 分派（未知算法仍返回 None）；
+   锚定/凭证验签调用点零改动。
+4. **测试**：`tests/test_signing_sm2.py` 9 例——SM2 签名/验签往返、篡改失败、
+   非法签名不崩、未知算法返回 None、Ed25519 缺省不变（无密钥不伪造）、
+   SM2 配置在位时历史 Ed25519 锚定仍按其 alg 验签（跨算法验不过=False）、
+   凭证 SM2 公钥验签与无密钥 unknown。
 
 ## 3. TSA 接入方案（③b-2，待批准）
 

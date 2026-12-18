@@ -99,6 +99,11 @@ class Settings(BaseSettings):
     ocr_base_url: str = Field(default="http://eai-flow-ocr:8010", validation_alias="OCR_BASE_URL")
     signing_key_file: str = Field(default="", validation_alias="MATEVAL_SIGNING_KEY_FILE")
     credential_pubkey_file: str = Field(default="", validation_alias="MATEVAL_CREDENTIAL_PUBKEY_FILE")
+    # 国密双算法（§7.1）：alg 缺省 ed25519；选 sm2 时用 hex 私钥/公钥（gmssl，纯 Python）
+    signing_alg: str = Field(default="ed25519", validation_alias="MATEVAL_SIGNING_ALG")
+    signing_sm2_private_key: str = Field(default="", validation_alias="MATEVAL_SIGNING_SM2_PRIVATE_KEY")
+    signing_sm2_public_key: str = Field(default="", validation_alias="MATEVAL_SIGNING_SM2_PUBLIC_KEY")
+    credential_sm2_pubkey: str = Field(default="", validation_alias="MATEVAL_CREDENTIAL_SM2_PUBKEY")
 
     # ── 二期：外部锚定（§5.2） ──
     external_anchor_mode: str = Field(default="none", validation_alias="MATEVAL_EXTERNAL_ANCHOR_MODE")

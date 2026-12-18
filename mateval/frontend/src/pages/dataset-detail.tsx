@@ -1134,6 +1134,7 @@ function SnapshotDialog({
   const [modality, setModality] = useState<SnapshotModality>("tabular");
   const [records, setRecords] = useState("");
   const [schema, setSchema] = useState("");
+  const [declaredRatio, setDeclaredRatio] = useState("");
 
   const parseJsonArray = (raw: string, label: string): unknown[] | null | undefined => {
     if (!raw.trim()) return label === "列定义" ? null : undefined;
@@ -1158,12 +1159,23 @@ function SnapshotDialog({
     }
     const parsedSchema = parseJsonArray(schema, "列定义");
     if (parsedSchema === undefined) return;
+    // 申报合成占比（GEN-02 对账面，GEN-02@1.1.0 起参与公式）：可空；填了须为 0~1 数值。
+    let declared: number | undefined;
+    if (declaredRatio.trim()) {
+      const value = Number(declaredRatio.trim());
+      if (!Number.isFinite(value) || value < 0 || value > 1) {
+        toast.error("申报合成占比须为 0~1 之间的数值");
+        return;
+      }
+      declared = value;
+    }
     create.mutate(
       {
         dataset_id: datasetId,
         modality,
         records: parsedRecords as Array<Record<string, unknown>>,
         schema: parsedSchema as SnapshotField[] | null,
+        metadata: declared === undefined ? undefined : { declared_synthesis_ratio: declared },
       },
       {
         onSuccess: (data) => {
@@ -1233,6 +1245,18 @@ function SnapshotDialog({
               value={schema}
               onChange={(e) => setSchema(e.target.value)}
             />
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">申报合成占比（可选，0~1）</div>
+            <input
+              className="input mono w-[160px]"
+              placeholder="如 0.30"
+              value={declaredRatio}
+              onChange={(e) => setDeclaredRatio(e.target.value)}
+            />
+            <div className="text-[11px] text-muted-foreground">
+              GEN-02「合成占比透明度」的申报面：填写后与鉴定检出占比对账计分；不填走融合分档代理口径。
+            </div>
           </div>
         </div>
         <div className="dialog-footer">
