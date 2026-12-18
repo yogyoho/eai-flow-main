@@ -15,12 +15,37 @@ export default defineConfig({
       { text: "首页", link: "/" },
       { text: "总体设计", link: "/overview/requirements" },
       { text: "操作指南", link: "/guide/" },
+      { text: "角色与权限", link: "/roles/" },
+      { text: "术语解释", link: "/glossary/" },
       { text: "运行口径", link: "/operating/" },
       { text: "参考", link: "/reference/indicators" },
       { text: "设计与交付", link: "/design/" },
       { text: "更新记录", link: "/changelog" },
     ],
     sidebar: {
+      "/roles/": [
+        {
+          text: "角色与权限",
+          items: [
+            { text: "角色操作导航图", link: "/roles/" },
+            { text: "功能矩阵", link: "/roles/matrix" },
+            { text: "38 视图操作索引", link: "/roles/views" },
+            { text: "角色定义与权限口径", link: "/roles/permissions" },
+          ],
+        },
+      ],
+      "/glossary/": [
+        {
+          text: "术语解释",
+          items: [
+            { text: "术语总览", link: "/glossary/" },
+            { text: "评价与打分", link: "/glossary/terms-eval" },
+            { text: "溯源与存证", link: "/glossary/terms-trust" },
+            { text: "鉴定与复现", link: "/glossary/terms-assay" },
+            { text: "数据与运营", link: "/glossary/terms-ops" },
+          ],
+        },
+      ],
       "/overview/": [
         {
           text: "总体设计",

@@ -25,6 +25,14 @@ features:
     details: 我是数据管理员/评价发起人——数据集登记、证据上报、评价发起、报告判读、复核发布，从操作指南开始。
     link: /guide/
     icon: 🧭
+  - title: 👥 角色与权限
+    details: 我是新人，不知道该点哪里——功能矩阵、角色操作导航、38 个视图逐条索引、权限口径。
+    link: /roles/
+    icon: 👥
+  - title: 📖 术语解释
+    details: 指标卡、字典、Merkle 树、三态、N/A、门控这些词到底是什么意思，大白话逐个讲清。
+    link: /glossary/
+    icon: 📖
   - title: ⚙️ 运行口径
     details: 我要弄懂判定为什么是这个数——GEN 检测器、REL 快照扫描、AIU 卡片口径、抽样与 SQLite 并写的细则。
     link: /operating/

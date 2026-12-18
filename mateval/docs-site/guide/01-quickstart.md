@@ -1,75 +1,96 @@
 # 01 快速上手与部署
 
-## 本地开发
+## 这个系统解决什么问题
+
+一批材料数据交到你手里，你要回答四个问题：它是哪儿来的、有没有被改过？里面有没有
+机器编的内容？质量怎么样、能不能用？对某个研发任务它值不值？MatEval 就是把这四件事
+做成一条流水线：登记数据 → 留证据 → 跑评价 → 出报告 → 有人不服走申诉。
+
+## 谁用这个系统
+
+| 你是谁 | 你主要做什么 | 从哪开始 |
+| --- | --- | --- |
+| 数据提供方 | 登记数据集、传证据、填复现要素、发起自己数据的评价 | 数据集页 → 注册 |
+| 评价运营 | 发起评价、看报告、发布、管节点 | 工作台 → 评价任务 |
+| 复核专家 | 系统拿不准的事交给你裁决 | 复核中心 |
+| 规则管理员 | 维护指标卡、条款、抽样方案、权重 | 标准与配置 |
+| 配置审批人 | 审批并发布上述配置 | 标准与配置 → 待审批 |
+| 审计员 | 查审计日志、验哈希链 | 运维 → 审计 |
+
+角色的详细划分见[功能矩阵](/roles/matrix)。
+
+## 打开系统
+
+浏览器访问 `http://<服务器地址>:2026/mateval/`，左侧导航共九组。登录走 EAI 平台
+账号（同一套登录态，不需要单独注册）。
+
+## 本地开发（给开发者）
 
 ```powershell
-# backend
+# 后端
 cd mateval/backend
-uv sync
-uv run pytest tests -q          # 403 例
-uv run ruff check app tests
-alembic upgrade head
+uv sync                        # 装依赖
+uv run pytest tests -q         # 跑测试（403 个）
 uv run uvicorn app.main:app --reload --port 8040
 
-# frontend
+# 前端
 cd mateval/frontend
-pnpm typecheck
-pnpm build
+pnpm install
+pnpm dev                       # 开发预览
+pnpm build                     # 出产物
 
-# sandbox runner（复现执行器）
+# 复现执行器
 cd mateval/sandbox-runner
 uv sync
 uv run pytest -q
-uv run ruff check .
 
-# 文档站（本目录）
+# 文档站（本站）
 cd mateval/docs-site
 pnpm install
-pnpm dev        # 本地预览
-pnpm build      # 产出 .vitepress/dist
+pnpm dev
 ```
 
-## Docker 部署（业务组）
+## Docker 部署
 
 容器编排在 `docker/docker-compose.mateval.yaml`，由 `docker/docker-compose.business.yaml`
-include（`-p eai-ext`）。服务拓扑：
+引入（项目名 `eai-ext`）。
 
-| 服务 | 容器 | 端口 | 角色 |
-| --- | --- | --- | --- |
-| nginx | deer-flow-nginx | 2026 | 单一入口：`/mateval/` 前端、`/api/mateval/*` → 后端 `/api/v1/*`、`/mateval/docs/` 文档站 |
-| mateval-backend | eai-ext-mateval-backend | 127.0.0.1:8040 | FastAPI API + 内嵌流水线驱动 |
-| mateval-worker | eai-ext-mateval-worker | — | outbox / 轮询侧工作（Temporal 关闭时） |
-| mateval-frontend | eai-ext-mateval-frontend | 容器内 3040（不发布宿主端口） | 静态单页应用，base=/mateval/ |
-| mateval-sandbox-runner | eai-ext-mateval-sandbox-runner | — | 复现执行器，**唯一挂 docker socket 的进程** |
-| mateval-docs | eai-ext-mateval-docs | 容器内 3041（不发布宿主端口） | VitePress 文档站（本站） |
-
-部署与升级：
+| 容器 | 干什么 | 端口 |
+| --- | --- | --- |
+| nginx | 总入口（:2026），分发页面和 API | 2026 |
+| eai-ext-mateval-backend | 后端 API + 评价流水线 | 宿主 8040 |
+| eai-ext-mateval-worker | 后台队列工作 | 不对外 |
+| eai-ext-mateval-frontend | 网页界面 | 容器内 3040 |
+| eai-ext-mateval-docs | 本文档站 | 容器内 3041 |
+| eai-ext-mateval-sandbox-runner | 复现计算沙箱 | 不对外 |
+| eai-ext-mateval-migrate | 数据库升级（一次性） | 不对外 |
 
 ```powershell
-# 构建后端/前端/文档站镜像并重启
+# 构建并启动
 docker compose --env-file .env -p eai-ext -f docker/docker-compose.business.yaml build mateval-backend mateval-frontend mateval-docs
 docker compose --env-file .env -p eai-ext -f docker/docker-compose.business.yaml up -d mateval-backend mateval-worker mateval-frontend mateval-docs
 ```
 
-- 启动时 lifespan 先补建缺失表再落种子（幂等）；**DDL 变更走 alembic**（compose 的
-  `mateval-migrate` 一次性服务会先于 backend 执行 `alembic upgrade head`）。
-- 种子内容见 `mateval/backend/app/modules/evalconfig/seed_data.py`：23 张指标卡、
-  23 个算子、字典 2026.12.5、条款台账、抽样方案示例、指标目标（未确认口径）。
-- **改 `docker/nginx/nginx.conf` 的 mateval 路由后必须跑 nginx/compose 契约测试**
-  （`cd backend && python -m pytest tests -q -k "nginx or compose"`），并重启 nginx 容器。
+第一次启动时系统自动建表、写入基础数据（23 张指标卡、字典 2026.12.5、条款台账等）。
+数据库结构变更走 alembic 迁移，compose 里的 migrate 容器会在后端启动前自动执行。
 
-## 关键环境变量
+改了 nginx 路由后必须跑契约测试并重启 nginx：
 
-| 变量 | 作用 |
-| --- | --- |
-| `MATEVAL_JWT_SECRET` | 会话验签密钥，缺省回退 `AUTH_JWT_SECRET`；两者皆缺或短于 32 字节时鉴权层 503（fail-closed） |
-| `MATEVAL_REQUIRE_SIX_ELEMENTS` | 缺省 1：新注册数据集强制六要素，缺一即 422 |
-| `MATEVAL_SIGNING_ALG` | 存证签名算法：`ed25519`（缺省）/ `sm2` |
-| `MATEVAL_SIGNING_SM2_PRIVATE_KEY` / `_PUBLIC_KEY` | SM2 hex 密钥对（64/128 位），配齐并选 `sm2` 即启用国密签名 |
-| `MATEVAL_CREDENTIAL_SM2_PUBKEY` | 凭证验签 SM2 公钥（Ed25519 优先、不中再试 SM2） |
-| `OCR_BASE_URL` | 平台 OCR 服务（缺省 `http://eai-flow-ocr:8010`，仅 PDF） |
-| `MATEVAL_LLM_BASE_URL/_API_KEY/_MODEL` | 平台 LLM 端点（OpenAI 兼容），GEN 文本探针与 DOC P2 抽取共用 |
-| `MATEVAL_REPRO_RUNNER_URL` / `_TOKEN` | 沙箱执行器地址与令牌；与 `PROVISIONER_URL` 二选一 |
-| `MATEVAL_REPRO_RUNNER_IMAGE` | 复算镜像 tag（如 `mateval-repro-python:3.12.7-r1`），预置、不隐式拉取 |
+```powershell
+cd backend
+python -m pytest tests -q -k "nginx or compose"
+docker restart deer-flow-nginx
+```
+
+## 常用环境变量
+
+| 变量 | 干什么 | 缺省 |
+| --- | --- | --- |
+| `MATEVAL_JWT_SECRET` | 登录验签密钥（回退用 `AUTH_JWT_SECRET`） | 无则 503 |
+| `MATEVAL_REQUIRE_SIX_ELEMENTS` | 新数据集是否强制填六要素 | 1（强制） |
+| `MATEVAL_SIGNING_ALG` | 存证签名算法：`ed25519` 或 `sm2` | ed25519 |
+| `OCR_BASE_URL` | PDF 文字识别服务地址 | 容器内 ocr:8010 |
+| `MATEVAL_LLM_BASE_URL` 等 | 大模型接口（文本检测、文档解析用） | 未配则相关功能如实报不可用 |
+| `MATEVAL_REPRO_RUNNER_URL` / `_TOKEN` | 复现沙箱地址与令牌 | 未配则复现不可用 |
 
 完整清单见 `mateval/backend/app/config.py`。
