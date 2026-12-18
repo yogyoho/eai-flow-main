@@ -1,0 +1,92 @@
+import { defineConfig } from "vitepress";
+
+// 部署于 nginx /mateval/docs/ 子路径（独立静态容器 mateval-docs:3041）
+export default defineConfig({
+  lang: "zh-CN",
+  title: "MatEval 文档中心",
+  description: "材料数据可信评价子系统 · 操作指南 · 运行口径 · 指标卡/算子参考 · 设计交付",
+  base: "/mateval/docs/",
+  // 第一期为内容快照：design/ 目录复制自仓库 docs/designs/，个别外链指向仓库路径，
+  // 构建期不做死链门禁；后续内容稳定后再收紧为 false。
+  ignoreDeadLinks: true,
+  themeConfig: {
+    siteTitle: "MatEval 文档中心",
+    nav: [
+      { text: "首页", link: "/" },
+      { text: "操作指南", link: "/guide/" },
+      { text: "运行口径", link: "/operating/" },
+      { text: "参考", link: "/reference/indicators" },
+      { text: "设计与交付", link: "/design/" },
+      { text: "更新记录", link: "/changelog" },
+    ],
+    sidebar: {
+      "/guide/": [
+        {
+          text: "操作指南",
+          items: [
+            { text: "总览", link: "/guide/" },
+            { text: "01 快速上手与部署", link: "/guide/01-quickstart" },
+            { text: "02 数据集与证据上报", link: "/guide/02-datasets" },
+            { text: "03 评价任务与报告", link: "/guide/03-eval-report" },
+            { text: "04 指标卡与字典版本", link: "/guide/04-indicators-dict" },
+            { text: "05 DOC 维度与文档生产端", link: "/guide/05-doc-producer" },
+            { text: "06 抽样与六要素", link: "/guide/06-sampling-six-elements" },
+            { text: "07 复现与沙箱执行器", link: "/guide/07-repro-sandbox" },
+            { text: "08 条款台账", link: "/guide/08-clause-registry" },
+            { text: "09 存证与国密签名", link: "/guide/09-auth-sm2" },
+            { text: "10 前端页面速览", link: "/guide/10-frontend" },
+          ],
+        },
+      ],
+      "/operating/": [
+        {
+          text: "运行口径",
+          items: [
+            { text: "总览", link: "/operating/" },
+            { text: "口径细则（GEN/REL/AIU/抽样/SQLite）", link: "/operating/notes" },
+          ],
+        },
+      ],
+      "/reference/": [
+        {
+          text: "参考",
+          items: [
+            { text: "指标卡目录（23 张）", link: "/reference/indicators" },
+            { text: "算子目录与分发", link: "/reference/operators" },
+            { text: "字典版本沿革", link: "/reference/dict-versions" },
+          ],
+        },
+      ],
+      "/design/": [
+        {
+          text: "设计与交付",
+          items: [{ text: "交付文档索引", link: "/design/" }],
+        },
+      ],
+      "/": [
+        {
+          text: "总览",
+          items: [
+            { text: "首页", link: "/" },
+            { text: "更新记录", link: "/changelog" },
+          ],
+        },
+      ],
+    },
+    search: {
+      // 本地全文搜索——内网/离线环境可用，无外部服务依赖
+      provider: "local",
+      options: {
+        translations: {
+          button: { buttonText: "搜索文档", buttonAriaLabel: "搜索文档" },
+          modal: {
+            noResultsText: "未找到结果",
+            resetButtonTitle: "清除查询",
+            footer: { selectText: "选择", navigateText: "切换", closeText: "关闭" },
+          },
+        },
+      },
+    },
+    outline: [2, 3],
+  },
+});

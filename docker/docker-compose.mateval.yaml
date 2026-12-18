@@ -264,6 +264,25 @@ services:
       retries: 6
       start_period: 20s
 
+  mateval-docs:
+    # VitePress 文档中心（ontostudio/docs-site 同款模式）：主 nginx /mateval/docs/
+    # 前缀透传（不改写 URI），容器内 nginx:3041，产物 base=/mateval/docs/。
+    build:
+      context: ../mateval/docs-site
+      dockerfile: Dockerfile
+    image: eai-flow-mateval-docs:local
+    container_name: eai-ext-mateval-docs
+    networks:
+      - eai-flow-net
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3041/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
 volumes:
   mateval-data:
 

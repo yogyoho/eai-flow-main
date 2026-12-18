@@ -4,7 +4,8 @@
 SQLAlchemy async + Alembic 后端（`backend/`），静态单页前端（`frontend/`，
 由前端任务提供）。公共入口为 nginx `/mateval`，API 前缀 `/api/mateval`
 （nginx 改写为后端 `/api/v1/*`）。覆盖范围：认证与网关委托、数据集溯源、
-可信度评价、评价报告。篇幅预算迁出的主题细节见
+可信度评价、评价报告。在线文档站 `docs-site/`（VitePress，`/mateval/docs/`，
+与 ontostudio/docs-site 同款部署）。篇幅预算迁出的主题细节见
 [docs/operating-notes.md](docs/operating-notes.md)。
 
 ## Commands
@@ -31,6 +32,12 @@ uv run ruff check .
 
 # infra（仓库 backend 测试里的 nginx/compose 契约用例）
 cd backend && python -m pytest tests -q -k "nginx or compose"
+
+# docs-site（VitePress 文档中心，/mateval/docs/）
+cd mateval/docs-site
+pnpm install
+pnpm build
+cd ../backend; uv run python ../docs-site/scripts/gen_indicators.py  # 种子变更后重生成指标卡参考页
 ```
 
 ## Boundaries
