@@ -61,6 +61,32 @@ TEMPLATE_REQUIRED: dict[str, tuple[str, ...]] = {
         "qe_conv_thr",
         "qe_command",
     ),
+    "md@1.0": (
+        "md_ensemble",
+        "md_temperature",
+        "md_pressure",
+        "md_timestep",
+        "md_total_steps",
+        "md_force_field",
+        "md_equilibration_steps",
+        "md_command",
+    ),
+    "dft@1.0": (
+        "dft_basis_set",
+        "dft_functional",
+        "dft_convergence",
+        "dft_kpoint_mesh",
+        "dft_software",
+        "dft_command",
+    ),
+    "calphad@1.0": (
+        "calphad_database",
+        "calphad_phase_list",
+        "calphad_temperature_range",
+        "calphad_step_size",
+        "calphad_software",
+        "calphad_command",
+    ),
 }
 CRITICAL_TEMPLATE_KEYS = {"vasp_command", "qe_command"}
 # 快照头元数据（与原型 P-16「通用八要素 + 元数据 = 16 项」同口径）：

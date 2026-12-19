@@ -583,6 +583,220 @@ RULEPACK_SUPERALLOY: dict[str, Any] = {
     },
 }
 
+RULEPACK_ALUMINUM: dict[str, Any] = {
+    "profile_type": "rule_set",
+    "profile_id": "mat.rulepack.aluminum",
+    "version": "1.0.0",
+    "domain": "aluminum",
+    "scenario": None,
+    "change_note": "铝合金领域规则包（成分约束 + 力学性能区间 + 关键字段）",
+    "payload": {
+        "rules": [
+            {
+                "id": "R-AL-COMP-01",
+                "severity": "error",
+                "kind": "range",
+                "field": "composition.total",
+                "condition": {"op": "between", "min": 99.0, "max": 101.0, "unit": "wt%"},
+            },
+            {
+                "id": "R-AL-COMP-02",
+                "severity": "error",
+                "kind": "range",
+                "field": "composition.Si",
+                "condition": {"op": "between", "min": 0.0, "max": 14.0, "unit": "wt%"},
+            },
+            {
+                "id": "R-AL-COMP-03",
+                "severity": "error",
+                "kind": "range",
+                "field": "composition.Cu",
+                "condition": {"op": "between", "min": 0.0, "max": 7.0, "unit": "wt%"},
+            },
+            {
+                "id": "R-AL-MECH-01",
+                "severity": "warning",
+                "kind": "range",
+                "field": "tensile_strength",
+                "condition": {"op": "between", "min": 50.0, "max": 800.0, "unit": "MPa"},
+            },
+            {
+                "id": "R-AL-MECH-02",
+                "severity": "warning",
+                "kind": "range",
+                "field": "elongation",
+                "condition": {"op": "between", "min": 0.5, "max": 50.0, "unit": "%"},
+            },
+            {
+                "id": "R-AL-REQ-01",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "alloy_designation",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-AL-REQ-02",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "heat_treatment",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-AL-DENS-01",
+                "severity": "warning",
+                "kind": "range",
+                "field": "density",
+                "condition": {"op": "between", "min": 2.5, "max": 3.2, "unit": "g/cm³"},
+            },
+        ]
+    },
+}
+
+RULEPACK_TITANIUM: dict[str, Any] = {
+    "profile_type": "rule_set",
+    "profile_id": "mat.rulepack.titanium",
+    "version": "1.0.0",
+    "domain": "titanium",
+    "scenario": None,
+    "change_note": "钛合金领域规则包（成分约束 + 力学性能区间 + 关键字段）",
+    "payload": {
+        "rules": [
+            {
+                "id": "R-TI-COMP-01",
+                "severity": "error",
+                "kind": "range",
+                "field": "composition.total",
+                "condition": {"op": "between", "min": 99.0, "max": 101.0, "unit": "wt%"},
+            },
+            {
+                "id": "R-TI-COMP-02",
+                "severity": "error",
+                "kind": "range",
+                "field": "composition.Al",
+                "condition": {"op": "between", "min": 0.0, "max": 9.0, "unit": "wt%"},
+            },
+            {
+                "id": "R-TI-COMP-03",
+                "severity": "error",
+                "kind": "range",
+                "field": "composition.V",
+                "condition": {"op": "between", "min": 0.0, "max": 16.0, "unit": "wt%"},
+            },
+            {
+                "id": "R-TI-COMP-04",
+                "severity": "warning",
+                "kind": "range",
+                "field": "composition.O",
+                "condition": {"op": "between", "min": 0.0, "max": 0.40, "unit": "wt%"},
+            },
+            {
+                "id": "R-TI-MECH-01",
+                "severity": "warning",
+                "kind": "range",
+                "field": "tensile_strength",
+                "condition": {"op": "between", "min": 300.0, "max": 1600.0, "unit": "MPa"},
+            },
+            {
+                "id": "R-TI-MECH-02",
+                "severity": "warning",
+                "kind": "range",
+                "field": "yield_strength",
+                "condition": {"op": "between", "min": 200.0, "max": 1500.0, "unit": "MPa"},
+            },
+            {
+                "id": "R-TI-REQ-01",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "alloy_designation",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-TI-REQ-02",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "microstructure",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-TI-DENS-01",
+                "severity": "warning",
+                "kind": "range",
+                "field": "density",
+                "condition": {"op": "between", "min": 3.8, "max": 5.2, "unit": "g/cm³"},
+            },
+        ]
+    },
+}
+
+RULEPACK_COMPOSITE: dict[str, Any] = {
+    "profile_type": "rule_set",
+    "profile_id": "mat.rulepack.composite",
+    "version": "1.0.0",
+    "domain": "composite",
+    "scenario": None,
+    "change_note": "纤维复合材料领域规则包（铺层参数 + 力学区间 + 关键字段）",
+    "payload": {
+        "rules": [
+            {
+                "id": "R-CF-FIB-01",
+                "severity": "error",
+                "kind": "range",
+                "field": "fiber_volume_fraction",
+                "condition": {"op": "between", "min": 20.0, "max": 80.0, "unit": "%"},
+            },
+            {
+                "id": "R-CF-FIB-02",
+                "severity": "error",
+                "kind": "range",
+                "field": "void_content",
+                "condition": {"op": "between", "min": 0.0, "max": 5.0, "unit": "%"},
+            },
+            {
+                "id": "R-CF-MECH-01",
+                "severity": "warning",
+                "kind": "range",
+                "field": "tensile_strength",
+                "condition": {"op": "between", "min": 100.0, "max": 6000.0, "unit": "MPa"},
+            },
+            {
+                "id": "R-CF-MECH-02",
+                "severity": "warning",
+                "kind": "range",
+                "field": "interlaminar_shear_strength",
+                "condition": {"op": "between", "min": 20.0, "max": 200.0, "unit": "MPa"},
+            },
+            {
+                "id": "R-CF-REQ-01",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "fiber_type",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-CF-REQ-02",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "matrix_type",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-CF-REQ-03",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "layup_sequence",
+                "condition": {"op": "required"},
+            },
+            {
+                "id": "R-CF-REQ-04",
+                "severity": "error",
+                "kind": "constraint",
+                "field": "curing_process",
+                "condition": {"op": "required"},
+            },
+        ]
+    },
+}
+
 VALUE_WEIGHT_TRAINING: dict[str, Any] = {
     "profile_type": "value_weight",
     "profile_id": "mev.value_weight.training",
@@ -630,8 +844,56 @@ CONFIG_PROFILES: list[dict[str, Any]] = [
     GATE_GENERAL,
     TOLERANCE_MECH,
     RULEPACK_SUPERALLOY,
+    RULEPACK_ALUMINUM,
+    RULEPACK_TITANIUM,
+    RULEPACK_COMPOSITE,
     VALUE_WEIGHT_TRAINING,
     DETECTOR_GENERAL,
+]
+
+# ── P0-1 参考值库种子（常用牌号力学性能，来源标注 GB/AMS/HB 标准）────────
+# 每条：(domain, material_system, property, value, uncertainty, unit, template_field, source_ref)
+REFERENCE_VALUES: list[tuple[str, str, str, float, float, str, str, str]] = [
+    # 铝合金
+    ("aluminum", "6061-T6", "tensile_strength", 310.0, 12.0, "MPa", "tensile_strength", "GB/T 3191-2020"),
+    ("aluminum", "6061-T6", "yield_strength", 276.0, 10.0, "MPa", "yield_strength", "GB/T 3191-2020"),
+    ("aluminum", "6061-T6", "elongation", 12.0, 1.5, "%", "elongation", "GB/T 3191-2020"),
+    ("aluminum", "7075-T6", "tensile_strength", 572.0, 20.0, "MPa", "tensile_strength", "AMS 4045"),
+    ("aluminum", "7075-T6", "yield_strength", 503.0, 18.0, "MPa", "yield_strength", "AMS 4045"),
+    ("aluminum", "7075-T6", "elongation", 11.0, 1.0, "%", "elongation", "AMS 4045"),
+    ("aluminum", "2024-T4", "tensile_strength", 469.0, 15.0, "MPa", "tensile_strength", "AMS 4037"),
+    ("aluminum", "2024-T4", "yield_strength", 324.0, 12.0, "MPa", "yield_strength", "AMS 4037"),
+    # 钛合金
+    ("titanium", "TC4", "tensile_strength", 950.0, 30.0, "MPa", "tensile_strength", "GB/T 3621-2022"),
+    ("titanium", "TC4", "yield_strength", 880.0, 25.0, "MPa", "yield_strength", "GB/T 3621-2022"),
+    ("titanium", "TC4", "elongation", 14.0, 1.5, "%", "elongation", "GB/T 3621-2022"),
+    ("titanium", "TC11", "tensile_strength", 1030.0, 35.0, "MPa", "tensile_strength", "GJB 2218A"),
+    ("titanium", "TC11", "yield_strength", 930.0, 30.0, "MPa", "yield_strength", "GJB 2218A"),
+    ("titanium", "TA15", "tensile_strength", 930.0, 30.0, "MPa", "tensile_strength", "GB/T 3621-2022"),
+    # 高温合金（补充）
+    ("superalloy", "GH4169", "tensile_strength", 1270.0, 40.0, "MPa", "tensile_strength", "GB/T 14993-2014"),
+    ("superalloy", "GH4169", "yield_strength", 1030.0, 35.0, "MPa", "yield_strength", "GB/T 14993-2014"),
+    ("superalloy", "GH4169", "elongation", 12.0, 1.0, "%", "elongation", "GB/T 14993-2014"),
+    ("superalloy", "GH3536", "tensile_strength", 795.0, 25.0, "MPa", "tensile_strength", "GB/T 14992-2005"),
+    ("superalloy", "GH3536", "yield_strength", 350.0, 15.0, "MPa", "yield_strength", "GB/T 14992-2005"),
+    # 钢铁（补充）
+    ("steel", "Q690D", "tensile_strength", 770.0, 25.0, "MPa", "tensile_strength", "GB/T 1591-2018"),
+    ("steel", "Q690D", "yield_strength", 690.0, 20.0, "MPa", "yield_strength", "GB/T 1591-2018"),
+    ("steel", "Q550D", "tensile_strength", 650.0, 20.0, "MPa", "tensile_strength", "GB/T 1591-2018"),
+    ("steel", "Q550D", "yield_strength", 550.0, 18.0, "MPa", "yield_strength", "GB/T 1591-2018"),
+    # 纤维复合材料
+    ("composite", "T300/epoxy", "tensile_strength", 1800.0, 60.0, "MPa", "tensile_strength", "HB 7404-1996"),
+    ("composite", "T700/epoxy", "tensile_strength", 2500.0, 80.0, "MPa", "tensile_strength", "HB 7404-1996"),
+    (
+        "composite",
+        "T300/epoxy",
+        "interlaminar_shear_strength",
+        80.0,
+        5.0,
+        "MPa",
+        "interlaminar_shear_strength",
+        "HB 7404-1996",
+    ),
 ]
 
 DICT_VERSION = "2026.12.5"

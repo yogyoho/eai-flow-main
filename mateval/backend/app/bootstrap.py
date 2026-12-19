@@ -28,6 +28,7 @@ from app.modules.evalconfig.seed_data import (
     DICT_NOTE,
     DICT_VERSION,
     OPERATORS,
+    REFERENCE_VALUES,
     SYSTEM_USER_ID,
     dict_cards,
     indicator_cards,
@@ -354,6 +355,43 @@ async def _seed_metric_targets(session: AsyncSession) -> int:
     return inserted
 
 
+async def _seed_reference_values(session: AsyncSession) -> int:
+    """P0-1 参考值库种子：常用牌号力学性能（幂等：同 domain+system+property+source 跳过）。"""
+    from app.models.rel import MevReferenceValue
+
+    inserted = 0
+    for domain, system, prop, value, uncertainty, unit, field, source in REFERENCE_VALUES:
+        exists = (
+            await session.execute(
+                select(MevReferenceValue).where(
+                    MevReferenceValue.domain == domain,
+                    MevReferenceValue.material_system == system,
+                    MevReferenceValue.property == prop,
+                    MevReferenceValue.source_ref == source,
+                )
+            )
+        ).scalar_one_or_none()
+        if exists is not None:
+            continue
+        session.add(
+            MevReferenceValue(
+                domain=domain,
+                material_system=system,
+                property=prop,
+                value=value,
+                uncertainty=uncertainty,
+                unit=unit,
+                conditions={},
+                template_field=field,
+                source_type="standard",
+                source_ref=source,
+                created_by=SYSTEM_UUID,
+            )
+        )
+        inserted += 1
+    return inserted
+
+
 async def seed_if_empty() -> dict[str, int]:
     """按依赖顺序落种子（算子 → 指标卡 → 配置集 → 字典 → 条款台账），返回各类新增计数。"""
     from app.db.engine import new_session
@@ -369,6 +407,7 @@ async def seed_if_empty() -> dict[str, int]:
         summary["clauses"] = await _seed_clauses(session)
         summary["sampling_plans"] = await _seed_sampling_plans(session)
         summary["metric_targets"] = await _seed_metric_targets(session)
+        summary["reference_values"] = await _seed_reference_values(session)
         await session.commit()
     logger.info("种子数据落库完成：%s", summary)
     return summary
