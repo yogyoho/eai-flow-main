@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Blocks,
   BookBookmark,
+  BookOpen,
   Box,
   ChartColumn,
   ClipboardCheck,
@@ -34,6 +35,7 @@ import {
   Scale,
   ScrollText,
   Server,
+  Settings,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -124,8 +126,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "指标卡", path: "/config/indicators", icon: BookBookmark, design: "p-18-indicator-cards.html", permission: "mateval:read" },
       { label: "条款映射", path: "/config/clauses", icon: Scale, design: "p-19-clause-registry.html", permission: "mateval:read" },
+      { label: "参考值库", path: "/config/reference-values", icon: FlaskConical, design: "", permission: "mateval:read" },
+      { label: "配置集(规则包/权重)", path: "/config/profiles", icon: Settings, design: "", permission: "mateval:read" },
       { label: "抽样方案", path: "/config/sampling-plans", icon: Target, design: "p-20-sampling-plan.html", permission: "mateval:read" },
       { label: "插件管理", path: "/config/plugins", icon: Blocks, design: "p-21-plugin-management.html", permission: "mateval:read" },
+      { label: "数据字典", path: "/config/dict-items", icon: BookOpen, design: "", permission: "mateval:read" },
     ],
   },
   {
