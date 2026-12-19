@@ -282,6 +282,12 @@ def test_e2e_register_evaluate_publish(client, h):
         assert pub.status_code == 200, pub.text[:300]
         assert pub.json()["data"]["status"] == "published"
 
+    # 9b) 打印视图（导出 PDF 的入口）：doc_score/整改计划列表拼接曾漏 join 导致 500
+    printed = client.get(f"/api/v1/eval/reports/{report['report_id']}/print", headers=h)
+    assert printed.status_code == 200, printed.text[:300]
+    assert "text/html" in printed.headers.get("content-type", "")
+    assert "评价报告" in printed.text and report["report_id"] in printed.text
+
     # 10) 数据集评价历史回写
     detail = client.get(f"/api/v1/trace/datasets/{dataset_id}", headers=h).json()["data"]
     assert detail["eval_history"], "评价历史为空"

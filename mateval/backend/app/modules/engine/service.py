@@ -1355,7 +1355,7 @@ async def report_print_html(
 <tbody>{"".join(dim_rows) or '<tr><td colspan="4">—</td></tr>'}</tbody></table>
 {
         "<h2>doc_score（文档门槛）</h2><table><thead><tr><th>指标</th><th>得分</th></tr></thead><tbody>"
-        + doc_rows
+        + "".join(doc_rows)
         + "</tbody></table>"
         if doc_rows
         else ""
