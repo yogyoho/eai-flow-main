@@ -206,8 +206,10 @@ export function StructuredProofPanel({
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <Toolbar>
           <Fingerprint className="size-4 text-main-600" />
-          <span className="text-sm font-semibold">结构化数据存证</span>
-          <span className="text-[11px] text-muted-foreground">{fmtNum(total)} 条 · 数据集级 Merkle</span>
+          <span className="text-sm font-semibold">血缘存证包（字段级 Merkle 备份）</span>
+          <span className="text-[11px] text-muted-foreground">
+            {fmtNum(total)} 条 · 与左侧证据包（哈希链+锚定）是两类存证，供自助验签比对
+          </span>
           <ToolbarSpacer />
           <button
             type="button"

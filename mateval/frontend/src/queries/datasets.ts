@@ -193,16 +193,19 @@ export function useRegisterDataset() {
 export function useRegisterDatasetVersion(datasetId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
+    // 走 /lineage 新契约入口（change_type/change_summary 必填）；/trace 同路径为 legacy 兼容入口
     mutationFn: (body: {
       fingerprint: string;
+      change_summary: string;
+      change_type: "append" | "correct" | "reprocess" | "retract";
       record_count?: number | null;
       size_bytes?: number | null;
       snapshot_uri?: string | null;
-      change_note?: string | null;
-    }) => apiPost<unknown>(`${API_BASE}/trace/datasets/${encodeURIComponent(datasetId ?? "")}/versions`, body),
+    }) => apiPost<unknown>(`${API_BASE}/lineage/datasets/${encodeURIComponent(datasetId ?? "")}/versions`, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["dataset", datasetId] });
       void queryClient.invalidateQueries({ queryKey: ["datasets"] });
+      void queryClient.invalidateQueries({ queryKey: ["dataset-versions", datasetId] });
     },
   });
 }

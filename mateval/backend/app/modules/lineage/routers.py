@@ -1,5 +1,15 @@
 """lineage 模块路由（前缀 /api/v1/lineage，与 /api/v1/trace/proofs 事件证明分开）。
 
+与 /api/v1/trace 的边界（2026-12-19 收敛约定，详见
+docs/designs/2026-12-19-mateval-trace-lineage-api-consolidation.md）：
+- `/lineage/proofs` = 血缘存证包（MevLineageProof，字段级 Merkle 备份，自助验签用）；
+- `/trace/proofs` = 证据包（MevProofBundle/Chain/Anchor，目标级哈希链 + 锚定，评价审计用）。
+  两者是不同表、不同机制，仅共享 "proof" 名称，不互相替代。
+- 版本登记：POST /lineage/datasets/{id}/versions 是推荐新契约入口
+  （change_type/change_summary 必填，含节点范围检查）；
+  POST /trace/datasets/{id}/versions 是 legacy 兼容入口（change_note 风格），
+  两者委托同一实现 trace.service.create_dataset_version。
+
 权限：读 `mateval:read`，写 `mateval:trace`；数据范围与高值校验在 service 层。
 写接口支持 `Idempotency-Key`（与 trace 模块同一实现）。
 """
@@ -52,7 +62,10 @@ async def list_versions(
     return ok(await service.list_versions(session, request, ctx, dataset_id))
 
 
-@router.post("/datasets/{dataset_id}/versions")
+@router.post(
+    "/datasets/{dataset_id}/versions",
+    summary="登记数据集新版本（推荐：新契约，change_type/change_summary 必填；复用 trace.service 实现）",
+)
 async def create_version(
     request: Request,
     dataset_id: str,

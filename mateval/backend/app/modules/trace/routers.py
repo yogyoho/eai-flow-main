@@ -165,7 +165,10 @@ async def dataset_detail(
     return ok(await service.dataset_detail(session, request, ctx, dataset_id))
 
 
-@router.post("/datasets/{dataset_id}/versions")
+@router.post(
+    "/datasets/{dataset_id}/versions",
+    summary="登记数据集新版本（legacy：change_note 风格兼容入口；前端与外部调用方请优先用 /lineage 新契约入口）",
+)
 async def create_dataset_version(
     request: Request,
     dataset_id: str,

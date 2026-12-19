@@ -688,19 +688,25 @@ function VersionDialog({ datasetId, onClose }: { datasetId: string; onClose: () 
   const [fingerprint, setFingerprint] = useState("");
   const [recordCount, setRecordCount] = useState("");
   const [snapshotUri, setSnapshotUri] = useState("");
-  const [changeNote, setChangeNote] = useState("");
+  const [changeType, setChangeType] = useState("append");
+  const [summary, setSummary] = useState("");
 
   const submit = () => {
-    if (!fingerprint.trim()) {
-      toast.error("请填写新版本指纹（sha256:…）");
+    if (!/^sha256:[0-9a-f]{64}$/.test(fingerprint.trim())) {
+      toast.error("请填写新版本指纹（sha256:<64hex>）");
+      return;
+    }
+    if (summary.trim().length < 10) {
+      toast.error("变更摘要不少于 10 个字符（写入版本谱系，登记后不可修改）");
       return;
     }
     mutation.mutate(
       {
         fingerprint: fingerprint.trim(),
+        change_summary: summary.trim(),
+        change_type: changeType as "append" | "correct" | "reprocess" | "retract",
         record_count: recordCount.trim() ? Number(recordCount) : null,
         snapshot_uri: snapshotUri.trim() || null,
-        change_note: changeNote.trim() || null,
       },
       {
         onSuccess: () => {
@@ -720,7 +726,9 @@ function VersionDialog({ datasetId, onClose }: { datasetId: string; onClose: () 
           <div className="dialog-title" id="dlg-version-title">
             登记新版本
           </div>
-          <div className="dialog-description">指纹变化即生成新版本并触发复评；同指纹重复登记会被拒绝。</div>
+          <div className="dialog-description">
+            指纹变化即生成新版本并触发复评；同指纹重复登记会被拒绝。版本只追加不改写，变更类型与摘要将进入版本谱系。
+          </div>
         </div>
         <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
           <div className="space-y-1.5">
@@ -738,6 +746,21 @@ function VersionDialog({ datasetId, onClose }: { datasetId: string; onClose: () 
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
+              <div className="label text-[13px]">变更类型 *</div>
+              <Select
+                ariaLabel="变更类型"
+                value={changeType}
+                onChange={setChangeType}
+                options={[
+                  { value: "append", label: "追加" },
+                  { value: "correct", label: "更正" },
+                  { value: "reprocess", label: "重处理" },
+                  { value: "retract", label: "撤回" },
+                ]}
+                width="w-full"
+              />
+            </div>
+            <div className="space-y-1.5">
               <div className="label text-[13px]">记录数</div>
               <input
                 className="input tabular-nums"
@@ -747,23 +770,23 @@ function VersionDialog({ datasetId, onClose }: { datasetId: string; onClose: () 
                 onChange={(e) => setRecordCount(e.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
-              <div className="label text-[13px]">快照地址</div>
-              <input
-                className="input mono"
-                placeholder="s3://…（可选）"
-                value={snapshotUri}
-                onChange={(e) => setSnapshotUri(e.target.value)}
-              />
-            </div>
           </div>
           <div className="space-y-1.5">
-            <div className="label text-[13px]">变更说明</div>
+            <div className="label text-[13px]">快照地址</div>
+            <input
+              className="input mono"
+              placeholder="s3://…（可选）"
+              value={snapshotUri}
+              onChange={(e) => setSnapshotUri(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="label text-[13px]">变更摘要 *（≥10 字）</div>
             <textarea
               className="textarea h-20 w-full text-[13px]"
-              placeholder="说明本次版本变化与来源"
-              value={changeNote}
-              onChange={(e) => setChangeNote(e.target.value)}
+              placeholder="说明本次变化的处理内容、来源与影响范围"
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
             />
           </div>
         </div>
