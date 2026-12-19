@@ -31,6 +31,7 @@ def main() -> int:
         "",
         "> 与 `mateval/backend/app/modules/evalconfig/seed_data.py` 同源（脚本生成：",
         "> `mateval/docs-site/scripts/gen_indicators.py`）。发布即冻结：改口径发新版本 + 新字典。",
+        "> 设计思路与公式变量注释见 [指标卡设计思路](indicator-rationale)。",
         "",
     ]
     dim_names = {

@@ -88,6 +88,7 @@ export default defineConfig({
           text: "参考",
           items: [
             { text: "指标卡目录（23 张）", link: "/reference/indicators" },
+            { text: "指标卡设计思路与公式注释", link: "/reference/indicator-rationale" },
             { text: "算子目录与分发", link: "/reference/operators" },
             { text: "字典版本沿革", link: "/reference/dict-versions" },
           ],
