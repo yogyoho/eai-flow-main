@@ -91,6 +91,7 @@ export default defineConfig({
             { text: "指标体系规范", link: "/standards/q1-indicator-system" },
             { text: "溯源存证技术规范", link: "/standards/q1-trace-spec" },
             { text: "价值评估方法规范", link: "/standards/q1-value-spec" },
+            { text: "标识与凭证规范（V0.1 草案）", link: "/standards/q1-identifier-credential" },
           ],
         },
       ],
