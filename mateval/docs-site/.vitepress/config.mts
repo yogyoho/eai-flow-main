@@ -18,6 +18,7 @@ export default defineConfig({
       { text: "角色与权限", link: "/roles/" },
       { text: "术语解释", link: "/glossary/" },
       { text: "运行口径", link: "/operating/" },
+      { text: "标准规范", link: "/standards/q1-indicator-system" },
       { text: "参考", link: "/reference/indicators" },
       { text: "设计与交付", link: "/design/" },
       { text: "更新记录", link: "/changelog" },
@@ -80,6 +81,16 @@ export default defineConfig({
           items: [
             { text: "总览", link: "/operating/" },
             { text: "口径细则（GEN/REL/AIU/抽样/SQLite）", link: "/operating/notes" },
+          ],
+        },
+      ],
+      "/standards/": [
+        {
+          text: "标准规范",
+          items: [
+            { text: "指标体系规范", link: "/standards/q1-indicator-system" },
+            { text: "溯源存证技术规范", link: "/standards/q1-trace-spec" },
+            { text: "价值评估方法规范", link: "/standards/q1-value-spec" },
           ],
         },
       ],
