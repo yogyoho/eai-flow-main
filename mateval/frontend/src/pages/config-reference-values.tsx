@@ -312,6 +312,8 @@ export function ConfigReferenceValues() {
   const rows = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const domainMap = new Map((domains.data?.items ?? []).map((d) => [d.item_code, d.item_label]));
+  const propDict = useDictItems("ref_property");
+  const propMap = new Map((propDict.data?.items ?? []).map((d) => [d.item_code, d.item_label]));
 
   const apply = () => {
     setApplied({ material: materialSystem.trim(), property: property.trim(), keyword: keywordInput.trim() });
@@ -341,7 +343,7 @@ export function ConfigReferenceValues() {
   const columns: DataColumn<ReferenceValueItem>[] = [
     { key: "domain", header: "领域", render: (row) => domainMap.get(row.domain) ?? row.domain },
     { key: "material", header: "材料体系", render: (row) => <span className="text-[12px]">{row.material_system}</span> },
-    { key: "property", header: "性能指标", render: (row) => <span className="text-[12px]">{row.property}</span> },
+    { key: "property", header: "性能指标", render: (row) => <span className="text-[12px]">{propMap.get(row.property) ?? row.property}</span> },
     {
       key: "value",
       header: "参考值",
@@ -368,7 +370,7 @@ export function ConfigReferenceValues() {
       render: (row) => <Pill tone="gray">{SOURCE_LABELS.get(row.source_type) ?? row.source_type}</Pill>,
     },
     { key: "source", header: "来源", render: (row) => <span className="text-[12px]">{row.source_ref}</span> },
-    { key: "template", header: "模板字段", render: (row) => <span className="mono text-[11px]">{row.template_field ?? "—"}</span> },
+    { key: "template", header: "模板字段", render: (row) => <span className="text-[12px] text-muted-foreground">{propMap.get(row.template_field ?? "") ?? row.template_field ?? "—"}</span> },
     {
       key: "valid",
       header: "有效期",

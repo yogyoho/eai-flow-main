@@ -421,6 +421,13 @@ DICT_ITEMS_SEED: list[tuple[str, str, str, int]] = [
     ("domain", "inorganic", "无机非金属", 30),
     ("domain", "fiber", "纤维复合材料", 40),
     ("domain", "frontier", "前沿材料", 50),
+    ("domain", "superalloy", "高温合金", 60),
+    ("domain", "aluminum", "铝合金", 70),
+    ("domain", "titanium", "钛合金", 80),
+    ("domain", "composite", "纤维复合材料", 90),
+    ("domain", "polymer", "聚合物", 100),
+    ("domain", "ceramic", "陶瓷材料", 110),
+    ("domain", "semiconductor", "半导体材料", 120),
     ("data_class", "public", "公开", 10),
     ("data_class", "internal", "内部", 20),
     ("data_class", "high_value", "高值", 30),
@@ -438,6 +445,19 @@ DICT_ITEMS_SEED: list[tuple[str, str, str, int]] = [
     ("task_trigger", "recompute", "复算", 40),
     ("task_trigger", "appeal", "申诉", 50),
     ("task_trigger", "repro", "复现", 60),
+    # 性能指标（参考值库与指标卡共用的中文名映射）
+    ("ref_property", "tensile_strength", "拉伸强度", 10),
+    ("ref_property", "yield_strength", "屈服强度", 20),
+    ("ref_property", "elongation", "延伸率", 30),
+    ("ref_property", "hardness", "硬度", 40),
+    ("ref_property", "density", "密度", 50),
+    ("ref_property", "interlaminar_shear_strength", "层间剪切强度", 60),
+    ("ref_property", "impact_toughness", "冲击韧性", 70),
+    ("ref_property", "fatigue_life", "疲劳寿命", 80),
+    ("ref_property", "creep_life", "蠕变寿命", 90),
+    ("ref_property", "elastic_modulus", "弹性模量", 100),
+    ("ref_property", "thermal_conductivity", "热导率", 110),
+    ("ref_property", "corrosion_rate", "腐蚀速率", 120),
 ]
 
 

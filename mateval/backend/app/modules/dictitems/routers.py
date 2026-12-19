@@ -30,6 +30,7 @@ DICT_TYPES: dict[str, str] = {
     "grade": "评价等级",
     "cred_type": "凭证类型",
     "task_trigger": "任务触发方式",
+    "ref_property": "性能指标",
 }
 
 
