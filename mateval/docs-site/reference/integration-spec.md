@@ -63,7 +63,7 @@ Content-Type: application/json
 | --- | --- | :-: | --- |
 | `dataset_id` | string | ✅ | MatEval 数据集标识（注册接口返回） |
 | `modality` | string | ✅ | 数据模态：`tabular`（表格）/ `text`（文本）/ `image`（图像）/ `mixed`（混合） |
-| `records` | array | ✅ | 数据记录数组，每条为一个 JSON 对象；上限 10000 条 |
+| `records` | array | ✅ | 数据记录数组，每条为一个 JSON 对象；**上限 5000 条/批**（服务端限流 `MATEVAL_DATA_SNAPSHOT_MAX_RECORDS`，超限 413） |
 | `schema` | array | 可选 | 列定义 `[{"name":"列名","type":"number","unit":"MPa"}, ...]` |
 | `metadata` | object | 可选 | 自定义元数据（如 `document_parse`、`declared_synthesis_ratio`） |
 | `source` | string | 可选 | 数据来源标识（如 `"restcloud-pipeline-v2"`） |
@@ -149,9 +149,9 @@ Content-Type: application/json
 
 ### 5.1 分批推送建议
 
-大数据集（>10000 条）建议分批推送：
+大数据集（>5000 条）建议分批推送：
 
-- 每批 ≤ 10000 条记录
+- 每批 ≤ 5000 条记录（服务端限流；另受 50MB 单包上限 `MATEVAL_DATA_SNAPSHOT_MAX_BYTES` 约束）
 - 每批使用相同的 `dataset_id`（创建多个快照）
 - 最后一批推送完后，通过 `POST /api/v1/eval/tasks` 发起评价
 
