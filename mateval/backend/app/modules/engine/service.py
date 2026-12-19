@@ -1235,30 +1235,113 @@ async def report_print_html(
     if isinstance(dims, dict):
         for dim, value in dims.items():
             score = value.get("score") if isinstance(value, dict) else value
-            dim_rows.append(f"<tr><td>{e(dim)}</td><td class='num'>{e(score)}</td></tr>")
+            cov = value.get("coverage") if isinstance(value, dict) else None
+            w = value.get("weight") if isinstance(value, dict) else None
+            dim_rows.append(
+                f"<tr><td>{e(dim)}</td><td class='num'>{e(score)}</td>"
+                f"<td class='num'>{e(cov)}</td><td class='num'>{e(w)}</td></tr>"
+            )
+    doc_score = report.get("doc_score")
+    doc_rows = []
+    if doc_score is not None:
+        doc_rows.append(f"<tr><td>DOC 文档门槛维度分</td><td class='num'>{e(doc_score)}</td></tr>")
+    plan = report.get("improvement_plan") or []
+    plan_rows = []
+    for p in plan:
+        if not isinstance(p, dict):
+            continue
+        ptype = p.get("type") or ""
+        type_cls = {"missing_input": "plan-missing", "rectify": "plan-rectify"}.get(ptype, "plan-doc")
+        type_label = {"missing_input": "补齐", "rectify": "整改"}.get(ptype, ptype)
+        plan_rows.append(
+            f"<div class='plan-item'>"
+            f"<span class='plan-type {type_cls}'>{e(type_label)}</span>"
+            f"<b>{e(p.get('indicator_id'))}</b> — {e(p.get('action'))}"
+            f"<br><span style='color:#888;font-size:11px;'>{e(p.get('detail'))}</span>"
+            f"</div>"
+        )
     html = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>评价报告 {e(report.get("report_id"))}</title>
 <style>
-  @page {{ size: A4; margin: 16mm; }}
-  body {{ font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #111; font-size: 12px; }}
-  h1 {{ font-size: 20px; margin: 0 0 6px; }}
-  h2 {{ font-size: 14px; margin: 18px 0 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }}
+  @page {{ size: A4; margin: 20mm 16mm; }}
+  body {{ font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #111; font-size: 12px; line-height: 1.6; }}
+  /* 封面页 */
+  .cover {{ page-break-after: always; text-align: center; padding-top: 120px; }}
+  .cover .org {{ font-size: 14px; color: #555; margin-bottom: 40px; }}
+  .cover h1 {{ font-size: 28px; margin: 20px 0 30px; letter-spacing: 4px; }}
+  .cover .report-no {{ font-size: 14px; color: #333; margin-bottom: 60px; }}
+  .cover .grade {{ font-size: 64px; font-weight: bold; margin: 30px 0; }}
+  .cover .grade-A {{ color: #16a34a; }} .cover .grade-B {{ color: #2563eb; }}
+  .cover .grade-C {{ color: #f59e0b; }} .cover .grade-D {{ color: #dc2626; }}
+  .cover .limited {{ display: inline-block; border: 2px solid #dc2626; color: #dc2626;
+    padding: 4px 16px; font-size: 13px; margin-top: 12px; }}
+  .cover .date {{ margin-top: 80px; color: #555; }}
+  .cover table {{ width: 70%; margin: 30px auto; border-collapse: collapse; }}
+  .cover table td {{ padding: 6px 12px; border-bottom: 1px solid #eee; text-align: left; }}
+  .cover table td:first-child {{ color: #888; width: 35%; }}
+  /* 正文 */
+  h2 {{ font-size: 14px; margin: 18px 0 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px;
+    page-break-after: avoid; }}
+  h3 {{ font-size: 13px; margin: 14px 0 6px; page-break-after: avoid; }}
   .meta {{ color: #555; line-height: 1.7; }}
-  table {{ width: 100%; border-collapse: collapse; margin-top: 6px; }}
+  table {{ width: 100%; border-collapse: collapse; margin-top: 6px; page-break-inside: auto; }}
+  tr {{ page-break-inside: avoid; }}
   th, td {{ border: 1px solid #ddd; padding: 5px 6px; text-align: left; vertical-align: top; }}
   th {{ background: #f5f7fa; font-weight: 600; }}
   .num {{ text-align: right; font-variant-numeric: tabular-nums; }}
   .cards {{ display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }}
   .card {{ border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px; min-width: 120px; }}
   .card b {{ display: block; font-size: 18px; margin-top: 2px; }}
-  .footer {{ margin-top: 18px; color: #777; font-size: 10px; }}
+  .na {{ color: #9ca3af; }}
+  .fail {{ color: #dc2626; }}
+  .pass {{ color: #16a34a; }}
+  .warn {{ color: #f59e0b; }}
+  .gate-hit {{ background: #fef2f2; border: 1px solid #fecaca; padding: 8px 12px; margin: 8px 0; }}
+  .plan-item {{ padding: 6px 0; border-bottom: 1px solid #f3f4f6; }}
+  .plan-type {{ display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 11px; margin-right: 6px; }}
+  .plan-missing {{ background: #fff7ed; color: #c2410c; }}
+  .plan-rectify {{ background: #fef2f2; color: #dc2626; }}
+  .plan-doc {{ background: #eff6ff; color: #1d4ed8; }}
+  .footer {{ margin-top: 18px; color: #777; font-size: 10px; border-top: 1px solid #eee; padding-top: 8px;
+    page-break-inside: avoid; }}
+  .page-header {{ position: fixed; top: -14mm; left: 0; right: 0; font-size: 9px; color: #aaa;
+    display: flex; justify-content: space-between; }}
+  @media print {{
+    .page-header {{ position: fixed; }}
+  }}
 </style></head><body>
-<h1>材料数据可信度评价报告</h1>
+<!-- 封面页 -->
+<div class="cover">
+  <div class="org">材料数据可信度评价子系统 · MatEval</div>
+  <h1>可信度评价报告</h1>
+  <div class="report-no">{e(report.get("report_id"))}</div>
+  <div class="grade grade-{e(report.get("grade"))}">{e(report.get("grade"))}</div>
+  {'<div class="limited">⚠ 受限报告 · 仅限内部审阅</div>' if report.get("limited") else ""}
+  <table>
+    <tr><td>数据集</td><td>{e(report.get("dataset_title") or report.get("dataset_id"))}</td></tr>
+    <tr><td>数据指纹</td><td style="font-family:monospace;font-size:10px;">{
+        e(report.get("dataset_fingerprint"))
+    }</td></tr>
+    <tr><td>所属节点</td><td>{e(report.get("node_name"))}</td></tr>
+    <tr><td>字典版本</td><td>{e(report.get("dict_ver"))}</td></tr>
+    <tr><td>权重配置</td><td>{e(report.get("weight_profile_id"))}@{e(report.get("weight_profile_version"))}</td></tr>
+    <tr><td>签发日期</td><td>{e(report.get("published_at") or report.get("created_at"))}</td></tr>
+  </table>
+  <div class="date">生成时间：{e(report.get("created_at"))}</div>
+</div>
+<!-- 正文 -->
+<div class="page-header"><span>{e(report.get("report_id"))}</span><span>MatEval 可信度评价报告</span></div>
+<h2>评价概要</h2>
 <div class="meta">
-  报告号：{e(report.get("report_id"))} · 数据集：{e(report.get("dataset_title") or report.get("dataset_id"))}<br>
-  节点：{e(report.get("node_name"))} · 状态：{e(report.get("status"))} · 发布时间：{e(report.get("published_at"))}<br>
-  数据指纹：{e(report.get("dataset_fingerprint"))} · 签署人：{e(report.get("signed_by_name"))}
+  状态：{e(report.get("status"))} · 发布时间：{e(report.get("published_at"))} ·
+  签署人：{e(report.get("signed_by_name"))}<br>
+  完整性判定：{e(report.get("integrity_verdict") or "—")} ·
+  真实性判定：{e(report.get("authenticity_verdict") or "—")} ·
+  证据链：{e("完整" if report.get("evidence_complete") else "不完整")} ·
+  关键项降级：{e("是" if report.get("key_downgrade") else "否")}<br>
+  doc_score（文档门槛）：{e(report.get("doc_score") if report.get("doc_score") is not None else "不可评")} ·
+  抽样方案：{e(report.get("sampling_plan_id") or "未绑定")}
 </div>
 <div class="cards">
   <div class="card">总分<b>{e(report.get("total_score"))}</b></div>
@@ -1268,15 +1351,35 @@ async def report_print_html(
   <div class="card">证据链<b>{e("完整" if report.get("evidence_complete") else "不完整")}</b></div>
 </div>
 <h2>维度得分</h2>
-<table><thead><tr><th>维度</th><th>得分</th></tr></thead>
-<tbody>{"".join(dim_rows) or '<tr><td colspan="2">—</td></tr>'}</tbody></table>
+<table><thead><tr><th>维度</th><th>得分</th><th>覆盖率</th><th>权重</th></tr></thead>
+<tbody>{"".join(dim_rows) or '<tr><td colspan="4">—</td></tr>'}</tbody></table>
+{
+        "<h2>doc_score（文档门槛）</h2><table><thead><tr><th>指标</th><th>得分</th></tr></thead><tbody>"
+        + doc_rows
+        + "</tbody></table>"
+        if doc_rows
+        else ""
+    }
 <h2>指标明细</h2>
 <table><thead><tr><th>维度</th><th>指标</th><th>得分</th><th>判定</th><th>命中规则</th></tr></thead>
 <tbody>{"".join(rows) or '<tr><td colspan="5">—</td></tr>'}</tbody></table>
 <h2>门控判定</h2>
-<div>{(", ".join(str(g.get("gate") or g) for g in (report.get("gate_hits") or []))) or "G1–G5 未命中"}</div>
-<div class="footer">本报告由 MatEval 可信度评价子系统生成；打印本页可另存为 PDF。
-报告锁定字典与算子版本，历史版本可复算。</div>
+{
+        "".join(
+            f'<div class="gate-hit">✗ 命中 {e(str(g.get("gate") or g))} {e(g.get("name") or "")}</div>'
+            for g in (report.get("gate_hits") or [])
+        )
+        or "<div>G1–G5 未命中</div>"
+    }
+<h2>整改计划</h2>
+{"".join(plan_rows) or "<div>无整改项</div>"}
+<div class="footer">
+  本报告由 MatEval 可信度评价子系统自动生成；打印本页可另存为 PDF。<br>
+  报告锁定字典版本 {e(report.get("dict_ver"))} 与权重配置 {e(report.get("weight_profile_id"))}@{
+        e(report.get("weight_profile_version"))
+    }；
+  历史版本可按锁定口径复算，纠错生成新版本替代，不覆盖旧结论。
+</div>
 </body></html>"""
     return html.encode("utf-8"), f"{report_id}.html"
 

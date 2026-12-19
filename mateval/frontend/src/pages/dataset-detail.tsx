@@ -21,7 +21,7 @@ import {
   Target,
   Upload,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -1348,6 +1348,25 @@ function DocParseDialog({ datasetId, onClose }: { datasetId: string; onClose: ()
   const parse = useParseAndAttachDoc(datasetId);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DocParseAndAttachResult | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const acceptFile = (f: File | undefined | null) => {
+    if (!f) return;
+    const ext = f.name.split(".").pop()?.toLowerCase();
+    if (ext !== "docx" && ext !== "pdf") {
+      toast.error("仅支持 .docx 或 .pdf 文件");
+      return;
+    }
+    setFile(f);
+    setResult(null);
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    acceptFile(e.dataTransfer.files?.[0]);
+  };
 
   const submit = () => {
     if (!file) {
@@ -1366,6 +1385,9 @@ function DocParseDialog({ datasetId, onClose }: { datasetId: string; onClose: ()
   const basic = result?.document_parse?.basic ?? {};
   const content = result?.document_parse?.content ?? {};
   const extraction = result?.extraction;
+  const filledCount =
+    DOC_BASIC_FIELDS.filter(([k]) => basic[k]).length +
+    DOC_CONTENT_FIELDS.filter(([k]) => content[k]).length;
 
   return (
     <div className="dialog">
@@ -1382,18 +1404,49 @@ function DocParseDialog({ datasetId, onClose }: { datasetId: string; onClose: ()
           </div>
         </div>
         <div className="dialog-body eai-thin-scrollbar eai-dialog-body space-y-3">
-          <div className="space-y-1.5">
-            <div className="label text-[13px]">说明文档（docx / pdf）</div>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`mt-1 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${
+              dragOver ? "border-main-400 bg-main-50" : "border-border hover:border-ring/60"
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
+            }}
+          >
+            <FileText className="size-8 text-muted-foreground" />
+            {file ? (
+              <div>
+                <div className="text-[13px] font-medium text-gray-800">{file.name}</div>
+                <div className="text-[11px] text-muted-foreground">{(file.size / 1024).toFixed(0)} KB · 点击更换</div>
+              </div>
+            ) : (
+              <div>
+                <div className="text-[13px] text-gray-700">拖拽文件到此处，或点击选择</div>
+                <div className="text-[11px] text-muted-foreground">支持 .docx / .pdf</div>
+              </div>
+            )}
             <input
+              ref={fileInputRef}
               type="file"
               accept=".docx,.pdf"
-              className="input w-full"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="hidden"
+              onChange={(e) => acceptFile(e.target.files?.[0])}
             />
-            <div className="text-[11px] text-muted-foreground">
-              PDF 走平台 OCR（串行，最多 20 页），最坏链路可能需要数分钟，请耐心等待。
-            </div>
           </div>
+          {parse.isPending && (
+            <div className="flex items-center gap-2 rounded-lg bg-main-50 px-3 py-2 text-[12px] text-main-700">
+              <div className="size-3 animate-spin rounded-full border-2 border-main-600 border-t-transparent" />
+              正在解析{file?.name.endsWith(".pdf") ? "（OCR + LLM，可能需要数分钟）" : "…"}
+            </div>
+          )}
           {result && (
             <div className="space-y-2 rounded-lg border border-border bg-gray-25 p-3">
               <div className="flex items-center gap-2 text-[12px]">
@@ -1401,19 +1454,26 @@ function DocParseDialog({ datasetId, onClose }: { datasetId: string; onClose: ()
                   {result.producer === "doc-engine" ? "模板契约直配" : "OCR + LLM 抽取"}
                 </Pill>
                 <span className="mono text-[11px] text-muted-foreground">{result.snapshot_id}</span>
+                <span className="ml-auto text-[11px] font-medium text-gray-700">已填写 {filledCount}/10 项</span>
               </div>
-              <div className="grid grid-cols-3 gap-x-3 gap-y-1">
-                {DOC_BASIC_FIELDS.map(([key, label]) => (
-                  <DocFieldState key={key} label={label} filled={Boolean(basic[key])} />
-                ))}
+              <div className="space-y-1">
+                <div className="text-[11px] font-medium text-muted-foreground">基本信息（DOC-01，6 项）</div>
+                <div className="grid grid-cols-3 gap-x-3 gap-y-0.5">
+                  {DOC_BASIC_FIELDS.map(([key, label]) => (
+                    <DocFieldState key={key} label={label} filled={Boolean(basic[key])} />
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-4 gap-x-3 gap-y-1">
-                {DOC_CONTENT_FIELDS.map(([key, label]) => (
-                  <DocFieldState key={key} label={label} filled={Boolean(content[key])} />
-                ))}
+              <div className="space-y-1">
+                <div className="text-[11px] font-medium text-muted-foreground">内容章节（DOC-02，4 项）</div>
+                <div className="grid grid-cols-4 gap-x-3 gap-y-0.5">
+                  {DOC_CONTENT_FIELDS.map(([key, label]) => (
+                    <DocFieldState key={key} label={label} filled={Boolean(content[key])} />
+                  ))}
+                </div>
               </div>
               {extraction && (extraction.dropped_fields?.length || extraction.low_confidence_fields?.length) ? (
-                <div className="text-[11px] leading-relaxed text-muted-foreground">
+                <div className="space-y-1 rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800">
                   {extraction.dropped_fields?.length ? (
                     <div>引用校验未通过（已丢弃）：{extraction.dropped_fields.join("、")}</div>
                   ) : null}
