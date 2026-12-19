@@ -8,7 +8,7 @@
  */
 import { GitBranch, PackageCheck, Search, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { EmptyState } from "@/components/eui/empty-state";
 import { PageHeader } from "@/components/eui/page-header";
@@ -157,11 +157,12 @@ function NodeBox({
 export function TraceLineage() {
   const navigate = useNavigate();
   const { can } = usePermissions();
-  const [rootInput, setRootInput] = useState("");
+  const [params] = useSearchParams();
+  const [rootInput, setRootInput] = useState(params.get("root_id") ?? "");
   const [direction, setDirection] = useState("both");
   const [depth, setDepth] = useState("3");
   const [showBroken, setShowBroken] = useState(true);
-  const [appliedRoot, setAppliedRoot] = useState("");
+  const [appliedRoot, setAppliedRoot] = useState(params.get("root_id") ?? "");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
 

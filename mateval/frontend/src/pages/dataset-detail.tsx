@@ -14,6 +14,7 @@ import {
   FileJson,
   FileText,
   GitBranch,
+  GitCompare,
   Layers,
   Play,
   Plus,
@@ -153,6 +154,14 @@ export function DatasetDetail() {
                 上报血缘事件
               </button>
             )}
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => void navigate(`/trace/cross-checks?dataset_id=${encodeURIComponent(dataset.dataset_id)}`)}
+            >
+              <GitCompare />
+              交叉核验
+            </button>
             {can("mateval:evaluate") && (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setEvaluateOpen(true)}>
                 <Play />
@@ -286,6 +295,7 @@ export function DatasetDetail() {
 // ── 概览页签 ────────────────────────────────────────────────────────────────
 
 function OverviewPanel({ dataset, versions }: { dataset: DatasetItem; versions: DatasetVersion[] }) {
+  const navigate = useNavigate();
   const domainDict = useDictItems("domain");
   const classDict = useDictItems("data_class");
   const domainName = (code: string | null | undefined) =>
@@ -329,6 +339,16 @@ function OverviewPanel({ dataset, versions }: { dataset: DatasetItem; versions: 
       className: "px-3 py-2 align-middle min-w-[220px] whitespace-normal",
       render: (row) => row.change_note ?? "—",
     },
+    {
+      key: "proof",
+      header: "关联存证",
+      className: "px-3 py-2 align-middle",
+      render: (row) => (
+        <span className="mono text-[11px] text-muted-foreground" title={row.proof_id ?? ""}>
+          {row.proof_id ?? "—"}
+        </span>
+      ),
+    },
     { key: "by", header: "登记人", render: (row) => row.registered_by ?? "—" },
     {
       key: "at",
@@ -369,6 +389,13 @@ function OverviewPanel({ dataset, versions }: { dataset: DatasetItem; versions: 
         <span className="text-[13px] font-semibold">版本列表</span>
         <span className="text-[12px] text-muted-foreground">指纹变化即生成新版本并触发复评</span>
         <span className="flex-1" />
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={() => void navigate(`/trace/versions?dataset_id=${encodeURIComponent(dataset.dataset_id)}`)}
+        >
+          版本谱系
+        </button>
       </div>
       <div className="mt-2 overflow-hidden rounded-lg border border-border">
         <DataTable

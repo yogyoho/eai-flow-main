@@ -50,6 +50,7 @@ export interface DatasetVersion {
   fingerprint?: string;
   record_count?: number;
   change_note?: string;
+  proof_id?: string;
   registered_by?: string;
   registered_at?: string;
   created_at?: string;

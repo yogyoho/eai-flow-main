@@ -196,7 +196,11 @@ export function Datasets() {
           <button type="button" className="btn btn-ghost btn-text" onClick={() => openEvaluate(row)}>
             评价
           </button>
-          <button type="button" className="btn btn-ghost btn-text" onClick={() => void navigate("/trace/lineage")}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-text"
+            onClick={() => void navigate(`/trace/lineage?root_id=${encodeURIComponent(row.dataset_id)}`)}
+          >
             血缘
           </button>
           <button
