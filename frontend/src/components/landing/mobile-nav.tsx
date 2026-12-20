@@ -54,7 +54,7 @@ export function MobileNav({
   groups,
   search,
   locale,
-  triggerClassName,
+  triggerClassName = "xl:hidden",
   showActions = false,
   title = "DeerFlow",
   titleIcon,
@@ -121,12 +121,15 @@ export function MobileNav({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild className={cn("xl:hidden", triggerClassName)}>
+      <SheetTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
           aria-label="Open menu"
-          className="h-9 w-9 rounded-full text-[var(--df-muted-fg)] hover:bg-[var(--df-muted)] hover:text-[var(--df-ink)]"
+          className={cn(
+            "h-9 w-9 rounded-full text-[var(--df-muted-fg)] hover:bg-[var(--df-muted)] hover:text-[var(--df-ink)]",
+            triggerClassName,
+          )}
         >
           <MenuIcon className="size-5" aria-hidden="true" />
         </Button>

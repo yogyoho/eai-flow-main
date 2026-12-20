@@ -513,10 +513,13 @@ describe("MobileNav host overrides", () => {
       <MobileNav
         title="导航"
         contentClassName="landing-eai-mobile-nav"
+        triggerClassName="text-muted-foreground hover:bg-primary/10 hover:text-primary"
         links={[{ href: "/app-center", label: "应用中心" }]}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const trigger = screen.getByRole("button", { name: "Open menu" });
+    expect(trigger.className).toContain("hover:bg-primary/10");
+    fireEvent.click(trigger);
     const drawer = await screen.findByRole("dialog");
 
     expect(screen.getByText("导航")).toBeTruthy();

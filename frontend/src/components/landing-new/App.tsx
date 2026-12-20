@@ -365,6 +365,7 @@ function NavItems({ onNavClick }: { onNavClick: (path: string) => void }) {
           }
           contentClassName="landing-eai-mobile-nav"
           titleClassName="font-sans text-lg font-semibold tracking-normal"
+          triggerClassName="ml-auto mr-2 md:ml-0 md:hidden text-muted-foreground hover:bg-primary/10 hover:text-primary"
           links={visible.map((item) => ({
             href: item.path,
             label: item.label,
