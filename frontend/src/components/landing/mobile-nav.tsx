@@ -42,6 +42,11 @@ export type MobileNavProps = {
   locale?: LandingLocale;
   triggerClassName?: string;
   showActions?: boolean;
+  /** 抽屉标题；默认沿用上游 DeerFlow，EAI 宿主可传业务标题。 */
+  title?: string;
+  titleIcon?: ReactNode;
+  contentClassName?: string;
+  titleClassName?: string;
 };
 
 export function MobileNav({
@@ -51,6 +56,10 @@ export function MobileNav({
   locale,
   triggerClassName,
   showActions = false,
+  title = "DeerFlow",
+  titleIcon,
+  contentClassName,
+  titleClassName,
 }: MobileNavProps) {
   const pathname = usePathname();
   const { locale: activeLocale } = useOptionalLandingLocale(locale);
@@ -126,7 +135,10 @@ export function MobileNav({
         ref={contentRef}
         side="right"
         lang={activeLocale}
-        className="w-72 overflow-y-auto border-l border-[var(--df-border)] bg-[var(--df-bg)] text-[var(--df-ink)] sm:w-80"
+        className={cn(
+          "w-72 overflow-y-auto border-l border-[var(--df-border)] bg-[var(--df-bg)] text-[var(--df-ink)] sm:w-80",
+          contentClassName,
+        )}
         aria-describedby={undefined}
         onClick={(event) => {
           // A result at the current hash emits neither pathname nor hashchange.
@@ -160,29 +172,36 @@ export function MobileNav({
         }}
       >
         <SheetHeader className="border-b border-[var(--df-border)] pb-3">
-          <SheetTitle className="font-landing-serif flex items-center gap-2 text-xl font-medium tracking-[-0.02em] text-[var(--df-ink)]">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="size-5 shrink-0 text-[var(--df-ink)]"
-            >
-              <path
-                d="M4.5 18.5C7.2 16.5 9.6 16.5 12 18C14.4 19.5 16.8 19.5 19.5 17.5"
-                stroke="var(--df-accent)"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-              <path
-                d="M12 15.25V10.5M12 10.5L7.5 6.5M12 10.5L16.5 6.5M9.5 8.25L8 4.5M14.5 8.25L16 4.5"
-                stroke="currentColor"
-                strokeWidth="1.65"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="12" cy="5.25" r="1.35" fill="var(--df-accent)" />
-            </svg>
-            <span>DeerFlow</span>
+          <SheetTitle
+            className={cn(
+              "font-landing-serif flex items-center gap-2 text-xl font-medium tracking-[-0.02em] text-[var(--df-ink)]",
+              titleClassName,
+            )}
+          >
+            {titleIcon ?? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="size-5 shrink-0 text-[var(--df-ink)]"
+              >
+                <path
+                  d="M4.5 18.5C7.2 16.5 9.6 16.5 12 18C14.4 19.5 16.8 19.5 19.5 17.5"
+                  stroke="var(--df-accent)"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M12 15.25V10.5M12 10.5L7.5 6.5M12 10.5L16.5 6.5M9.5 8.25L8 4.5M14.5 8.25L16 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="12" cy="5.25" r="1.35" fill="var(--df-accent)" />
+              </svg>
+            )}
+            <span>{title}</span>
           </SheetTitle>
         </SheetHeader>
         {search && (

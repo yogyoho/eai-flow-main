@@ -39,6 +39,7 @@ import {
 import { Footer } from "@/components/landing/footer";
 import { Header } from "@/components/landing/header";
 import { LanguageSwitch } from "@/components/landing/language-switch";
+import { MobileNav } from "@/components/landing/mobile-nav";
 import { ThemeToggle } from "@/components/landing/theme-toggle";
 import {
   LandingLocaleProvider,
@@ -503,5 +504,23 @@ describe("Header & Footer shell", () => {
     for (const link of links) {
       expect(link.getAttribute("href")).toBe("/workspace");
     }
+  });
+});
+
+describe("MobileNav host overrides", () => {
+  it("uses an EAI title and host theme class without DeerFlow branding", async () => {
+    render(
+      <MobileNav
+        title="导航"
+        contentClassName="landing-eai-mobile-nav"
+        links={[{ href: "/app-center", label: "应用中心" }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const drawer = await screen.findByRole("dialog");
+
+    expect(screen.getByText("导航")).toBeTruthy();
+    expect(screen.queryByText("DeerFlow")).toBeNull();
+    expect(drawer.className).toContain("landing-eai-mobile-nav");
   });
 });

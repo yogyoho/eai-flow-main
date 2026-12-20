@@ -355,6 +355,16 @@ function NavItems({ onNavClick }: { onNavClick: (path: string) => void }) {
       </div>
       {visible.length > 0 && (
         <MobileNav
+          title="导航"
+          titleIcon={
+            <img
+              src="/favicon.svg"
+              alt=""
+              className="h-5 w-auto shrink-0 object-contain"
+            />
+          }
+          contentClassName="landing-eai-mobile-nav"
+          titleClassName="font-sans text-lg font-semibold tracking-normal"
           links={visible.map((item) => ({
             href: item.path,
             label: item.label,

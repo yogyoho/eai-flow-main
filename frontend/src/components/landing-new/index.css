@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+/* EAI 顶栏在窄屏收起的导航抽屉：使用宿主主题 token，而不是 Nextra 的暖灰 --df-*。 */
+.landing-eai-mobile-nav {
+  --df-bg: var(--card);
+  --df-bg-soft: var(--muted);
+  --df-panel: var(--card);
+  --df-muted: var(--accent);
+  --df-muted-2: var(--border);
+  --df-ink: var(--card-foreground);
+  --df-text-soft: var(--muted-foreground);
+  --df-muted-fg: var(--muted-foreground);
+  --df-border: var(--border);
+  --df-border-soft: var(--border);
+  --df-border-strong: var(--border);
+  --df-accent: var(--primary);
+  --df-cta: var(--primary);
+  --df-cta-fg: var(--primary-foreground);
+  --df-cta-hover: var(--primary);
+  --df-dot: color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+.landing-eai-mobile-nav nav a {
+  color: var(--muted-foreground);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.landing-eai-mobile-nav nav a:hover {
+  background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--primary);
+}
+
 @layer utilities {
   .bg-grid-pattern {
     background-image:
