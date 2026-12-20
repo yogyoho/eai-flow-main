@@ -108,7 +108,24 @@ DOC 新卡 / 改指 REL-06 关键字段完整性 / 改指 TRU-05）待确认后�
 - 文档门槛：`docs-site/standards/q1-indicator-system.md` §7 与
   `engine/aggregate.py` 聚合实现一致。
 
-## 9. 相关文件
+## 9. 修订五：接口命名对照（实现与 PATCH-V0.1 §七 / RTM）
+
+功能等价、路径命名存在差异的端点如实登记；实现以 OpenAPI 为准，
+设计 docx 不改写正文。命名差异源于实现收敛时的资源建模选择（动作端点改
+资源端点、版本入路径），行为契约（幂等、审计、错误码语义）不变：
+
+| 设计路径（PATCH-V0.1 §七 / RTM） | 实现路径 | 差异说明 |
+| --- | --- | --- |
+| POST /v1/value/benchmark-runs | POST /v1/value/benchmarks（＋ `/{id}/check`、`/{id}/start`、`/{id}/complete`） | benchmark-runs → benchmarks 资源名 |
+| GET /v1/value/benchmark-runs/{run_id}/compare | GET /v1/value/benchmarks/{id}（明细含 contributions）＋ GET /v1/value/peer-comparison | 对比数据随明细返回 |
+| POST /v1/value/contributions；GET /v1/value/assessments/{id}/contributions | 贡献由 POST /v1/value/benchmarks/{id}/complete 落库；读取走 GET /v1/ops/contributions（＋summary/export/recompute） | 写入并入实验完成接口，读取在 ops 面 |
+| POST /v1/value/assessments/{id}:rerun | POST /v1/value/rerun（body 带 assess_id）＋ GET /v1/value/rerun/summary | 动作端点改资源端点 |
+| POST /v1/ml/models；POST /v1/ml/models/{id}:evaluate | POST /v1/models；POST /v1/models/{model_id}/{version}/evaluate | ml 前缀 → models，版本入路径 |
+| GET /v1/ops/review-queue | GET /v1/ops/review-tasks（＋bulk-claim/{id}/decision/context/assign） | review-queue → review-tasks |
+| POST /v1/meta/plugins/{id}:submit-review | POST /v1/meta/plugins/{plugin_id}/{version}/submit ＋ `/{plugin_id}/{version}/review` | 送审与审核拆两端点，版本入路径 |
+| /v1/meta/clauses；/v1/meta/sampling-plans | 同名实现（clause、sampling routers） | 一致 |
+
+## 10. 相关文件
 
 - 本记录：`mateval/docs/designs/2026-12-20-mateval-indicator-catalog-baseline-change-record.md`
   （快照副本同步于 `mateval/docs-site/design/`）

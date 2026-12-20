@@ -16,7 +16,7 @@ mateval/
 │   ├── tests/           #   pytest
 │   └── Dockerfile
 ├── frontend/            # 静态单页应用（nginx，base=/mateval/）
-│   └── src/lib/nav.ts   # 9 组 38 项导航（对齐原型 V0.2 shell.js）
+│   └── src/lib/nav.ts   # 9 组 43 项导航（源自原型 V0.2，收敛迭代中扩充）
 ├── sandbox-runner/      # 复现执行器：每任务一次性容器跑复现脚本（只挂 docker socket）
 ├── mcp/                 # 只读 MCP 服务（stdlib，stdio + HTTP）
 ├── deploy/              # 离线交付：环境变量模板与部署说明
