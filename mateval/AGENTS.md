@@ -94,9 +94,11 @@ cd ../backend; uv run python ../docs-site/scripts/gen_indicators.py  # 种子变
 - **GEN 检测器口径**：数值三探针样本源为复现回传偏差（Numeric 须转 float），文本
   两探针走 LLM，图像两探针为元数据与 8×8 DCT；融合按 `mat.detector.general`。
   全部不可评才 failed（MEV-GEN-50301），不可评检测器在 `degraded` 如实披露。
-- **指标目录以原型 P-18 的 23 张为任务口径（字典 2026.12.3）**：TRU 6 / GEN 3 /
+- **指标目录以原型 P-18 的 23 张为任务口径（字典 2026.12.3 收敛，现行 2026.12.5）**：TRU 6 / GEN 3 /
   REL 6 / REP 3 / AIU 3 / DOC 2；落地明细与版本分配规则见
-  `docs/designs/2026-12-18-mateval-indicator-catalog-convergence.md`。
+  `docs/designs/2026-12-18-mateval-indicator-catalog-convergence.md`；
+  IND/RTM 基线口径修订见
+  `docs/designs/2026-12-20-mateval-indicator-catalog-baseline-change-record.md`。
 - **字典发布即冻结，改指标要升版本**：`mev_dict_release.cards` 点名
   `(indicator_id, version)`，历史任务按 pin 字典加载——**不要原地改已发布卡片**，
   也不要复用旧字典版本号。改单张卡在 `_INDICATOR_META` 写 `card_version` 单张推进，
