@@ -39,6 +39,17 @@ def sm2_credential(monkeypatch):
     return settings
 
 
+def _verify_with_read_retry(message: str, signature_hex: str, alg: str) -> bool | None:
+    """带一次重试的验签：新写的 .pem 在 Windows 上可能被杀软瞬时锁定，
+    `_load_key` 读取失败会让 verify_signature 如实返回 None（未知）——
+    2026-12-20 全量套件出现过一次该形态偶发。本测试的密钥必然已配置，
+    None 只可能是瞬时读取失败，重试一次即可；持续 None 仍按原语义失败。"""
+    result = signing.verify_signature(message, signature_hex, alg)
+    if result is None:
+        result = signing.verify_signature(message, signature_hex, alg)
+    return result
+
+
 class TestSm2SignVerify:
     def test_sign_returns_sm2_alg(self, sm2_settings):
         alg, signature = signing.sign("anchor-message")
@@ -94,8 +105,8 @@ class TestDualAlgorithm:
         message = "legacy-anchor"
         good = key.sign(message.encode()).hex()
 
-        assert signing.verify_signature(message, good, "ed25519") is True
-        assert signing.verify_signature(message, good[:-2] + "00", "ed25519") is False
+        assert _verify_with_read_retry(message, good, "ed25519") is True
+        assert _verify_with_read_retry(message, good[:-2] + "00", "ed25519") is False
         assert signing.verify_signature(message, good, "sm2") is False, "跨算法验不过（False，非未知）"
 
 
